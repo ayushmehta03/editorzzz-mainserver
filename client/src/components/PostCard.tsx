@@ -63,8 +63,11 @@ export default function PostCard({ post }: PostCardProps) {
   const [showHeart, setShowHeart] = useState(false);
   const [openSuggestions, setOpenSuggestions] = useState(false);
 
-  const isVideo = post.media_type === "video";
+const isVideo =
+  post.media_url.includes("/video/upload/") ||
+  /\.(mp4|webm|mov)$/i.test(post.media_url);
 
+  
   async function handleLike(forceLike = false) {
     try {
       if (forceLike && liked) return;

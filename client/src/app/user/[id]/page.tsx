@@ -702,24 +702,36 @@ export default function ProfilePage() {
   );
 }
 
-/* ─── GRID ITEM ───────────────────────────────────────────────── */
-function GridItem({ post, onClick }: any) {
+ function GridItem({ post, onClick }: any) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const isVideo =
+    post.media_url?.includes("/video/upload/") ||
+    /\.(mp4|webm|mov|m4v)$/i.test(post.media_url || "");
+
   useEffect(() => {
-    if (post.media_type !== "video") return;
+    if (!isVideo) return;
+
     const video = videoRef.current;
     if (!video) return;
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) video.play().catch(() => {});
-        else video.pause();
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
       },
       { threshold: 0.6 }
     );
+
     observer.observe(video);
+
     return () => observer.disconnect();
-  }, [post.media_type]);
+  }, [isVideo]);
+
+
 
   return (
     <motion.div
@@ -728,32 +740,23 @@ function GridItem({ post, onClick }: any) {
       onClick={onClick}
       className="edz-grid-item"
     >
-      {post.media_type === "video" ? (
+     
+
+
+ {isVideo ? (
         <video
           ref={videoRef}
           src={post.media_url}
           muted
           loop
           playsInline
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
+          className="w-full h-full object-cover"
         />
       ) : (
         <img
           src={post.media_url}
-          alt=""
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
+          alt={post.title || "Post"}
+          className="w-full h-full object-cover"
         />
       )}
 
