@@ -182,7 +182,7 @@ export default function AppDrawer({ open, onClose }: Props) {
               </a>
 
               <a
-                href="https://t.me/Shivam_cingh"
+                href="https://wa.me/+919693666397?text=Hi"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onClose}
