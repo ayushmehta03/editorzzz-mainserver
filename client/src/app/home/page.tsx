@@ -167,7 +167,7 @@ export default function HomePage() {
 
   const tabs = [
     { key: "feed", label: "Feed", icon: Rss },
-    { key: "vote", label: "Frames", icon: Trophy },
+{ key: "vote", label: "Live Voting", icon: Trophy }
   ];
 
   return (
@@ -269,14 +269,20 @@ export default function HomePage() {
     </div>
                 {loading ? (
                   <div className="border-[3px] border-[#111111] p-10 text-center">
-                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">Loading frames...</p>
+                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">Loading voting action ...</p>
                   </div>
                 ) : !contests || contests.length === 0 ? (
-                  <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
-                    <Trophy size={32} strokeWidth={2} className="mx-auto mb-4 text-[#555555]" />
-                    <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase text-[#111111]">NO ACTIVE FRAMES</p>
-                    <p className="text-[#555555] mt-2 font-bold uppercase text-sm">The next one is coming. Stay sharp.</p>
-                  </div>
+                 <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
+  <Trophy size={32} strokeWidth={2} className="mx-auto mb-4 text-[#555555]" />
+
+  <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase text-[#111111]">
+    NO ACTIVE VOTING
+  </p>
+
+  <p className="text-[#555555] mt-2 font-bold uppercase text-sm">
+    New contests will open for voting soon.
+  </p>
+</div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {contests.map((contest) => (
