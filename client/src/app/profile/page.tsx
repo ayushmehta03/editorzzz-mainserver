@@ -1306,70 +1306,86 @@ function FrequencyTooltip() {
     </div>
   );
 }
-/* ─── GRID ITEM ───────────────────────────────────────────────── */
-function GridItem({ post, onClick }: any) {
+
+
+ function GridItem({ post, onClick }: any) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  return (
+
+  const isVideo =
+    post.media_url?.includes("/video/upload/") ||
+    /\.(mp4|webm|mov|m4v)$/i.test(post.media_url || "");
+
+  useEffect(() => {
+    if (!isVideo) return;
+
+    const video = videoRef.current;
+    if (!video) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.6 }
+    );
+
+    observer.observe(video);
+
+    return () => observer.disconnect();
+  }, [isVideo]);
+
+return (
+  <div
+    onClick={onClick}
+    className="cursor-pointer relative w-full h-full overflow-hidden"
+  >
+    {isVideo ? (
+      <video
+        ref={videoRef}
+        src={post.media_url}
+        muted
+        loop
+        playsInline
+        className="w-full h-full object-cover"
+      />
+    ) : (
+      <img
+        src={post.media_url}
+        alt={post.title || "Post"}
+        className="w-full h-full object-cover"
+      />
+    )}
+
     <motion.div
-      whileHover={{ scale: 1.03 }}
-      whileTap={{ scale: 0.97, x: 2, y: 2 }}
-      onClick={onClick}
-      className="edz-grid-item"
-      style={{ cursor: "pointer" }}
+      initial={{ opacity: 0 }}
+      whileHover={{ opacity: 1 }}
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: "rgba(17,17,17,0.72)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 20,
+        color: "#f0ede8",
+        fontFamily: "'Space Mono', monospace",
+        fontWeight: 700,
+        fontSize: 13,
+      }}
     >
-      {post.media_type === "video" ? (
-        <video
-          ref={videoRef}
-          src={post.media_url}
-          muted
-          loop
-          playsInline
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
-        />
-      ) : (
-        <img
-          src={post.media_url}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
-        />
-      )}
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileHover={{ opacity: 1 }}
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "rgba(17,17,17,0.72)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 20,
-          color: "#f0ede8",
-          fontFamily: "'Space Mono', monospace",
-          fontWeight: 700,
-          fontSize: 13,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <Heart size={16} fill="#f0ede8" color="#f0ede8" />
-          {post.like_count || 0}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <MessageCircle size={16} color="#f0ede8" />
-          {post.suggestion_count || 0}
-        </div>
-      </motion.div>
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <Heart size={16} fill="#f0ede8" color="#f0ede8" />
+        {post.like_count || 0}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <MessageCircle size={16} color="#f0ede8" />
+        {post.suggestion_count || 0}
+      </div>
     </motion.div>
-  );
-}
+  </div>
+)
+ }
