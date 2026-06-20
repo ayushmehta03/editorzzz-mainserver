@@ -1,0 +1,199 @@
+"use client";
+import { useEffect, useState } from "react";
+import { getFeed, getMe, getVotingContests } from "@/lib/api";
+import TopNavbar from "@/components/Navbar";
+import AppDrawer from "@/components/SideDrawer";
+import PostCard from "@/components/PostCard";
+import WelcomeToast from "@/components/WelcomeBack";
+import { motion, AnimatePresence } from "framer-motion";
+import { toast, Toaster } from "sonner";
+import ContestTimer from "@/components/CountDownTimer";
+import { Trophy, Users, ChevronRight, Hash, Rss } from "lucide-react";
+
+export default function HomePage() {
+  const [mode, setMode] = useState<"feed" | "vote">("feed");
+  const [posts, setPosts] = useState<any[]>([]);
+  const [contests, setContests] = useState<any[]>([]);
+  const [user, setUser] = useState<any>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const me = await getMe();
+        setUser(me.user || me);
+        const res = await getFeed(1);
+        setPosts(res.feed || []);
+        const voting = await getVotingContests();
+        setContests(voting || []);
+      } catch (err) {
+        console.error(err);
+        toast.error("FAILED TO LOAD DATA");
+      } finally {
+        setLoading(false);
+      }
+    }
+    init();
+  }, []);
+
+  const tabs = [
+    { key: "feed", label: "Feed", icon: Rss },
+    { key: "vote", label: "Frames", icon: Trophy },
+  ];
+
+  return (
+    <div className="flex min-h-screen bg-[#f0ede8] text-[#111111] font-['Space_Mono',monospace]">
+      <Toaster richColors position="top-center" />
+      <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+
+      <div className="flex flex-1 flex-col lg:ml-72">
+        <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={user} />
+        {user && <WelcomeToast name={user.name} />}
+
+        {/* Sticky Tab Bar */}
+        <div className="sticky top-0 z-30 bg-[#f0ede8] border-b-[3px] border-[#111111] flex">
+          {tabs.map((tab, i) => {
+            const Icon = tab.icon;
+            const active = mode === tab.key;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setMode(tab.key as any)}
+                className={`
+                  flex-1 flex items-center justify-center gap-2 py-4
+                  font-['Space_Grotesk',sans-serif] font-black text-[13px] uppercase tracking-[0.08em]
+                  transition-none
+                  ${i < tabs.length - 1 ? "border-r-[3px] border-[#111111]" : ""}
+                  ${active ? "bg-[#111111] text-[#f0ede8]" : "bg-[#f0ede8] text-[#111111] hover:bg-[#fafac8]"}
+                `}
+              >
+                <Icon size={15} strokeWidth={3} />
+                {tab.label}
+                {tab.key === "vote" && contests.length > 0 && (
+                  <span className={`text-[9px] font-bold px-2 py-[2px] border-[1.5px] ${active ? "border-[#f0ede8] text-[#f0ede8]" : "border-[#111111] text-[#111111]"}`}>
+                    {contests.length} LIVE
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <main className="flex-1 px-6 lg:px-10 py-8 max-w-[860px] mx-auto w-full">
+          <AnimatePresence mode="wait">
+
+            {/* ── FEED ── */}
+            {mode === "feed" && (
+              <motion.div key="feed" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+                <div className="border-b-[3px] border-[#111111] pb-4 mb-8 flex items-end justify-between">
+                  <div>
+                    <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">What's happening</p>
+                    <h2 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111]">Featured Feed</h2>
+                  </div>
+                  {!loading && posts.length > 0 && (
+                    <span className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.1em] text-[#555555]">{posts.length} posts</span>
+                  )}
+                </div>
+
+                {loading ? (
+                  <div className="border-[3px] border-[#111111] p-10 text-center">
+                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">Loading feed...</p>
+                  </div>
+                ) : posts.length === 0 ? (
+                  <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
+                    <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase tracking-tight text-[#111111]">YOU'VE HIT THE END</p>
+                    <p className="text-[#555555] mt-2 font-bold uppercase text-sm">Check back later for more.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-8">
+                    {posts.map((post) => <PostCard key={post._id} post={post} />)}
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* ── FRAMES ── */}
+            {mode === "vote" && (
+              <motion.div key="vote" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+                <div className="border-b-[3px] border-[#111111] pb-4 mb-8">
+                  <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">Active Contests</p>
+                  <h1 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111] flex items-center gap-3">
+                    <Trophy size={28} strokeWidth={3} /> Live Frames
+                  </h1>
+                  <p className="text-[#555555] mt-2 font-bold uppercase text-sm tracking-wide">Submit. Compete. Get paid what you're worth.</p>
+                </div>
+
+                {loading ? (
+                  <div className="border-[3px] border-[#111111] p-10 text-center">
+                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">Loading frames...</p>
+                  </div>
+                ) : !contests || contests.length === 0 ? (
+                  <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
+                    <Trophy size={32} strokeWidth={2} className="mx-auto mb-4 text-[#555555]" />
+                    <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase text-[#111111]">NO ACTIVE FRAMES</p>
+                    <p className="text-[#555555] mt-2 font-bold uppercase text-sm">The next one is coming. Stay sharp.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {contests.map((contest) => (
+                      <div key={contest._id || contest.id} className="bg-[#fff] border-[3px] border-[#111111] relative flex flex-col">
+                        <div className="relative h-48 border-b-[3px] border-[#111111] bg-[#111111]">
+                          <img src={contest.banner || "/fallback.jpg"} alt={contest.title} className="w-full h-full object-cover opacity-90" />
+                          <div className="absolute top-0 left-0 bg-[#111111] text-[#f0ede8] border-r-[3px] border-b-[3px] border-[#111111] px-3 py-2 font-black text-xs">
+                            <ContestTimer endTime={contest.voting_end_time} />
+                          </div>
+                          <div className="absolute bottom-0 right-0 bg-[#fafac8] text-[#111111] border-l-[3px] border-t-[3px] border-[#111111] px-4 py-2 text-sm font-['Space_Grotesk',sans-serif] font-black uppercase tracking-widest">
+                            ₹{contest.prize_pool?.toLocaleString() || 0}
+                          </div>
+                        </div>
+                        <div className="p-6 flex-1 flex flex-col">
+                          <div className="mb-6">
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="bg-[#111111] text-[#f0ede8] text-[10px] uppercase tracking-[0.1em] px-2 py-1 font-bold">
+                                {contest.category || contest.type || "FRAME"}
+                              </span>
+                              {contest.number && (
+                                <span className="flex items-center text-sm font-bold text-[#555555]">
+                                  <Hash size={14} strokeWidth={3} />{contest.number}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-2xl font-['Space_Grotesk',sans-serif] font-black text-[#111111] uppercase leading-none mt-3">
+                              {contest.title || "UNTITLED FRAME"}
+                            </h3>
+                          </div>
+                          <div className="mt-auto">
+                            <div className="flex justify-between items-end text-xs font-bold text-[#111111] uppercase tracking-widest mb-2">
+                              <span className="flex items-center gap-2"><Users size={14} strokeWidth={3} /> {contest.current_count || 0} JOINED</span>
+                              <span>{Math.round(((contest.current_count || 0) / (contest.max_participants || 1)) * 100)}% FULL</span>
+                            </div>
+                            <div className="w-full h-4 border-[2px] border-[#111111] bg-[#f0ede8]">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${Math.min(((contest.current_count || 0) / (contest.max_participants || 1)) * 100, 100)}%` }}
+                                transition={{ duration: 0.5, ease: "linear" }}
+                                className="h-full bg-[#111111]"
+                              />
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => { if (contest.slug || contest.id) window.location.href = `/contest/${contest.id}`; }}
+                            className="mt-6 w-full py-4 text-sm font-['Space_Grotesk',sans-serif] font-black text-[#f0ede8] bg-[#111111] border-[3px] border-[#111111] uppercase tracking-[0.08em] hover:bg-[#f0ede8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] transition-none flex items-center justify-center gap-2"
+                          >
+                            Enter Frame <ChevronRight size={18} strokeWidth={3} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}

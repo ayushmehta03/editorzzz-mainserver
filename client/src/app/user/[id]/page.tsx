@@ -1,0 +1,1050 @@
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import { useParams } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { getUserById } from "@/lib/api";
+import TopNavbar from "@/components/Navbar";
+import AppDrawer from "@/components/SideDrawer";
+import PostCard from "@/components/PostCard";
+import {
+  BriefcaseBusiness,
+  Heart,
+  MessageCircle,
+  Trophy,
+  X,
+  Star,
+  Grid2X2,
+  Radar,
+  EyeOff,
+} from "lucide-react";
+
+const GLOBAL_STYLE = `
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700;900&display=swap');
+
+  .edz-root * { box-sizing: border-box; }
+  .edz-root {
+    background: #f0ede8;
+    min-height: 100vh;
+    font-family: 'Space Mono', monospace;
+    color: #111;
+  }
+
+  .edz-heading {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #111;
+  }
+
+  .edz-badge {
+    background: #111;
+    color: #f0ede8;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 6px 12px;
+    border-radius: 0;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .edz-badge-green {
+    background: #111;
+    color: #aaffaa;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 6px 12px;
+    border-radius: 0;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .edz-stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border: 2px solid #111;
+  }
+  .edz-stat-cell {
+    padding: 16px;
+    border-right: 2px solid #111;
+    text-align: center;
+  }
+  .edz-stat-cell:last-child { border-right: none; }
+
+  .edz-grid-item {
+    aspect-ratio: 1;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid #111;
+    cursor: pointer;
+  }
+
+  .edz-ticker {
+    background: #111;
+    color: #f0ede8;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-top: 3px solid #111;
+    border-bottom: 3px solid #111;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 8px 0;
+  }
+  .edz-ticker-inner {
+    display: inline-block;
+    animation: ticker 18s linear infinite;
+  }
+  @keyframes ticker {
+    0% { transform: translateX(100vw); }
+    100% { transform: translateX(-100%); }
+  }
+
+  @keyframes radarPing {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.6); opacity: 0; }
+  }
+
+  @media (max-width: 640px) {
+    .edz-stat-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .edz-stat-cell:nth-child(2) { border-right: none; }
+    .edz-stat-cell:nth-child(3) {
+      border-top: 2px solid #111;
+      border-right: none;
+      grid-column: 1 / -1;
+    }
+  }
+`;
+
+export default function ProfilePage() {
+  const { id } = useParams();
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [posts, setPosts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedPost, setSelectedPost] = useState<any>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    async function fetchUser() {
+      try {
+        const res = await getUserById(id as string);
+        setUser(res.user);
+        setPosts(res.posts || []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchUser();
+  }, [id]);
+
+  const totalLikes = posts.reduce((s, p) => s + (p.like_count || 0), 0);
+  const totalScore = user?.total_score ?? 0;
+  const onRadar = user?.is_hiring_listed && user?.show_on_hiring_page;
+  const listedButHidden = user?.is_hiring_listed && !user?.show_on_hiring_page;
+
+  return (
+    <>
+      <style>{GLOBAL_STYLE}</style>
+
+      <div className="edz-root">
+        <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+
+        <div className="lg:ml-72 flex flex-col min-h-screen">
+          <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={user} />
+
+          {/* TICKER */}
+          <div className="edz-ticker">
+            <span className="edz-ticker-inner">
+              ★ EDITORZZZ — STOP GETTING LOWBALLED &nbsp;&nbsp;·&nbsp;&nbsp;
+              YOUR WORK SPEAKS. YOUR SCORE SCREAMS. &nbsp;&nbsp;·&nbsp;&nbsp;
+              SUBMIT. GET JUDGED. GET HIRED. &nbsp;&nbsp;·&nbsp;&nbsp;
+              NO POLISH. NO FLUFF. JUST RESULTS. &nbsp;&nbsp;·&nbsp;&nbsp;
+              ★ EDITORZZZ — STOP GETTING LOWBALLED &nbsp;&nbsp;·&nbsp;&nbsp;
+            </span>
+          </div>
+
+          <main style={{ paddingBottom: 60 }}>
+            {loading ? (
+              <ProfileSkeleton />
+            ) : (
+              <>
+                {/* ── PROFILE HEADER ─────────────────────────── */}
+                <motion.div
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                  style={{
+                    maxWidth: 720,
+                    margin: "32px auto 0",
+                    background: "#f0ede8",
+                    borderTop: "3px solid #111",
+                    borderBottom: "2px solid #111",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      padding: "32px 24px 28px",
+                      gap: 14,
+                    }}
+                  >
+                    {/* Avatar */}
+                    <motion.div
+                      whileHover={{ scale: 1.04 }}
+                      style={{
+                        width: 104,
+                        height: 104,
+                        border: "4px solid #111",
+                        overflow: "hidden",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <img
+                        src={user?.profile_image || "/default-avatar.png"}
+                        alt=""
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          display: "block",
+                        }}
+                      />
+                    </motion.div>
+
+                    {/* Name + handle */}
+                    <div style={{ textAlign: "center" }}>
+                      <div
+                        className="edz-heading"
+                        style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}
+                      >
+                        {user?.name}
+                      </div>
+                      <div
+                        style={{
+                          color: "#555",
+                          fontFamily: "'Space Mono', monospace",
+                          fontSize: 13,
+                          marginTop: 4,
+                        }}
+                      >
+                        @{user?.username}
+                      </div>
+                    </div>
+
+                    {/* Status badges */}
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+                      {user?.employment_status === "WORKING" ? (
+                        <motion.div
+                          className="edz-badge"
+                          animate={{ opacity: [1, 0.7, 1] }}
+                          transition={{ repeat: Infinity, duration: 2 }}
+                        >
+                          <BriefcaseBusiness size={11} />
+                          WORKING
+                        </motion.div>
+                      ) : onRadar ? (
+                        <div className="edz-badge-green">
+                          <motion.span
+                            style={{
+                              display: "inline-block",
+                              width: 7,
+                              height: 7,
+                              background: "#aaffaa",
+                              borderRadius: "50%",
+                            }}
+                            animate={{ scale: [1, 1.5, 1] }}
+                            transition={{ repeat: Infinity, duration: 1.2 }}
+                          />
+                          AVAILABLE FOR HIRE
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {/* Bio */}
+                    {user?.bio && (
+                      <p
+                        style={{
+                          fontFamily: "'Space Mono', monospace",
+                          fontSize: 13,
+                          color: "#555",
+                          textAlign: "center",
+                          maxWidth: 480,
+                          lineHeight: 1.7,
+                          borderTop: "1.5px solid #111",
+                          borderBottom: "1.5px solid #111",
+                          padding: "12px 0",
+                          width: "100%",
+                        }}
+                      >
+                        {user.bio}
+                      </p>
+                    )}
+                  </div>
+                </motion.div>
+
+                {/* ── STATS GRID ──────────────────────────────── */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1, duration: 0.4 }}
+                  className="edz-stat-grid"
+                  style={{
+                    maxWidth: 720,
+                    margin: "0 auto",
+                    borderLeft: 0,
+                    borderRight: 0,
+                  }}
+                >
+                  {/* Score */}
+                  <div className="edz-stat-cell" style={{ borderTop: "2px solid #111" }}>
+                    <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
+                      <Trophy size={18} color="#111" />
+                    </div>
+                    <div
+                      className="edz-heading"
+                      style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}
+                    >
+                      <motion.span
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 0.3 }}
+                      >
+                        {totalScore.toLocaleString()}
+                      </motion.span>
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "'Space Mono', monospace",
+                        fontSize: 10,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        color: "#555",
+                        marginTop: 2,
+                        
+                      }}
+                    >
+                      TOTAL FREQUENCY
+
+                    </div>
+                                         <FrequencyTooltip />
+
+
+
+                    
+                  </div>
+
+                  {/* Likes */}
+                  <div className="edz-stat-cell" style={{ borderTop: "2px solid #111" }}>
+                    <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
+                      <Heart size={18} color="#111" />
+                    </div>
+                    <div
+                      className="edz-heading"
+                      style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}
+                    >
+                      {totalLikes.toLocaleString()}
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "'Space Mono', monospace",
+                        fontSize: 10,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        color: "#555",
+                        marginTop: 4,
+                      }}
+                    >
+                      TOTAL LIKES
+                    </div>
+                  </div>
+
+                  {/* Submissions */}
+                  <div className="edz-stat-cell" style={{ borderTop: "2px solid #111" }}>
+                    <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
+                      <Grid2X2 size={18} color="#111" />
+                    </div>
+                    <div
+                      className="edz-heading"
+                      style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}
+                    >
+                      {posts.length}
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "'Space Mono', monospace",
+                        fontSize: 10,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        color: "#555",
+                        marginTop: 4,
+                      }}
+                    >
+                      SUBMISSIONS
+                    </div>
+                  </div>
+                </motion.div>
+
+
+                {/* ── RADAR STATUS ────────────────────────────── */}
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.35, duration: 0.4 }}
+                  style={{
+                    maxWidth: 720,
+                    margin: "0 auto",
+                    marginTop:"6px",
+                    borderTop: "2px solid #111",
+                  }}
+                >
+                  {onRadar ? (
+                    /* ON RADAR */
+                    <div
+                      style={{
+                        background: "#f0ede8",
+                        border: "none",
+                        borderBottom: "2px solid #111",
+                        padding: "20px 24px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 18,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      {/* Animated radar icon */}
+                      <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
+                        {[0, 1, 2].map((i) => (
+                          <motion.div
+                            key={i}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              border: "2px solid #111",
+                              borderRadius: "50%",
+                            }}
+                            animate={{ scale: [1, 2.2], opacity: [0.8, 0] }}
+                            transition={{
+                              repeat: Infinity,
+                              duration: 2,
+                              delay: i * 0.6,
+                              ease: "easeOut",
+                            }}
+                          />
+                        ))}
+                        <div
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Radar size={22} color="#111" />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div
+                          className="edz-heading"
+                          style={{ fontSize: "clamp(13px, 3vw, 16px)", marginBottom: 4 }}
+                        >
+                          ON THE HIRING RADAR
+                        </div>
+                        <div
+                          style={{
+                            fontFamily: "'Space Mono', monospace",
+                            fontSize: 11,
+                            color: "#555",
+                            lineHeight: 1.6,
+                          }}
+                        >
+                          This editor is actively listed. Recruiters can find them.
+                          <br />
+                          <span style={{ color: "#111", fontWeight: 700 }}>
+                            Don't lowball them.
+                          </span>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{ marginLeft: "auto" }}
+                        className="edz-badge-green"
+                      >
+                        <motion.span
+                          style={{
+                            display: "inline-block",
+                            width: 6,
+                            height: 6,
+                            background: "#aaffaa",
+                            borderRadius: "50%",
+                          }}
+                          animate={{ scale: [1, 1.6, 1] }}
+                          transition={{ repeat: Infinity, duration: 1.2 }}
+                        />
+                        LIVE
+                      </div>
+                    </div>
+                  ) : (
+                    /* OFF RADAR */
+                    <div
+                      style={{
+                        background: "#f0ede8",
+                        borderBottom: "2px solid #111",
+                        padding: "20px 24px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 18,
+                        flexWrap: "wrap",
+                        opacity: 0.7,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 44,
+                          height: 44,
+                          border: "2px dashed #888",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <EyeOff size={20} color="#888" />
+                      </div>
+
+                      <div>
+                        <div
+                          className="edz-heading"
+                          style={{
+                            fontSize: "clamp(13px, 3vw, 16px)",
+                            marginBottom: 4,
+                            color: "#555",
+                          }}
+                        >
+                          NOT ON THE RADAR
+                        </div>
+                        <div
+                          style={{
+                            fontFamily: "'Space Mono', monospace",
+                            fontSize: 11,
+                            color: "#888",
+                            lineHeight: 1.6,
+                          }}
+                        >
+                          This editor isn't listed for hire right now.
+                          <br />
+                          Check back later — good ones don't stay hidden long.
+                        </div>
+                      </div>
+
+                      <div style={{ marginLeft: "auto" }}>
+                        <span
+                          style={{
+                            fontFamily: "'Space Mono', monospace",
+                            fontSize: 10,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.1em",
+                            color: "#888",
+                            border: "1.5px dashed #888",
+                            padding: "6px 12px",
+                          }}
+                        >
+                          UNLISTED
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+
+                {/* ── SUBMISSIONS GRID ────────────────────────── */}
+                <div
+                  style={{
+                    maxWidth: 720,
+                    margin: "40px auto 0",
+                    padding: "0 0 40px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      borderBottom: "3px solid #111",
+                      paddingBottom: 12,
+                      marginBottom: 20,
+                      paddingLeft: 4,
+                      paddingRight: 4,
+                    }}
+                  >
+                    <div
+                      className="edz-heading"
+                      style={{ fontSize: "clamp(14px, 3vw, 18px)" }}
+                    >
+                      SUBMISSIONS
+                    </div>
+                    <div className="edz-badge">{posts.length} TOTAL</div>
+                  </div>
+
+                  {posts.length === 0 ? (
+                    <EmptyState />
+                  ) : (
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "repeat(auto-fill, minmax(min(160px, 100%), 1fr))",
+                        gap: 2,
+                      }}
+                    >
+                      {posts.map((post, i) => (
+                        <motion.div
+                          key={post._id}
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: i * 0.04, duration: 0.25 }}
+                        >
+                          <GridItem
+                            post={post}
+                            onClick={() => setSelectedPost(post)}
+                          />
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </main>
+        </div>
+
+        {/* ── POST MODAL ────────────────────────────────── */}
+        <AnimatePresence>
+          {selectedPost && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setSelectedPost(null)}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  background: "rgba(17,17,17,0.85)",
+                  zIndex: 200,
+                  backdropFilter: "blur(4px)",
+                }}
+              />
+              <motion.div
+                initial={{ scale: 0.92, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.92, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 200, damping: 25 }}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 201,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: 16,
+                }}
+              >
+                <div style={{ position: "relative", width: "100%", maxWidth: 600 }}>
+                  <button
+                    onClick={() => setSelectedPost(null)}
+                    style={{
+                      position: "absolute",
+                      top: -44,
+                      right: 0,
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <X size={28} color="#f0ede8" />
+                  </button>
+                  <div
+                    style={{
+                      border: "3px solid #111",
+                      overflow: "hidden",
+                      maxHeight: "90vh",
+                      overflowY: "auto",
+                    }}
+                  >
+                    <PostCard post={selectedPost} />
+                  </div>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+    </>
+  );
+}
+
+/* ─── GRID ITEM ───────────────────────────────────────────────── */
+function GridItem({ post, onClick }: any) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (post.media_type !== "video") return;
+    const video = videoRef.current;
+    if (!video) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) video.play().catch(() => {});
+        else video.pause();
+      },
+      { threshold: 0.6 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [post.media_type]);
+
+  return (
+    <motion.div
+      whileHover={{ scale: 1.03 }}
+      whileTap={{ scale: 0.97, x: 2, y: 2 }}
+      onClick={onClick}
+      className="edz-grid-item"
+    >
+      {post.media_type === "video" ? (
+        <video
+          ref={videoRef}
+          src={post.media_url}
+          muted
+          loop
+          playsInline
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+          }}
+        />
+      ) : (
+        <img
+          src={post.media_url}
+          alt=""
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+          }}
+        />
+      )}
+
+      <motion.div
+        initial={{ opacity: 0 }}
+        whileHover={{ opacity: 1 }}
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: "rgba(17,17,17,0.72)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 20,
+          color: "#f0ede8",
+          fontFamily: "'Space Mono', monospace",
+          fontWeight: 700,
+          fontSize: 13,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <Heart size={16} fill="#f0ede8" color="#f0ede8" />
+          {post.like_count || 0}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <MessageCircle size={16} color="#f0ede8" />
+          {post.suggestion_count || 0}
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/* ─── SKELETON ────────────────────────────────────────────────── */
+function ProfileSkeleton() {
+  return (
+    <>
+      <style>{`
+        @keyframes shimmer { 0%{opacity:.4} 50%{opacity:.8} 100%{opacity:.4} }
+        .sk { background: #ccc; animation: shimmer 1.4s ease-in-out infinite; }
+      `}</style>
+      <div
+        style={{
+          background: "#f0ede8",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          paddingTop: 60,
+          gap: 20,
+        }}
+      >
+        <div className="sk" style={{ width: 104, height: 104, border: "4px solid #111" }} />
+        <div className="sk" style={{ width: 200, height: 24 }} />
+        <div className="sk" style={{ width: 140, height: 14 }} />
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr 1fr",
+            width: "min(480px, 90vw)",
+            border: "2px solid #111",
+          }}
+        >
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              style={{
+                padding: 20,
+                borderRight: i < 2 ? "2px solid #111" : "none",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+                alignItems: "center",
+              }}
+            >
+              <div className="sk" style={{ width: 40, height: 32 }} />
+              <div className="sk" style={{ width: 60, height: 10 }} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ─── FREQUENCY TOOLTIP ───────────────────────────────────────── */
+function FrequencyTooltip() {
+  const [visible, setVisible] = useState(false);
+  const timerRef = useRef<any>(null);
+
+  const show = () => {
+    clearTimeout(timerRef.current);
+    setVisible(true);
+  };
+  const hide = () => {
+    timerRef.current = setTimeout(() => setVisible(false), 120);
+  };
+
+  return (
+    <div
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", }}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+    >
+      {/* Eye icon trigger */}
+      <motion.button
+        whileHover={{ scale: 1.15 }}
+        whileTap={{ scale: 0.9 }}
+        style={{
+          background: "none",
+          border: "none",
+          padding: "4px 4px",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          lineHeight: 1,
+          
+        }}
+        aria-label="What is Frequency?"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#888"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </motion.button>
+
+      {/* Tooltip */}
+      <AnimatePresence>
+        {visible && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            onMouseEnter={show}
+            onMouseLeave={hide}
+            style={{
+              position: "absolute",
+              bottom: "calc(100% + 12px)",
+              left: "50%",
+              transform: "translateX(-50%)",
+              width: 280,
+              background: "#f0ede8",
+              border: "2px solid #111",
+              padding: "16px 18px",
+              zIndex: 999,
+              pointerEvents: "auto",
+            }}
+          >
+            {/* Arrow */}
+            <div
+              style={{
+                position: "absolute",
+                bottom: -9,
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: 14,
+                height: 8,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: 14,
+                  height: 14,
+                  background: "#f0ede8",
+                  border: "2px solid #111",
+                  transform: "rotate(45deg)",
+                  transformOrigin: "top left",
+                  marginTop: -1,
+                  marginLeft: 1,
+                }}
+              />
+            </div>
+
+            {/* Header */}
+            <div
+              style={{
+                fontFamily: "'Space Grotesk', sans-serif",
+                fontWeight: 900,
+                fontSize: 11,
+                textTransform: "uppercase",
+                letterSpacing: "0.12em",
+                color: "#111",
+                borderBottom: "1.5px solid #111",
+                paddingBottom: 8,
+                marginBottom: 10,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <svg
+                width="11"
+                height="11"
+                viewBox="0 0 24 24"
+                fill="#111"
+                stroke="#111"
+                strokeWidth="1"
+              >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              WHAT IS FREQUENCY?
+            </div>
+
+            {/* Body lines */}
+            {[
+              "Earned through tournaments,",
+              "calculated by the algo.",
+              "",
+              "Higher Frequency → stronger",
+              "signal on Radar.",
+              "",
+              "Clients find you only when",
+              "you hit the threshold.",
+              "",
+              "You don't set it.",
+              "You earn it.",
+            ].map((line, i) =>
+              line === "" ? (
+                <div key={i} style={{ height: 6 }} />
+              ) : (
+                <div
+                  key={i}
+                  style={{
+                    fontFamily: "'Space Mono', monospace",
+                    fontSize: 11,
+                    color: i >= 9 ? "#111" : "#555",
+                    fontWeight: i >= 9 ? 700 : 400,
+                    lineHeight: 1.6,
+                  }}
+                >
+                  {line}
+                </div>
+              )
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ─── EMPTY STATE ─────────────────────────────────────────────── */
+function EmptyState() {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      style={{
+        border: "2px dashed #111",
+        padding: "48px 24px",
+        textAlign: "center",
+        background: "#f0ede8",
+      }}
+    >
+      <motion.div
+        animate={{ y: [0, -8, 0] }}
+        transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+        style={{ display: "inline-block", marginBottom: 16 }}
+      >
+        <Trophy size={48} color="#111" />
+      </motion.div>
+      <div
+        className="edz-heading"
+        style={{ fontSize: 18, marginBottom: 8 }}
+      >
+        NO SUBMISSIONS YET
+      </div>
+      <p
+        style={{
+          fontFamily: "'Space Mono', monospace",
+          fontSize: 12,
+          color: "#555",
+          lineHeight: 1.7,
+        }}
+      >
+        This editor hasn't submitted anything yet.
+        <br />
+        Good ones don't stay quiet for long.
+      </p>
+    </motion.div>
+  );
+}

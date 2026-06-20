@@ -1,0 +1,166 @@
+nohup: ignoring input
+[warning] build.bin is deprecated; set build.entrypoint instead
+
+  __    _   ___  
+ / /\  | | | |_) 
+/_/--\ |_| |_| \_ v1.65.3, built with Go go1.26.0
+
+[18:02:13] watching .
+[18:02:13] watching cmd
+[18:02:13] watching cmd/server
+[18:02:13] watching internal
+[18:02:13] watching internal/controllers
+[18:02:13] watching internal/database
+[18:02:13] watching internal/middleware
+[18:02:13] watching internal/models
+[18:02:13] watching internal/routes
+[18:02:13] watching internal/services
+[18:02:13] watching internal/utils
+[18:02:13] !exclude tmp
+[18:02:13] building...
+[18:02:14] running...
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:	export GIN_MODE=release
+ - using code:	gin.SetMode(gin.ReleaseMode)
+
+2026/06/12 18:02:14 MongoDB connected successfully
+[GIN-debug] POST   /api/auth/register        --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.RegisterUser.func1 (4 handlers)
+[GIN-debug] POST   /api/auth/verify-email    --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.VerifyOtpEmail.func2 (4 handlers)
+[GIN-debug] POST   /api/auth/verify-phone    --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.VerifyPhoneOTP.func3 (4 handlers)
+[GIN-debug] POST   /api/auth/login           --> github.com/ayushmehta03/editorz-userRepo/backend/internal/controllers.LoginWithPassword.func1 (4 handlers)
+[GIN-debug] POST   /api/auth/resend-email-otp --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.ResendEmailOtp.func4 (4 handlers)
+[GIN-debug] POST   /api/auth/resend-phone-otp --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.ResendPhoneOtp.func5 (4 handlers)
+[GIN-debug] POST   /api/auth/logout          --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.Logout.func6 (4 handlers)
+[GIN-debug] POST   /api/auth/forgot-password --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.Forgetpassword.func7 (4 handlers)
+[GIN-debug] POST   /api/auth/reset-password  --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.AuthRoutes.ResetPassword.func8 (4 handlers)
+[GIN-debug] GET    /api/auth/me              --> github.com/ayushmehta03/editorz-userRepo/backend/internal/controllers.GetCurrentUser (5 handlers)
+[GIN-debug] POST   /api/contest/register/:id --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.RegisterTournament.func2 (5 handlers)
+[GIN-debug] POST   /api/submit/:id           --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.SumbitDesign.func3 (5 handlers)
+[GIN-debug] POST   /api/submissions/:id/like --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.LikeToggle.func4 (5 handlers)
+[GIN-debug] POST   /api/submissions/:id/suggestions --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.AddSuggestion.func5 (5 handlers)
+[GIN-debug] GET    /api/submissions/:id/suggestions --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetSuggestions.func6 (5 handlers)
+[GIN-debug] POST   /api/submissions/:id/view --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.TrackView.func7 (5 handlers)
+[GIN-debug] GET    /api/user/:id             --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetUser.func8 (5 handlers)
+[GIN-debug] GET    /api/me                   --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetMe.func9 (5 handlers)
+[GIN-debug] PUT    /api/profile/update       --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.UpdateProfile.func10 (5 handlers)
+[GIN-debug] GET    /api/profile/posts        --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetMyPosts.func11 (5 handlers)
+[GIN-debug] GET    /api/feed                 --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetFeed.func12 (5 handlers)
+[GIN-debug] POST   /api/report/:id           --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.ReportPost.func13 (5 handlers)
+[GIN-debug] GET    /api/leaderboard/:id      --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetLeaderboard.func14 (5 handlers)
+[GIN-debug] GET    /api/live-voting-contest  --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetActiveVotingTournament.func15 (5 handlers)
+[GIN-debug] GET    /api/submission/:id       --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetSubmissionByID.func16 (5 handlers)
+[GIN-debug] GET    /api/my-tournaments       --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetMyTournament.func17 (5 handlers)
+[GIN-debug] GET    /api/active-tournaments   --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetActiveTournament.func18 (5 handlers)
+[GIN-debug] GET    /api/upcoming-tournaments --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetUpcomingTournaments.func19 (5 handlers)
+[GIN-debug] GET    /api/tournament/:id       --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetTournamentByID.func20 (5 handlers)
+[GIN-debug] GET    /api/vote/contest/:slug   --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetVotingTournamentBySlug.func21 (5 handlers)
+[GIN-debug] GET    /api/vote/:tournament_id/submissions --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetVotingSubmissions.func22 (5 handlers)
+[GIN-debug] POST   /api/vote/:tournament_id/:submission_id --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.CastVote.func23 (5 handlers)
+[GIN-debug] GET    /api/vote/leaderboard/:id --> github.com/ayushmehta03/editorz-userRepo/backend/internal/routes.ProtectedRoutes.GetVoteLeaderboard.func24 (5 handlers)
+2026/06/12 18:02:14 Server started on port 1100
+[GIN-debug] [WARNING] You trusted all proxies, this is NOT safe. We recommend you to set a value.
+Please check https://github.com/gin-gonic/gin/blob/master/docs/doc.md#dont-trust-all-proxies for details.
+[GIN-debug] Listening and serving HTTP on :1100
+[GIN] 2026/06/12 - 18:02:26 | 204 |     203.348µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:02:26 | 204 |      41.932µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:02:26 | 200 |     834.574µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:02:27 | 200 |      155.46µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:02:27 | 204 |      27.628µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:02:27 | 204 |      13.409µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:02:27 | 204 |      54.665µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:02:27 | 204 |      18.809µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:02:27 | 200 |    7.999497ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:02:27 | 200 |    6.487522ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:02:27 | 204 |      17.652µs |  104.28.158.188 | OPTIONS  "/api/upcoming-tournaments"
+[GIN] 2026/06/12 - 18:02:27 | 204 |      11.999µs |  104.28.158.188 | OPTIONS  "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:02:27 | 200 |    6.781302ms |  104.28.158.188 | GET      "/api/me"
+NOW: 2026-06-12 18:02:27.568489226 +0000 UTC
+[GIN] 2026/06/12 - 18:02:27 | 200 |    6.170455ms |  104.28.158.188 | GET      "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:02:27 | 200 |    6.952554ms |  104.28.158.188 | GET      "/api/upcoming-tournaments"
+[GIN] 2026/06/12 - 18:02:27 | 200 |   21.337107ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:02:27 | 200 |    3.661613ms |  104.28.158.188 | GET      "/api/upcoming-tournaments"
+NOW: 2026-06-12 18:02:27.736088003 +0000 UTC
+[GIN] 2026/06/12 - 18:02:27 | 200 |      4.1812ms |  104.28.158.188 | GET      "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:03:27 | 204 |     114.082µs |  104.28.158.188 | OPTIONS  "/api/upcoming-tournaments"
+[GIN] 2026/06/12 - 18:03:27 | 204 |       9.907µs |  104.28.158.188 | OPTIONS  "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:03:27 | 200 |    4.306206ms |  104.28.158.188 | GET      "/api/upcoming-tournaments"
+NOW: 2026-06-12 18:03:27.221728151 +0000 UTC
+[GIN] 2026/06/12 - 18:03:27 | 200 |    3.374643ms |  104.28.158.188 | GET      "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:03:37 | 204 |      71.458µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:03:37 | 204 |       6.568µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:03:37 | 200 |     377.893µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:03:37 | 200 |     180.518µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:03:37 | 204 |       11.77µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:03:37 | 204 |      54.298µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:03:37 | 204 |       5.796µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:03:37 | 204 |      19.896µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:03:37 | 200 |    7.967118ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:38 | 200 |   20.336652ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:38 | 204 |      30.384µs |  104.28.158.188 | OPTIONS  "/api/my-tournaments"
+[GIN] 2026/06/12 - 18:03:38 | 200 |    6.947057ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:38 | 200 |    3.834455ms |  104.28.158.188 | GET      "/api/my-tournaments"
+[GIN] 2026/06/12 - 18:03:38 | 200 |    9.920318ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:38 | 200 |    3.731376ms |  104.28.158.188 | GET      "/api/my-tournaments"
+[GIN] 2026/06/12 - 18:03:40 | 200 |     133.351µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:03:41 | 200 |      91.199µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:03:41 | 200 |    7.651097ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:41 | 200 |    6.677342ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:41 | 204 |       6.648µs |  104.28.158.188 | OPTIONS  "/api/feed?page=1&limit=10"
+[GIN] 2026/06/12 - 18:03:41 | 200 |    6.619628ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:41 | 200 |    4.330743ms |  104.28.158.188 | GET      "/api/feed?page=1&limit=10"
+[GIN] 2026/06/12 - 18:03:41 | 200 |     6.74914ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:03:41 | 204 |      20.304µs |  104.28.158.188 | OPTIONS  "/api/live-voting-contest"
+[GIN] 2026/06/12 - 18:03:41 | 200 |    4.712302ms |  104.28.158.188 | GET      "/api/feed?page=1&limit=10"
+[GIN] 2026/06/12 - 18:03:41 | 200 |    4.102743ms |  104.28.158.188 | GET      "/api/live-voting-contest"
+[GIN] 2026/06/12 - 18:03:41 | 200 |    3.568455ms |  104.28.158.188 | GET      "/api/live-voting-contest"
+[GIN] 2026/06/12 - 18:05:19 | 204 |      69.204µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:19 | 204 |       5.156µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:19 | 200 |     502.944µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:19 | 200 |     160.891µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:19 | 204 |      13.403µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:05:19 | 204 |      10.232µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:05:19 | 204 |      12.046µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:05:19 | 204 |        13.8µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:05:19 | 200 |    7.021003ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:19 | 200 |    7.416798ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:20 | 200 |    6.682343ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:20 | 204 |      13.517µs |  104.28.158.188 | OPTIONS  "/api/upcoming-tournaments"
+[GIN] 2026/06/12 - 18:05:20 | 204 |       5.937µs |  104.28.158.188 | OPTIONS  "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:05:20 | 200 |    6.612702ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:20 | 200 |     3.61319ms |  104.28.158.188 | GET      "/api/upcoming-tournaments"
+NOW: 2026-06-12 18:05:20.330602337 +0000 UTC
+[GIN] 2026/06/12 - 18:05:20 | 200 |    3.503547ms |  104.28.158.188 | GET      "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:05:20 | 200 |    3.922701ms |  104.28.158.188 | GET      "/api/upcoming-tournaments"
+NOW: 2026-06-12 18:05:20.4759624 +0000 UTC
+[GIN] 2026/06/12 - 18:05:20 | 200 |    3.640975ms |  104.28.158.188 | GET      "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:05:47 | 204 |      86.039µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:47 | 204 |       7.048µs |  104.28.158.188 | OPTIONS  "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:47 | 200 |     491.168µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:47 | 200 |     155.886µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:47 | 204 |      14.696µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:05:47 | 204 |       9.459µs |  104.28.158.188 | OPTIONS  "/api/me"
+[GIN] 2026/06/12 - 18:05:47 | 200 |    6.822773ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:47 | 204 |      15.953µs |  104.28.158.188 | OPTIONS  "/api/profile/posts"
+[GIN] 2026/06/12 - 18:05:47 | 200 |    6.756029ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:47 | 200 |    4.639988ms |  104.28.158.188 | GET      "/api/profile/posts"
+[GIN] 2026/06/12 - 18:05:48 | 200 |     5.08266ms |  104.28.158.188 | GET      "/api/profile/posts"
+[GIN] 2026/06/12 - 18:05:48 | 200 |    6.574377ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:48 | 200 |      8.2229ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:52 | 200 |      548.08µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:52 | 200 |      85.421µs |  104.28.158.188 | GET      "/api/auth/me"
+[GIN] 2026/06/12 - 18:05:52 | 200 |    7.088493ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:52 | 200 |    6.733035ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:52 | 204 |      14.153µs |  104.28.158.188 | OPTIONS  "/api/upcoming-tournaments"
+[GIN] 2026/06/12 - 18:05:52 | 204 |       7.333µs |  104.28.158.188 | OPTIONS  "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:05:52 | 200 |    7.031152ms |  104.28.158.188 | GET      "/api/me"
+NOW: 2026-06-12 18:05:52.466105566 +0000 UTC
+[GIN] 2026/06/12 - 18:05:52 | 200 |    4.656877ms |  104.28.158.188 | GET      "/api/active-tournaments"
+[GIN] 2026/06/12 - 18:05:52 | 200 |    4.042839ms |  104.28.158.188 | GET      "/api/upcoming-tournaments"
+[GIN] 2026/06/12 - 18:05:52 | 200 |    7.675122ms |  104.28.158.188 | GET      "/api/me"
+[GIN] 2026/06/12 - 18:05:52 | 200 |    3.794999ms |  104.28.158.188 | GET      "/api/upcoming-tournaments"
+NOW: 2026-06-12 18:05:52.581107604 +0000 UTC
+[GIN] 2026/06/12 - 18:05:52 | 200 |    4.030234ms |  104.28.158.188 | GET      "/api/active-tournaments"
+[18:06:43] cleaning...
+[18:06:43] see you again~
