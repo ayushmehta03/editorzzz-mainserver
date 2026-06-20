@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getFeed, getMe, getVotingContests } from "@/lib/api";
+import { getFeed, getMe, getVotingContests, getFeatureedPost } from "@/lib/api";
 import TopNavbar from "@/components/Navbar";
 import AppDrawer from "@/components/SideDrawer";
 import PostCard from "@/components/PostCard";
@@ -8,7 +8,119 @@ import WelcomeToast from "@/components/WelcomeBack";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast, Toaster } from "sonner";
 import ContestTimer from "@/components/CountDownTimer";
-import { Trophy, Users, ChevronRight, Hash, Rss } from "lucide-react";
+import { Trophy, Users, ChevronRight, Hash, Rss, Sparkles } from "lucide-react";
+
+function FeaturedPost({ post }: { post: { title: string; descreption: string; banner_url: string } }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+      style={{
+        marginBottom: "32px",
+        border: "3px solid #111111",
+        background: "#111111",
+        overflow: "hidden",
+      }}
+    >
+      {/* Banner */}
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          aspectRatio: "16 / 7",
+          borderBottom: "3px solid #111111",
+          overflow: "hidden",
+        }}
+      >
+        <img
+          src={post.banner_url}
+          alt={post.title}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            display: "block",
+            opacity: 0.9,
+          }}
+        />
+
+        {/* Featured badge */}
+        <motion.div
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.15, duration: 0.3 }}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            background: "#fafac8",
+            color: "#111111",
+            borderRight: "3px solid #111111",
+            borderBottom: "3px solid #111111",
+            padding: "8px 14px",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            fontFamily: "'Space Mono', monospace",
+            fontSize: "10px",
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+          }}
+        >
+          <motion.span
+            animate={{ rotate: [0, 15, -15, 0] }}
+            transition={{ repeat: Infinity, duration: 2.4, ease: "easeInOut" }}
+            style={{ display: "flex" }}
+          >
+            <Sparkles size={12} strokeWidth={3} />
+          </motion.span>
+          Featured
+        </motion.div>
+
+        {/* Gradient fade so title is readable even on busy images */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(180deg, rgba(17,17,17,0) 40%, rgba(17,17,17,0.85) 100%)",
+            pointerEvents: "none",
+          }}
+        />
+      </div>
+
+      {/* Text content */}
+      <div style={{ padding: "20px 24px 24px" }}>
+        <h3
+          style={{
+            fontFamily: "'Space Grotesk', sans-serif",
+            fontWeight: 900,
+            fontSize: "clamp(18px, 4vw, 24px)",
+            color: "#f0ede8",
+            textTransform: "uppercase",
+            letterSpacing: "0.02em",
+            lineHeight: 1.15,
+            marginBottom: "10px",
+          }}
+        >
+          {post.title}
+        </h3>
+        <p
+          style={{
+            fontFamily: "'Space Mono', monospace",
+            fontSize: "13px",
+            fontWeight: 700,
+            color: "#aaaaaa",
+            lineHeight: 1.6,
+          }}
+        >
+          {post.descreption}
+        </p>
+      </div>
+    </motion.div>
+  );
+}
 
 export default function HomePage() {
   const [mode, setMode] = useState<"feed" | "vote">("feed");
@@ -17,6 +129,7 @@ export default function HomePage() {
   const [user, setUser] = useState<any>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [featuredPost, setFeaturedPost] = useState<any>(null);
 
   useEffect(() => {
     async function init() {
@@ -34,7 +147,22 @@ export default function HomePage() {
         setLoading(false);
       }
     }
+
+    async function loadFeatured() {
+      try {
+        const res = await getFeatureedPost();
+        // Backend returns { title, descreption, banner_url } on success.
+        // A 404 ("no featured post right now") means there isn't one — stay normal.
+        if (res?.title && res?.banner_url) {
+          setFeaturedPost(res);
+        }
+      } catch {
+        // No featured post or request failed — silently fall back to normal feed
+      }
+    }
+
     init();
+    loadFeatured();
   }, []);
 
   const tabs = [
@@ -95,6 +223,9 @@ export default function HomePage() {
                     <span className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.1em] text-[#555555]">{posts.length} posts</span>
                   )}
                 </div>
+
+                {/* Featured Post — only shown when one is live */}
+                {!loading && featuredPost && <FeaturedPost post={featuredPost} />}
 
                 {loading ? (
                   <div className="border-[3px] border-[#111111] p-10 text-center">
