@@ -1,9 +1,44 @@
 "use client";
 import { useState, useEffect } from "react";
 
+/* ─── TYPES ────────────────────────────────────────────────────────────────── */
+
+type PainItem = { num: string; tag: string; body: string };
+type StepItem = { n: string; t: string; d: string };
+
+type PainQuadSlide = {
+  id: string;
+  type: "pain-quad";
+  eyebrow: string;
+  heading: string;
+  pains: PainItem[];
+  closing?: string;
+};
+
+type StepsSlide = {
+  id: string;
+  type: "steps";
+  eyebrow: string;
+  heading: string;
+  steps: StepItem[];
+};
+
+type CTASlide = {
+  id: string;
+  type: "cta-creator" | "cta-hirer";
+  eyebrow: string;
+  heading: string[];
+  body: string;
+  cta: string;
+  ghost: string;
+};
+
+type Slide = PainQuadSlide | StepsSlide | CTASlide;
+type POV = "creator" | "hirer" | null;
+
 /* ─── DATA ─────────────────────────────────────────────────────────────────── */
 
-const CREATOR_SLIDES = [
+const CREATOR_SLIDES: Slide[] = [
   {
     id: "c1",
     type: "pain-quad",
@@ -40,7 +75,7 @@ const CREATOR_SLIDES = [
   },
 ];
 
-const HIRER_SLIDES = [
+const HIRER_SLIDES: Slide[] = [
   {
     id: "h1",
     type: "pain-quad",
@@ -428,7 +463,7 @@ html,body,#__next{height:100%;background:#111}
 
 /* ─── SLIDES ────────────────────────────────────────────────────────────────── */
 
-function SlideWhoAreWe({ onBranch }) {
+function SlideWhoAreWe({ onBranch }: { onBranch: (p: "creator" | "hirer") => void }) {
   return (
     <div className="ez-slide ez-who bg-grid-dark">
       <div className="ez-who-bg-art">Z Z<br/>Z.</div>
@@ -473,7 +508,7 @@ function SlideWhoAreWe({ onBranch }) {
   );
 }
 
-function SlidePainQuad({ slide }) {
+function SlidePainQuad({ slide }: { slide: PainQuadSlide }) {
   return (
     <div className="ez-slide ez-quad-slide bg-grid-light ez-fade-in">
       <div className="ez-cross ez-cross-tl tl" />
@@ -501,7 +536,7 @@ function SlidePainQuad({ slide }) {
   );
 }
 
-function SlideSteps({ slide }) {
+function SlideSteps({ slide }: { slide: StepsSlide }) {
   return (
     <div className="ez-slide ez-steps-slide bg-grid-dark ez-fade-in">
       <div className="ez-cross dark tl" />
@@ -523,7 +558,7 @@ function SlideSteps({ slide }) {
   );
 }
 
-function SlideCTA({ slide, onRestart }) {
+function SlideCTA({ slide, onRestart }: { slide: CTASlide; onRestart: () => void }) {
   const manifestoItems = [
     "Zero bid fees", "Verified clients only", "Fair pricing enforced", 
     "Tournament-based vetting", "No scammers", "Your talent. Your price."
@@ -541,7 +576,7 @@ function SlideCTA({ slide, onRestart }) {
 
       <div className="ez-cta-kicker">{slide.eyebrow}</div>
       <h2 className="ez-cta-headline">
-        {slide.heading.map((l, i) => <span key={i} className="ez-block">{l}</span>)}
+        {slide.heading.map((l: string, i: number) => <span key={i} className="ez-block">{l}</span>)}
       </h2>
       <p className="ez-cta-body">{slide.body}</p>
       <div className="ez-cta-btns">
@@ -564,35 +599,35 @@ function SlideCTA({ slide, onRestart }) {
 /* ─── DECK ──────────────────────────────────────────────────────────────────── */
 
 export default function SlideDeck() {
-  const [pov, setPov]   = useState(null);
-  const [idx, setIdx]   = useState(0);
-  const [key, setKey]   = useState(0); 
+  const [pov, setPov] = useState<POV>(null);
+  const [idx, setIdx] = useState(0);
+  const [key, setKey] = useState(0);
 
-  const slides = pov === "creator" ? CREATOR_SLIDES : pov === "hirer" ? HIRER_SLIDES : [];
-  const total  = slides.length;
-  const slide  = slides[idx] ?? null;
+  const slides: Slide[] = pov === "creator" ? CREATOR_SLIDES : pov === "hirer" ? HIRER_SLIDES : [];
+  const total = slides.length;
+  const slide: Slide | null = slides[idx] ?? null;
 
-  function onBranch(p) { setPov(p); setIdx(0); setKey(k => k + 1); }
-  function onRestart()  { setPov(null); setIdx(0); }
-  function prev() { if (idx > 0)          { setIdx(i => i - 1); setKey(k => k + 1); } }
-  function next() { if (idx < total - 1)  { setIdx(i => i + 1); setKey(k => k + 1); } }
+  function onBranch(p: "creator" | "hirer") { setPov(p); setIdx(0); setKey(k => k + 1); }
+  function onRestart() { setPov(null); setIdx(0); }
+  function prev() { if (idx > 0) { setIdx(i => i - 1); setKey(k => k + 1); } }
+  function next() { if (idx < total - 1) { setIdx(i => i + 1); setKey(k => k + 1); } }
 
   useEffect(() => {
-    function onKey(e) {
+    function onKey(e: KeyboardEvent) {
       if (e.key === "ArrowRight") next();
-      if (e.key === "ArrowLeft")  prev();
+      if (e.key === "ArrowLeft") prev();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  function renderSlide(s) {
+  function renderSlide(s: Slide | null) {
     if (!s) return null;
     switch (s.type) {
-      case "pain-quad":   return <SlidePainQuad key={key} slide={s} />;
-      case "steps":       return <SlideSteps    key={key} slide={s} />;
+      case "pain-quad": return <SlidePainQuad key={key} slide={s} />;
+      case "steps": return <SlideSteps key={key} slide={s} />;
       case "cta-creator":
-      case "cta-hirer":   return <SlideCTA      key={key} slide={s} onRestart={onRestart} />;
+      case "cta-hirer": return <SlideCTA key={key} slide={s} onRestart={onRestart} />;
       default: return null;
     }
   }
