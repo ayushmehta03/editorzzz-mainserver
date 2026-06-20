@@ -246,15 +246,27 @@ export default function HomePage() {
 
             {/* ── FRAMES ── */}
             {mode === "vote" && (
-              <motion.div key="vote" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-                <div className="border-b-[3px] border-[#111111] pb-4 mb-8">
-                  <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">Active Contests</p>
-                  <h1 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111] flex items-center gap-3">
-                    <Trophy size={28} strokeWidth={3} /> Live Frames
-                  </h1>
-                  <p className="text-[#555555] mt-2 font-bold uppercase text-sm tracking-wide">Submit. Compete. Get paid what you're worth.</p>
-                </div>
+  <motion.div
+    key="vote"
+    initial={{ opacity: 0, y: 8 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.15 }}
+  >
+    <div className="border-b-[3px] border-[#111111] pb-4 mb-8">
+      <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">
+        Community Choice Awards
+      </p>
 
+      <h1 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111] flex items-center gap-3">
+        <Trophy size={28} strokeWidth={3} />
+        Live Voting
+      </h1>
+
+      <p className="text-[#555555] mt-2 font-bold uppercase text-sm tracking-wide">
+        Explore entries. Cast your vote. Shape the leaderboard.
+      </p>
+    </div>
                 {loading ? (
                   <div className="border-[3px] border-[#111111] p-10 text-center">
                     <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">Loading frames...</p>
