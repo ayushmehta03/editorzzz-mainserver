@@ -6,7 +6,10 @@ import { Upload, CheckCircle2, ImageIcon, RefreshCw, Pencil, X } from "lucide-re
 import { toast } from "sonner";
 import { uploadSubmissions } from "@/lib/cloudinary";
 
-export default function SubmitDesign({ id, mediaType }: any) {
+export default function SubmitDesign({ tournamentId, mediaType }: any) {
+  // DEBUG: log what id this component actually receives on each render
+  console.log("SubmitDesign received id:", tournamentId, typeof tournamentId);
+
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>("");
@@ -25,33 +28,55 @@ export default function SubmitDesign({ id, mediaType }: any) {
 
   useEffect(() => {
     let active = true;
+
     async function checkState() {
       try {
         setCheckingState(true);
-        const res = await trackSubmissionState(id);
+
+        // Safety timeout: if the request hangs for any reason, stop showing
+        // the loading state after 8s instead of forever.
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("TIMEOUT")), 8000)
+        );
+
+        const res: any = await Promise.race([
+          trackSubmissionState(tournamentId),
+          timeoutPromise,
+        ]);
+
         if (!active) return;
         setIsSubmitted(!!res.is_submitted);
         setExistingMediaUrl(res.media_url || "");
-      } catch {
+      } catch (err) {
+        console.error("trackSubmissionState failed:", err);
         if (active) setIsSubmitted(false);
       } finally {
-        if (active) setCheckingState(false);
+        // Always clear loading state regardless of `active`, so a stale
+        setCheckingState(false);
       }
     }
-    if (id) checkState();
+
+    if (tournamentId) checkState();
+    else setCheckingState(false);
+
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [tournamentId]);
 
   async function handleSubmit() {
+    if (!tournamentId || tournamentId === "undefined") {
+      toast.error("TOURNAMENT NOT LOADED YET — TRY AGAIN");
+      console.error("SubmitDesign: id is invalid at submit time:", tournamentId);
+      return;
+    }
     if (!title || !file) return toast.error("MISSING TITLE OR FILE");
     if (file.size > MAX_FILE_SIZE) return toast.error("FILE EXCEEDS 50 MB LIMIT");
 
     try {
       setIsSubmitting(true);
       const uploadedURL = await uploadSubmissions(file);
-      await submitDesign(id, { title, media_url: uploadedURL });
+      await submitDesign(tournamentId, { title, media_url: uploadedURL });
       toast.success("SUBMISSION LOCKED IN");
       setTitle("");
       setFile(null);
@@ -102,7 +127,7 @@ export default function SubmitDesign({ id, mediaType }: any) {
     try {
       setIsSavingUpdate(true);
       const newUploadedURL = await uploadSubmissions(updateFile);
-      await updateSubmission(id, newUploadedURL);
+      await updateSubmission(tournamentId, newUploadedURL);
       toast.success("SUBMISSION UPDATED");
       setExistingMediaUrl(newUploadedURL);
       cancelUpdate();
