@@ -38,3 +38,15 @@ type SubmissionView struct{
 	UserId primitive.ObjectID `bson:"user_id"`
 	ViewedAt time.Time `bson:"viewed_at"`
 }
+
+
+type FetaurePost struct{
+	Id primitive.ObjectID `bson:"_id" json:"_id"`
+	Banner_Url string `bson:"banner_url" json:"banner_url"`
+	IsLive bool `bson:"is_live" json:"is_live"`
+	Title string `bson:"title" json"title"`
+	Descreption string `bson:"descreption" json:"descreption"`
+	CreatedAt time.Time `bson:"created_at" json:"created_at"`
+	UpdatedAt time.Time `bson:"updated_at" json:"updated_at"`
+
+}
