@@ -1,2 +1,1 @@
 # editorzzz-mainserver
-# editorzzz-develeopment
