@@ -31,7 +31,7 @@ export async function uploadSubmissions(file: File) {
   formData.append("folder", "submission_url");
 
   const res = await fetch(
-    "https://api.cloudinary.com/v1_1/dborefq7z/image/upload",
+    "https://api.cloudinary.com/v1_1/dborefq7z/auto/upload",
     {
       method: "POST",
       body: formData

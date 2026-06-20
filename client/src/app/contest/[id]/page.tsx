@@ -709,7 +709,7 @@ export default function ContestPage() {
               </div>
 
               {/* Submit Design */}
-              {registered && tournament.status !== "completed" && (
+              {registered && tournament.status == "active" && (
                 <div className="ez-submit-wrap">
                   <SubmitDesign
                     tournamentId={id}
