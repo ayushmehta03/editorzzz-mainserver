@@ -137,11 +137,11 @@ export default function PostCard({ post }: PostCardProps) {
           </button>
         </div>
 
-        {/* Media Block */}
+        {/* Media Block — natural aspect ratio, capped height (Instagram style) */}
         <div
           ref={mediaRef}
           onDoubleClick={handleDoubleClick}
-          className="relative w-full aspect-video bg-[#111111] overflow-hidden cursor-pointer border-b-[3px] border-[#111111]"
+          className="relative w-full bg-[#111111] overflow-hidden cursor-pointer border-b-[3px] border-[#111111] flex items-center justify-center max-h-[80vh]"
         >
           {isVideo ? (
             <>
@@ -152,7 +152,7 @@ export default function PostCard({ post }: PostCardProps) {
                 muted={muted}
                 loop
                 playsInline
-                className="w-full h-full object-cover opacity-90"
+                className="w-full h-auto max-h-[80vh] object-contain opacity-90"
               />
               <button
                 onClick={(e) => {
@@ -167,7 +167,7 @@ export default function PostCard({ post }: PostCardProps) {
           ) : (
             <img
               src={post.media_url}
-              className="w-full h-full object-cover opacity-90"
+              className="w-full h-auto max-h-[80vh] object-contain opacity-90"
               alt=""
             />
           )}
