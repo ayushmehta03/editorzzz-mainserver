@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -352,3 +353,42 @@ func GetSubmissionByID(client *mongo.Client) gin.HandlerFunc {
 	}
 }
 
+
+
+func GetFeaturedPost(client *mongo.Client)gin.HandlerFunc{
+    return func(c *gin.Context){
+
+       featurePcol:=database.OpenCollection("feature_posts",client) 
+
+       ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second)
+
+       defer cancel()
+
+
+
+       var post models.FetaurePost
+
+       err:=featurePcol.FindOne(ctx,bson.M{"is_live":true}).Decode(&post)
+if err != nil {
+			if errors.Is(err, mongo.ErrNoDocuments) {
+				c.JSON(http.StatusNotFound, gin.H{
+					"message": "no featured post right now",
+				})
+				return
+			}
+
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"message": "failed to fetch featured post",
+			})
+			return
+		}
+
+
+       c.JSON(http.StatusOK,gin.H{
+        "title":post.Title,
+        "descreption":post.Descreption,
+        "banner_url":post.Banner_Url,
+
+       })
+    }
+}
