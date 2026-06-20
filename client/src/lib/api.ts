@@ -383,3 +383,14 @@ export function updateSubmission(tournamentId: string, newMediaUrl: string) {
     }),
   });
 }
+
+export function getFeatureedPost(){
+  return apiRequest(`/api/get-featurepost`,{
+    method:"GET",
+     headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+   
+  })
+}

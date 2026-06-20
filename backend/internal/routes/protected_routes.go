@@ -13,7 +13,7 @@ func ProtectedRoutes(router *gin.Engine,client *mongo.Client){
 	p.Use(middleware.AuthMiddleWare())
 
 	p.POST("/contest/register/:id", controllers.RegisterTournament(client))
-
+	p.GET("/get-featurepost",controllers.GetFeaturedPost(client))
 	p.POST("/submit/:id", controllers.SumbitDesign(client))
 
 	p.POST("/submissions/:id/like", controllers.LikeToggle(client))
