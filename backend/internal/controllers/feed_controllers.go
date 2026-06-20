@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -368,11 +369,19 @@ func GetFeaturedPost(client *mongo.Client)gin.HandlerFunc{
        var post models.FetaurePost
 
        err:=featurePcol.FindOne(ctx,bson.M{"is_live":true}).Decode(&post)
+if err != nil {
+			if errors.Is(err, mongo.ErrNoDocuments) {
+				c.JSON(http.StatusNotFound, gin.H{
+					"message": "no featured post right now",
+				})
+				return
+			}
 
-       if err!=nil{
-        c.JSON(http.StatusNotFound,gin.H{"message":"no feature post right now"})
-        return
-       }
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"message": "failed to fetch featured post",
+			})
+			return
+		}
 
 
        c.JSON(http.StatusOK,gin.H{
