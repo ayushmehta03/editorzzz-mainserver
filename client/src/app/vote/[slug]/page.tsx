@@ -346,6 +346,8 @@ export default function VotingPage() {
           const subs = Array.isArray(subsRes) ? subsRes : subsRes?.data || [];
           subs.sort((a: any, b: any) => (b.votes || 0) - (a.votes || 0));
           setSubmissions(subs);
+
+         
         }
       }
     } catch (err: any) {
@@ -423,16 +425,28 @@ export default function VotingPage() {
           {/* Compacted Grid — 1 col on mobile, 2 on small tablets/desktop */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-[2px] bg-[#111111] border-[2px] border-[#111111]">
             {submissions.map((sub, idx) => {
+
+               const isVideo =
+  sub.media_url.includes("/video/upload/") ||
+  /\.(mp4|webm|mov)$/i.test(sub.media_url);
+
               const pct = totalVotes > 0 ? Math.round((sub.votes / totalVotes) * 100) : 0;
               return (
                 <div key={sub.id} className="bg-[#f0ede8] p-3 flex flex-col">
                   
-                  {/* Image Container */}
-                  <img 
-                    src={sub.media_url} 
-                    className="w-full aspect-video object-cover border-[2px] border-[#111111] mb-3 bg-[#111111]" 
-                    alt={sub.username} 
-                  />
+                {isVideo ? (
+        <video
+          src={sub.media_url}
+          controls
+          className="w-full aspect-video object-cover border-[2px] border-[#111111] mb-3 bg-[#111111]"
+        />
+      ) : (
+        <img
+          src={sub.media_url}
+          alt={sub.username}
+          className="w-full aspect-video object-cover border-[2px] border-[#111111] mb-3 bg-[#111111]"
+        />
+      )}
                   
                   {/* Meta Details */}
                   <div className="flex justify-between items-center mb-2">
