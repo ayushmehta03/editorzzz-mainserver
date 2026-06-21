@@ -30,7 +30,6 @@ type CTASlide = {
   heading: string[];
   body: string;
   cta: string;
-  ghost: string;
 };
 
 type Slide = PainQuadSlide | StepsSlide | CTASlide;
@@ -71,7 +70,7 @@ const CREATOR_SLIDES: Slide[] = [
     heading: ["THE ROAD", "YOU NEVER HAD."],
     body: "Finally a platform built for editors — not against them.",
     cta: "CREATE ACCOUNT →",
-    ghost: "SEE HOW IT WORKS",
+
   },
 ];
 
