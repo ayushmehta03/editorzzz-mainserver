@@ -30,13 +30,12 @@ type CTASlide = {
   heading: string[];
   body: string;
   cta: string;
-  ghost: string;
+  ghost?: string;
 };
 
 type Slide = PainQuadSlide | StepsSlide | CTASlide;
 type POV = "creator" | "hirer" | null;
 
-/* ─── DATA ─────────────────────────────────────────────────────────────────── */
 
 const CREATOR_SLIDES: Slide[] = [
   {
@@ -71,7 +70,7 @@ const CREATOR_SLIDES: Slide[] = [
     heading: ["THE ROAD", "YOU NEVER HAD."],
     body: "Finally a platform built for editors — not against them.",
     cta: "CREATE ACCOUNT →",
-    ghost: "SEE HOW IT WORKS",
+
   },
 ];
 
@@ -106,8 +105,7 @@ const HIRER_SLIDES: Slide[] = [
     eyebrow: "Find the right fit",
     heading: ["FIND EDITORS", "WHO DELIVER."],
     body: "Verified talent. Real performance data. No guesswork.",
-    cta: "POST A PROJECT →",
-    ghost: "BROWSE RADAR",
+    cta: "BROWSE RADAR →",
   },
 ];
 
@@ -580,8 +578,14 @@ function SlideCTA({ slide, onRestart }: { slide: CTASlide; onRestart: () => void
       </h2>
       <p className="ez-cta-body">{slide.body}</p>
       <div className="ez-cta-btns">
-        <button className="ez-cta-p">{slide.cta}</button>
-        <button className="ez-cta-g">{slide.ghost}</button>
+        <button
+          className="ez-cta-p"
+          onClick={() => {
+            window.location.href = slide.type === "cta-creator" ? "/register" : "/radar";
+          }}
+        >
+          {slide.cta}
+        </button>
       </div>
       <button className="ez-restart" onClick={onRestart}>← Start over</button>
       
