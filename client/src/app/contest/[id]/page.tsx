@@ -601,242 +601,245 @@ export default function ContestPage() {
 
       <Toaster richColors position="top-center" />
 
-   <div className="ez-page">
-  <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <div className="ez-page">
+        <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
-  <AnimatePresence>
-    {showSuccessAnim && (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="ez-overlay"
-      >
-        <div className="ez-overlay-card">
-          <div className="ez-overlay-icon">
-            <CheckCircle2 size={40} strokeWidth={3} color="#111" />
+        <AnimatePresence>
+          {showSuccessAnim && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="ez-overlay"
+            >
+              <div className="ez-overlay-card">
+                <div className="ez-overlay-icon">
+                  <CheckCircle2 size={40} strokeWidth={3} color="#111" />
+                </div>
+                <div className="ez-overlay-title">YOU'RE IN.</div>
+                <div className="ez-overlay-sub">REGISTRATION CONFIRMED</div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="ez-main-wrap">
+          {/* Top Navbar hidden on desktop */}
+          <div className="lg:hidden">
+            <TopNavbar user={user} onMenuClick={() => setDrawerOpen(true)} />
           </div>
-          <div className="ez-overlay-title">YOU'RE IN.</div>
-          <div className="ez-overlay-sub">REGISTRATION CONFIRMED</div>
-        </div>
-      </motion.div>
-    )}
-  </AnimatePresence>
 
-  <div className="ez-main-wrap">
-    {/* Top Navbar hidden on desktop */}
-    <div className="lg:hidden">
-      <TopNavbar user={user} onMenuClick={() => setDrawerOpen(true)} />
-    </div>
-
-    {/* Ticker */}
-    <div className="ez-ticker">
-      <span className="ez-ticker-track">
-        NO MORE ₹200 GIGS &nbsp;•&nbsp; NO MORE SCAMMERS &nbsp;•&nbsp; NO MORE BEGGING FOR WORK &nbsp;•&nbsp; YOUR TALENT. YOUR PRICE. &nbsp;•&nbsp; TOURNAMENT COMING SOON &nbsp;•&nbsp;&nbsp;
-        NO MORE ₹200 GIGS &nbsp;•&nbsp; NO MORE SCAMMERS &nbsp;•&nbsp; NO MORE BEGGING FOR WORK &nbsp;•&nbsp; YOUR TALENT. YOUR PRICE. &nbsp;•&nbsp; TOURNAMENT COMING SOON &nbsp;•&nbsp;
-      </span>
-    </div>
-
-    <main className="ez-main">
-      <div className="ez-inner">
-
-        {/* Banner */}
-        <div className="ez-banner">
-          <div className="ez-banner-img-wrap">
-            <img src={tournament.banner || "/fallback.jpg"} alt="banner" />
+          {/* Ticker */}
+          <div className="ez-ticker">
+            <span className="ez-ticker-track">
+              NO MORE ₹200 GIGS &nbsp;•&nbsp; NO MORE SCAMMERS &nbsp;•&nbsp; NO MORE BEGGING FOR WORK &nbsp;•&nbsp; YOUR TALENT. YOUR PRICE. &nbsp;•&nbsp; TOURNAMENT COMING SOON &nbsp;•&nbsp;&nbsp;
+              NO MORE ₹200 GIGS &nbsp;•&nbsp; NO MORE SCAMMERS &nbsp;•&nbsp; NO MORE BEGGING FOR WORK &nbsp;•&nbsp; YOUR TALENT. YOUR PRICE. &nbsp;•&nbsp; TOURNAMENT COMING SOON &nbsp;•&nbsp;
+            </span>
           </div>
-          <div className="ez-banner-content">
-            <div className="ez-badges">
-              <span className={`ez-badge ${tournament.status !== "completed" ? "ez-badge-active" : ""}`}>
-                {tournament.status === "completed" ? "COMPLETED" : "● ACTIVE"}
-              </span>
-              {tournament.label && (
-                <span className="ez-badge">{tournament.label}</span>
+
+          <main className="ez-main">
+            <div className="ez-inner">
+
+              {/* Banner */}
+              <div className="ez-banner">
+                <div className="ez-banner-img-wrap">
+                  <img src={tournament.banner || "/fallback.jpg"} alt="banner" />
+                </div>
+                <div className="ez-banner-content">
+                  <div className="ez-badges">
+                    <span className={`ez-badge ${tournament.status !== "completed" ? "ez-badge-active" : ""}`}>
+                      {tournament.status === "completed" ? "COMPLETED" : "● ACTIVE"}
+                    </span>
+                    {tournament.label && (
+                      <span className="ez-badge">{tournament.label}</span>
+                    )}
+                  </div>
+                  <div className="ez-banner-title">{tournament.title || "UNTITLED CONTEST"}</div>
+                  <div className="ez-banner-meta">
+                    <div className="ez-meta-item">
+                      <Users size={16} strokeWidth={3} />
+                      {tournament.current_count || 0} / {tournament.max_participants || 1}
+                    </div>
+                    <div className="ez-meta-item">
+                      <Clock size={16} strokeWidth={3} />
+                      {tournament.status === "completed"
+                        ? `ENDED ${new Date(tournament.end_time).toLocaleDateString()}`
+                        : timeLeft}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+
+              {/* Stat Cards */}
+              <div className="ez-stats">
+                <div className="ez-stat">
+                  <div className="ez-stat-icon"><Layers size={20} strokeWidth={3} /></div>
+                  <div>
+                    <div className="ez-stat-label">CATEGORY</div>
+                    <div className="ez-stat-value">{tournament.category || "GENERAL"}</div>
+                  </div>
+                </div>
+                <div className="ez-stat">
+                  <div className="ez-stat-icon"><Users size={20} strokeWidth={3} /></div>
+                  <div>
+                    <div className="ez-stat-label">MAX CAPACITY</div>
+                    <div className="ez-stat-value">{tournament.max_participants || "N/A"}</div>
+                  </div>
+                </div>
+                <div className="ez-stat">
+                  <div className="ez-stat-icon">
+                    {tournament.type === "vote_based" || tournament.type === "vote"
+                      ? <Vote size={20} strokeWidth={3} />
+                      : <Scale size={20} strokeWidth={3} />}
+                  </div>
+                  <div>
+                    <div className="ez-stat-label">SELECTION</div>
+                    <div className="ez-stat-value">{tournament.type?.replace("_", " ") || "JUDGING"}</div>
+                  </div>
+                </div>
+              </div>
+
+
+              {/* Collapsible Rules Section */}
+              <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
+                <button 
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  className="ez-section-header w-full flex items-center justify-between px-6 py-4 border-b border-slate-700/50 bg-slate-800/40 hover:bg-slate-800/60 transition-colors duration-200 text-left focus:outline-none"
+                  aria-expanded={isExpanded}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
+                      <Trophy size={18} strokeWidth={2.5} />
+                    </div>
+                    <span className="ez-section-title font-bold text-sm tracking-wider text-slate-200 uppercase">
+                      Brief &amp; Rules
+                    </span>
+                  </div>
+
+                  <div className={`text-slate-400 transition-transform duration-300 ${isExpanded ? 'rotate-180 text-amber-400' : ''}`}>
+                    <ChevronDown size={18} strokeWidth={2.5} />
+                  </div>
+                </button>
+
+                <div className={`ez-section-body text-slate-300 text-sm leading-relaxed whitespace-pre-line font-medium transition-all duration-300 ${
+                  isExpanded ? 'px-6 py-5 opacity-100 max-height-visible' : 'max-h-0 opacity-0 pointer-events-none overflow-hidden'
+                }`}>
+                  {tournament.description ? (
+                    tournament.description
+                  ) : (
+                    <span className="text-slate-500 italic flex items-center gap-2">
+                      No description provided for this tournament.
+                    </span>
+                  )}
+                </div>
+              </div>
+
+
+              {/* Submit Design */}
+              {registered && tournament.status == "active" && (
+                <div className="ez-submit-wrap">
+                  <SubmitDesign
+                    tournamentId={id}
+                    mediaType={tournament.media_type || tournament.type}
+                  />
+                </div>
               )}
-            </div>
-            <div className="ez-banner-title">{tournament.title || "UNTITLED CONTEST"}</div>
-            <div className="ez-banner-meta">
-              <div className="ez-meta-item">
-                <Users size={16} strokeWidth={3} />
-                {tournament.current_count || 0} / {tournament.max_participants || 1}
-              </div>
-              <div className="ez-meta-item">
-                <Clock size={16} strokeWidth={3} />
-                {tournament.status === "completed"
-                  ? `ENDED ${new Date(tournament.end_time).toLocaleDateString()}`
-                  : timeLeft}
-              </div>
-            </div>
-          </div>
-        </div>
-        
 
-        {/* Stat Cards */}
-        <div className="ez-stats">
-          <div className="ez-stat">
-            <div className="ez-stat-icon"><Layers size={20} strokeWidth={3} /></div>
-            <div>
-              <div className="ez-stat-label">CATEGORY</div>
-              <div className="ez-stat-value">{tournament.category || "GENERAL"}</div>
-            </div>
-          </div>
-          <div className="ez-stat">
-            <div className="ez-stat-icon"><Users size={20} strokeWidth={3} /></div>
-            <div>
-              <div className="ez-stat-label">MAX CAPACITY</div>
-              <div className="ez-stat-value">{tournament.max_participants || "N/A"}</div>
-            </div>
-          </div>
-          <div className="ez-stat">
-            <div className="ez-stat-icon">
-              {tournament.type === "vote_based" || tournament.type === "vote"
-                ? <Vote size={20} strokeWidth={3} />
-                : <Scale size={20} strokeWidth={3} />}
-            </div>
-            <div>
-              <div className="ez-stat-label">SELECTION</div>
-              <div className="ez-stat-value">{tournament.type?.replace("_", " ") || "JUDGING"}</div>
-            </div>
-          </div>
-        </div>
-
-
-        {/* Collapsible Rules Section */}
-        <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
-          <button 
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="ez-section-header w-full flex items-center justify-between px-6 py-4 border-b border-slate-700/50 bg-slate-800/40 hover:bg-slate-800/60 transition-colors duration-200 text-left focus:outline-none"
-            aria-expanded={isExpanded}
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
-                <Trophy size={18} strokeWidth={2.5} />
-              </div>
-              <span className="ez-section-title font-bold text-sm tracking-wider text-slate-200 uppercase">
-                Brief &amp; Rules
-              </span>
-            </div>
-
-            <div className={`text-slate-400 transition-transform duration-300 ${isExpanded ? 'rotate-180 text-amber-400' : ''}`}>
-              <ChevronDown size={18} strokeWidth={2.5} />
-            </div>
-          </button>
-
-          <div className={`ez-section-body text-slate-300 text-sm leading-relaxed whitespace-pre-line font-medium transition-all duration-300 ${
-            isExpanded ? 'px-6 py-5 opacity-100 max-height-visible' : 'max-h-0 opacity-0 pointer-events-none overflow-hidden'
-          }`}>
-            {tournament.description ? (
-              tournament.description
-            ) : (
-              <span className="text-slate-500 italic flex items-center gap-2">
-                No description provided for this tournament.
-              </span>
-            )}
-          </div>
-        </div>
-
-
-        {/* Submit Design */}
-        {registered && tournament.status == "active" && (
-          <div className="ez-submit-wrap">
-            <SubmitDesign
-              tournamentId={id}
-              mediaType={tournament.media_type || tournament.type}
-            />
-          </div>
-        )}
-
-        {/* Assets */}
-        <a
-          href={tournament.assets_link || "#"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="ez-assets"
-        >
-          <div className="ez-assets-row">
-            <div className="ez-assets-icon">
-              <FolderOpen size={24} strokeWidth={3} />
-            </div>
-            <div>
-              <div className="ez-assets-label">RESOURCE DRIVE</div>
-              <div className="ez-assets-sub">DOWNLOAD PROJECT FILES →</div>
-            </div>
-          </div>
-        </a>
-
-        {/* Live Voting Frame */}
-        {(tournament.type === "vote_based" || tournament.type === "vote") && tournament.slug && (
-          <div className="ez-vote-wrap">
-            <div className="ez-vote-header">
-              <div className="ez-vote-header-left">
-                <Vote size={18} strokeWidth={3} />
-                <span className="ez-vote-title">CAST YOUR VOTE</span>
-              </div>
-              <div className="ez-vote-live-pill ez-vote-pill-open">
-                <motion.span
-                  className="ez-vote-live-dot"
-                  animate={{ opacity: [1, 0.3, 1] }}
-                  transition={{ repeat: Infinity, duration: 1.4, ease: "easeInOut" }}
-                />
-                LIVE
-              </div>
-            </div>
-
-            <div className="ez-vote-frame-outer">
-              <iframe
-                src={`/vote/${tournament.slug}`}
-                title="Cast your vote"
-              />
-            </div>
-
-            <div className="ez-vote-footer">
-              <span>ONE VOTE PER EDITOR · NO TAKEBACKS</span>
+              {/* Assets */}
               <a
-                href={`/vote/${tournament.slug}`}
+                href={tournament.assets_link || "#"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ez-vote-footer-link"
+                className="ez-assets"
               >
-                OPEN IN NEW TAB →
+                <div className="ez-assets-row">
+                  <div className="ez-assets-icon">
+                    <FolderOpen size={24} strokeWidth={3} />
+                  </div>
+                  <div>
+                    <div className="ez-assets-label">RESOURCE DRIVE</div>
+                    <div className="ez-assets-sub">DOWNLOAD PROJECT FILES →</div>
+                  </div>
+                </div>
               </a>
+
+              {/* Live Voting Frame */}
+              {(tournament.type === "vote_based" || tournament.type === "vote") && tournament.slug && (
+                <div className="ez-vote-wrap">
+                  <div className="ez-vote-header">
+                    <div className="ez-vote-header-left">
+                      <Vote size={18} strokeWidth={3} />
+                      <span className="ez-vote-title">CAST YOUR VOTE</span>
+                    </div>
+                    <div className="ez-vote-live-pill ez-vote-pill-open">
+                      <motion.span
+                        className="ez-vote-live-dot"
+                        animate={{ opacity: [1, 0.3, 1] }}
+                        transition={{ repeat: Infinity, duration: 1.4, ease: "easeInOut" }}
+                      />
+                      LIVE
+                    </div>
+                  </div>
+
+                  <div className="ez-vote-frame-outer">
+                    <iframe
+                      src={`/vote/${tournament.slug}`}
+                      title="Cast your vote"
+                    />
+                  </div>
+
+                  <div className="ez-vote-footer">
+                    <span>ONE VOTE PER EDITOR · NO TAKEBACKS</span>
+                    <a
+                      href={`/vote/${tournament.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ez-vote-footer-link"
+                    >
+                      OPEN IN NEW TAB →
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {/* Leaderboard */}
+              <div className="ez-lb-wrap">
+                <Leaderboard
+                  leaderboard={leaderboard}
+                  is_judging_completed={leaderboardMeta.is_judging_completed}
+                  result_time={leaderboardMeta.result_time}
+                  is_live={leaderboardMeta.is_live}
+                />
+              </div>
+
+            </div> 
+          </main> 
+
+          {/* Fixed Join CTA */}
+          {!registered && tournament.status !== "completed" && (
+            <div className="ez-cta-bar">
+              <div className="ez-cta-inner">
+                <button
+                  onClick={handleRegister}
+                  disabled={registering || showSuccessAnim}
+                  className="ez-cta-btn"
+                >
+                  {registering ? (
+                    "PROCESSING ENTRY..."
+                  ) : (
+                    <>
+                      <UserPlus size={20} strokeWidth={3} />
+                      JOIN THIS CONTEST →
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-
-        {/* Leaderboard */}
-        <div className="ez-lb-wrap">
-          <Leaderboard
-            leaderboard={leaderboard}
-            is_judging_completed={leaderboardMeta.is_judging_completed}
-            result_time={leaderboardMeta.result_time}
-            is_live={leaderboardMeta.is_live}
-          />
-        </div>
-
-      </div> 
-    </main> 
-
-    {/* Fixed Join CTA */}
-    {!registered && tournament.status !== "completed" && (
-      <div className="ez-cta-bar">
-        <div className="ez-cta-inner">
-          <button
-            onClick={handleRegister}
-            disabled={registering || showSuccessAnim}
-            className="ez-cta-btn"
-          >
-            {registering ? (
-              "PROCESSING ENTRY..."
-            ) : (
-              <>
-                <UserPlus size={20} strokeWidth={3} />
-                JOIN THIS CONTEST →
-              </>
-            )}
-          </button>
+          )}
         </div>
       </div>
-    )}
-  </div>
-</div>
+    </>
+  );
+}
