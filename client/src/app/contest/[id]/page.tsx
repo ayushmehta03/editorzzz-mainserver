@@ -699,14 +699,28 @@ export default function ContestPage() {
                 </div>
               </div>
 
-              {/* Brief & Rules */}
-              <div className="ez-section">
-                <div className="ez-section-header">
-                  <Trophy size={18} strokeWidth={3} />
-                  <span className="ez-section-title">BRIEF &amp; RULES</span>
-                </div>
-                <div className="ez-section-body">{tournament.description || "No description provided."}</div>
-              </div>
+              <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
+  {/* Header Section */}
+  <div className="ez-section-header flex items-center gap-3 px-6 py-4 border-b border-slate-700/50 bg-slate-800/40">
+    <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
+      <Trophy size={18} strokeWidth={2.5} />
+    </div>
+    <span className="ez-section-title font-bold text-sm tracking-wider text-slate-200 uppercase">
+      Brief &amp; Rules
+    </span>
+  </div>
+
+  {/* Body Section */}
+  <div className="ez-section-body px-6 py-5 text-slate-300 text-sm leading-relaxed whitespace-pre-line font-medium">
+    {tournament.description ? (
+      tournament.description
+    ) : (
+      <span className="text-slate-500 italic flex items-center gap-2">
+        No description provided for this tournament.
+      </span>
+    )}
+  </div>
+</div>
 
               {/* Submit Design */}
               {registered && tournament.status == "active" && (
