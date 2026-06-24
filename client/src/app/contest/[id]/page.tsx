@@ -14,7 +14,8 @@ import {
   Layers,
   Trophy,
   Scale,
-  Vote
+  Vote,
+  ChevronDown
 } from "lucide-react";
 
 import TopNavbar from "@/components/Navbar";
@@ -42,7 +43,7 @@ export default function ContestPage() {
   const [registered, setRegistered] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [showSuccessAnim, setShowSuccessAnim] = useState(false);
-
+  const [isExpanded, setIsExpanded] = useState(false); 
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
@@ -669,8 +670,9 @@ export default function ContestPage() {
                   </div>
                 </div>
               </div>
+              
 
-              {/* Stat Cards - Updated to use Grid Gap Trick */}
+              {/* Stat Cards */}
               <div className="ez-stats">
                 <div className="ez-stat">
                   <div className="ez-stat-icon"><Layers size={20} strokeWidth={3} /></div>
@@ -699,28 +701,41 @@ export default function ContestPage() {
                 </div>
               </div>
 
-              <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
-  {/* Header Section */}
-  <div className="ez-section-header flex items-center gap-3 px-6 py-4 border-b border-slate-700/50 bg-slate-800/40">
-    <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
-      <Trophy size={18} strokeWidth={2.5} />
-    </div>
-    <span className="ez-section-title font-bold text-sm tracking-wider text-slate-200 uppercase">
-      Brief &amp; Rules
-    </span>
-  </div>
 
-  {/* Body Section */}
-  <div className="ez-section-body px-6 py-5 text-slate-300 text-sm leading-relaxed whitespace-pre-line font-medium">
-    {tournament.description ? (
-      tournament.description
-    ) : (
-      <span className="text-slate-500 italic flex items-center gap-2">
-        No description provided for this tournament.
-      </span>
-    )}
-  </div>
-</div>
+              {/* Collapsible Rules Section */}
+              <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
+                <button 
+                  onClick={() => setIsExpanded(!isExpanded)}
+                  className="ez-section-header w-full flex items-center justify-between px-6 py-4 border-b border-slate-700/50 bg-slate-800/40 hover:bg-slate-800/60 transition-colors duration-200 text-left focus:outline-none"
+                  aria-expanded={isExpanded}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
+                      <Trophy size={18} strokeWidth={2.5} />
+                    </div>
+                    <span className="ez-section-title font-bold text-sm tracking-wider text-slate-200 uppercase">
+                      Brief &amp; Rules
+                    </span>
+                  </div>
+
+                  <div className={`text-slate-400 transition-transform duration-300 ${isExpanded ? 'rotate-180 text-amber-400' : ''}`}>
+                    <ChevronDown size={18} strokeWidth={2.5} />
+                  </div>
+                </button>
+
+                <div className={`ez-section-body text-slate-300 text-sm leading-relaxed whitespace-pre-line font-medium transition-all duration-300 ${
+                  isExpanded ? 'px-6 py-5 opacity-100 max-height-visible' : 'max-h-0 opacity-0 pointer-events-none overflow-hidden'
+                }`}>
+                  {tournament.description ? (
+                    tournament.description
+                  ) : (
+                    <span className="text-slate-500 italic flex items-center gap-2">
+                      No description provided for this tournament.
+                    </span>
+                  )}
+                </div>
+              </div>
+
 
               {/* Submit Design */}
               {registered && tournament.status == "active" && (
@@ -750,7 +765,7 @@ export default function ContestPage() {
                 </div>
               </a>
 
-              
+              {/* Live Voting Frame */}
               {(tournament.type === "vote_based" || tournament.type === "vote") && tournament.slug && (
                 <div className="ez-vote-wrap">
                   <div className="ez-vote-header">
@@ -789,7 +804,7 @@ export default function ContestPage() {
                 </div>
               )}
 
-              {/* Leaderboard — always shown */}
+              {/* Leaderboard */}
               <div className="ez-lb-wrap">
                 <Leaderboard
                   leaderboard={leaderboard}
@@ -799,8 +814,8 @@ export default function ContestPage() {
                 />
               </div>
 
-            </div>
-          </main>
+            </div> 
+          </main> 
 
           {/* Fixed Join CTA */}
           {!registered && tournament.status !== "completed" && (
