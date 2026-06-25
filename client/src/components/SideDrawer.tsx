@@ -1,6 +1,7 @@
 "use client";
 
 import { Home, Trophy, Layers, X, LogOut, HelpCircle, Radar, Send, MessageSquare } from "lucide-react";
+import { FaDiscord } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getMe } from "@/lib/api";
@@ -31,7 +32,6 @@ export default function AppDrawer({ open, onClose }: Props) {
     router.push("/login");
   };
 
-  // Primary Navigation
   const navItems = [
     { name: "Home", href: "/home", icon: Home },
     { name: "Frames", href: "/contests", icon: Trophy },
@@ -73,8 +73,8 @@ export default function AppDrawer({ open, onClose }: Props) {
 
         {/* Navigation Content */}
         <nav className="flex-1 p-5 space-y-8 overflow-y-auto">
-          
-          {/* CORE BLOCK - High Priority (Heavy Boxes) */}
+
+          {/* CORE BLOCK */}
           <div>
             <span className="block mb-4 text-[10px] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.1em] text-[#555555]">
               Core
@@ -108,7 +108,7 @@ export default function AppDrawer({ open, onClose }: Props) {
             </div>
           </div>
 
-          {/* IDENTITY / SIGNAL BLOCK - Medium Priority */}
+          {/* IDENTITY BLOCK */}
           {user && (
             <div className="pt-6 border-t-[3px] border-[#111111]">
               <span className="block mb-4 text-[10px] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.1em] text-[#555555]">
@@ -143,7 +143,7 @@ export default function AppDrawer({ open, onClose }: Props) {
             </div>
           )}
 
-          {/* SYSTEM / FAQ BLOCK - Low Priority (Raw Links) */}
+          {/* SYSTEM BLOCK */}
           <div className="pt-6 border-t-[3px] border-[#111111]">
             <span className="block mb-4 text-[10px] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.1em] text-[#555555]">
               System
@@ -168,6 +168,7 @@ export default function AppDrawer({ open, onClose }: Props) {
                 </span>
               </Link>
 
+              {/* Telegram */}
               <a
                 href="https://t.me/Graphic_Designing_Contests"
                 target="_blank"
@@ -181,6 +182,21 @@ export default function AppDrawer({ open, onClose }: Props) {
                 </span>
               </a>
 
+              {/* Discord */}
+              <a
+                href="https://discord.gg/dXyQ8nHfV"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onClose}
+                className="group flex items-center gap-3 py-2 transition-none w-fit font-['Space_Mono',_monospace] font-bold uppercase tracking-widest text-sm text-[#555555] hover:text-[#111111] hover:translate-x-[4px]"
+              >
+                <FaDiscord size={18} />
+                <span className="border-b-[2px] border-transparent group-hover:border-[#111111]">
+                  Discord
+                </span>
+              </a>
+
+              {/* Contact Us */}
               <a
                 href="https://wa.me/+919693666397?text=Hi"
                 target="_blank"
@@ -197,15 +213,7 @@ export default function AppDrawer({ open, onClose }: Props) {
           </div>
         </nav>
 
-        <div className="p-5 border-t-[3px] border-[#111111] bg-[#f0ede8]">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-3 p-3 border-[2px] border-[#111111] bg-[#f0ede8] text-[#111111] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.08em] text-sm hover:bg-[#111111] hover:text-[#f0ede8] active:translate-x-[2px] active:translate-y-[2px] transition-none"
-          >
-            <LogOut size={18} strokeWidth={3} />
-            Logout
-          </button>
-        </div>
+       
       </aside>
     </>
   );
