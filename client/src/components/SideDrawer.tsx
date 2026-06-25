@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Trophy, Layers, X, LogOut, HelpCircle, Radar, Send, MessageSquare } from "lucide-react";
+import { Home, Trophy, Layers, X, LogOut, HelpCircle, Radar, Send, MessageSquare, LogIn } from "lucide-react";
 import { FaDiscord } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -213,7 +213,26 @@ export default function AppDrawer({ open, onClose }: Props) {
           </div>
         </nav>
 
-       
+<div className="p-5 border-t-[3px] border-[#111111] bg-[#f0ede8]">
+  {user ? (
+    <button
+      onClick={handleLogout}
+      className="w-full flex items-center justify-center gap-3 p-3 border-[2px] border-[#111111] bg-[#f0ede8] text-[#111111] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.08em] text-sm hover:bg-[#111111] hover:text-[#f0ede8] active:translate-x-[2px] active:translate-y-[2px] transition-none"
+    >
+      <LogOut size={18} strokeWidth={3} />
+      Logout
+    </button>
+  ) : (
+    <Link
+      href="/login"
+      onClick={onClose}
+      className="w-full flex items-center justify-center gap-3 p-3 border-[2px] border-[#111111] bg-[#111111] text-[#f0ede8] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.08em] text-sm hover:bg-[#fafac8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] transition-none text-center"
+    >
+      <LogIn size={18} strokeWidth={3} />
+      Login
+    </Link>
+  )}
+</div>
       </aside>
     </>
   );
