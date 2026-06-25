@@ -83,6 +83,7 @@ AllowCredentials: false,
 routes.AuthRoutes(router,client,rdb)
 
 routes.ProtectedRoutes(router,client)
+routes.PublicRoutes(client,router)
 
 	controllers.StartTournamentCron(client)
 

@@ -185,18 +185,14 @@ export function getUserById(id: string) {
 export function getActiveTournaments() {
   return apiRequest("/api/active-tournaments", {
     method: "GET",
-     headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
+     
   });
 }
 
 export function getUpcomingTournaments() {
   return apiRequest("/api/upcoming-tournaments", {
     method: "GET",
-     headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
+
   });
 }
 
