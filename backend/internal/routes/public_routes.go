@@ -1,0 +1,16 @@
+package routes
+
+import (
+	"github.com/ayushmehta03/editorz-userRepo/backend/internal/controllers"
+	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/mongo"
+)
+
+func PublicRoutes(client *mongo.Client,router *gin.Engine){
+
+	p:=router.Group("/api");
+	p.GET("/active-tournaments",controllers.GetActiveTournament(client))
+
+	p.GET("/upcoming-tournaments",controllers.GetUpcomingTournaments(client))
+
+}

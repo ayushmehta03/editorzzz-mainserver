@@ -34,9 +34,7 @@ p.POST("/report/:id",controllers.ReportPost(client))
 	p.GET("/submission/:id", controllers.GetSubmissionByID(client))
  p.GET("/my-tournaments",controllers.GetMyTournament(client))
 
-	p.GET("/active-tournaments",controllers.GetActiveTournament(client))
-
-	p.GET("/upcoming-tournaments",controllers.GetUpcomingTournaments(client))
+	
 p.GET("/submission_state/:id",controllers.TrackSubmissionState(client))
 	p.GET("/tournament/:id",controllers.GetTournamentByID(client))
 	p.GET("vote/contest/:slug",controllers.GetVotingTournamentBySlug(client))

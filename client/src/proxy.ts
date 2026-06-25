@@ -5,7 +5,7 @@ export function proxy(req: NextRequest) {
   const isApp = ua.includes('EditorzzApp')
   const isAndroid = /android/i.test(ua)
   const path = req.nextUrl.pathname
-  const publicPaths = ['/','/terms', '/policy', '/downloads', '/faq']
+  const publicPaths = ['/','/terms', '/policy', '/downloads', '/faq','/contests']
   const isPublicPath = publicPaths.includes(path)
   if (!isApp && isAndroid && !isPublicPath) {
     return NextResponse.redirect(new URL('/downloads', req.url))
