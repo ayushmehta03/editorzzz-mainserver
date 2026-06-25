@@ -221,28 +221,62 @@ html,body,#__next{height:100%;background:#111}
   margin:28px 0 36px;line-height:1.4;
   background: rgba(250, 250, 200, 0.05); padding: 16px; border-right: 1px solid #222;
 }
+
+/* UPDATED BRANCH BUTTONS */
 .ez-branch-lbl{
-  font-family:'Space Mono',monospace;font-size:9px;
-  letter-spacing:0.2em;text-transform:uppercase;color:#555;margin-bottom:12px;
-}
-.ez-branch{display:grid;grid-template-columns:1fr 1fr;border:3px solid #333; position:relative;}
-.ez-branch-btn{
-  padding:24px 28px;font-family:'Space Grotesk',sans-serif;font-weight:900;
-  font-size:11px;letter-spacing:0.14em;text-transform:uppercase;
-  border:none;cursor:pointer;border-radius:0;
-  transition:background .14s,color .14s,transform .08s;text-align:left;
-}
-.ez-branch-btn--c{background:#f0ede8;color:#111;border-right:3px solid #333}
-.ez-branch-btn--c:hover{background:#fafac8}
-.ez-branch-btn--h{background:transparent;color:#f0ede8}
-.ez-branch-btn--h:hover{background:#1a1a1a}
-.ez-branch-btn:active{transform:translate(2px,2px)}
-.ez-branch-sub{
-  display:block;margin-top:6px;
   font-family:'Space Mono',monospace;font-size:10px;
-  color:#777;font-weight:400;text-transform:none;letter-spacing:0;line-height:1.5;
+  letter-spacing:0.2em;text-transform:uppercase;color:#888;margin-bottom:16px;
 }
-.ez-branch-btn--c .ez-branch-sub{color:#555}
+.ez-branch{
+  display:grid;grid-template-columns:1fr 1fr;gap:20px;position:relative;
+}
+.ez-branch-btn{
+  padding:28px 32px;
+  font-family:'Space Grotesk',sans-serif;
+  text-transform:uppercase;
+  border:3px solid transparent;cursor:pointer;border-radius:0;
+  transition:all .2s cubic-bezier(.4,0,.2,1);text-align:left;
+  display:flex;flex-direction:column;justify-content:center;
+}
+.ez-branch-btn-title {
+  font-size:clamp(18px, 2vw, 24px);font-weight:900;letter-spacing:-0.02em;margin-bottom:8px;
+  display:flex;justify-content:space-between;align-items:center;width:100%;
+  transition:color .2s;
+}
+.ez-branch-btn-title::after {
+  content:'→';font-family:'Space Mono',monospace;font-weight:400;font-size:24px;
+  transition:transform .2s cubic-bezier(.4,0,.2,1), color .2s;
+}
+.ez-branch-sub{
+  display:block;font-family:'Space Mono',monospace;font-size:11.5px;
+  font-weight:400;text-transform:none;letter-spacing:0;line-height:1.6;
+}
+
+/* Editor Button (Creator) */
+.ez-branch-btn--c{
+  background:#fafac8;color:#111;border-color:#111;
+  box-shadow:0px 0px 0px rgba(17,17,17,0);
+}
+.ez-branch-btn--c .ez-branch-sub{color:#444}
+.ez-branch-btn--c:hover{
+  transform:translate(-4px, -4px);
+  box-shadow:8px 8px 0px #111;
+}
+.ez-branch-btn--c:hover .ez-branch-btn-title::after {transform:translateX(6px);}
+.ez-branch-btn--c:active{transform:translate(0, 0);box-shadow:0px 0px 0px #111;}
+
+/* Hirer Button */
+.ez-branch-btn--h{
+  background:#111;color:#f0ede8;border-color:#444;
+}
+.ez-branch-btn--h .ez-branch-sub{color:#888}
+.ez-branch-btn--h:hover{
+  border-color:#fafac8;transform:translate(-4px, -4px);
+  box-shadow:8px 8px 0px rgba(250,250,200,0.15);
+}
+.ez-branch-btn--h:hover .ez-branch-btn-title{color:#fafac8;}
+.ez-branch-btn--h:hover .ez-branch-btn-title::after {transform:translateX(6px);color:#fafac8;}
+.ez-branch-btn--h:active{transform:translate(0, 0);box-shadow:0px 0px 0px transparent;}
 
 /* QUAD CLOSING */
 .ez-quad-closing{
@@ -452,10 +486,11 @@ html,body,#__next{height:100%;background:#111}
   .ez-step-cell:nth-child(2n){border-right:none}
   .ez-step-cell{border-bottom:3px solid #333}
   .ez-step-cell:nth-last-child(-n+2){border-bottom:none}
-  .ez-branch{grid-template-columns:1fr}
-  .ez-branch-btn--c{border-right:none;border-bottom:3px solid #333}
   .ez-who-headline{font-size:clamp(36px,10vw,60px)}
   .ez-cta-headline{font-size:clamp(36px,10vw,60px)}
+  .ez-branch{grid-template-columns:1fr; gap:16px;}
+  .ez-branch-btn{padding:24px;}
+  .ez-branch-btn--c, .ez-branch-btn--h { border-right: 3px solid; border-bottom: 3px solid; }
 }
 `;
 
@@ -489,15 +524,15 @@ function SlideWhoAreWe({ onBranch }: { onBranch: (p: "creator" | "hirer") => voi
           So we built the platform we never had. That's Editorzzz.
         </p>
         <div style={{ marginTop: "auto", paddingTop: "32px" }}>
-          <div className="ez-branch-lbl">Who are you?</div>
+          <div className="ez-branch-lbl">Select your path</div>
           <div className="ez-branch">
             <button className="ez-branch-btn ez-branch-btn--c" onClick={() => onBranch("creator")}>
-              I'M AN EDITOR
-              <span className="ez-branch-sub">See how the platform works for creators →</span>
+              <span className="ez-branch-btn-title">I'm An Editor</span>
+              <span className="ez-branch-sub">See how the platform works for creators</span>
             </button>
             <button className="ez-branch-btn ez-branch-btn--h" onClick={() => onBranch("hirer")}>
-              I NEED AN EDITOR
-              <span className="ez-branch-sub">See how hiring works on the platform →</span>
+              <span className="ez-branch-btn-title">I Need An Editor</span>
+              <span className="ez-branch-sub">See how hiring works on the platform</span>
             </button>
           </div>
         </div>
