@@ -197,7 +197,6 @@ export default function AppDrawer({ open, onClose }: Props) {
           </div>
         </nav>
 
-        {/* Logout - Lower visual weight (Hollow Button) */}
         <div className="p-5 border-t-[3px] border-[#111111] bg-[#f0ede8]">
           <button
             onClick={handleLogout}
