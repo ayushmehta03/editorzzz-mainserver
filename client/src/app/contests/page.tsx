@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import {
   getActiveTournaments,
   getUpcomingTournaments,
-  getMe,
+  getMe
 } from "@/lib/api";
 import TopNavbar from "@/components/Navbar";
 import AppDrawer from "@/components/SideDrawer";
@@ -105,10 +105,9 @@ export default function BrowseContestsPage() {
         const me = await getMe();
         const userData = me.user || me;
         setUser(userData);
-        await fetchTournaments();
-      } catch (err) {
-        console.error("Initialization error:", err);
-      }
+      } catch{}
+       await fetchTournaments();
+
     }
     init();
     const interval = setInterval(fetchTournaments, 60000);
