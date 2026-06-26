@@ -1,5 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/",
+        destination: "/contests",
+        permanent: false,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
@@ -12,7 +21,6 @@ const nextConfig = {
         hostname: "images.unsplash.com",
         pathname: "/**",
       },
-      
     ],
   },
 };
