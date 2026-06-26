@@ -20,72 +20,82 @@ import (
 
 // resend the email otp with cooldown
 
-
 func ResendEmailOtp(client *mongo.Client, redisClient *redis.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
+    return func(c *gin.Context) {
 
-		var req struct {
-			Email string `json:"email" binding:"required"`
-		}
+        var req struct {
+            Email string `json:"email" binding:"required"`
+        }
 
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Email required"})
-			return
-		}
+        if err := c.ShouldBindJSON(&req); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Email required"})
+            return
+        }
 
-		key := fmt.Sprintf("otp:email:%s", req.Email)
+        key := fmt.Sprintf("otp:email:%s", req.Email)
 
-		cooldown, err := utils.HandleOtpResendBackoff(redisClient, key)
-		if err != nil {
-			c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error()})
-			return
-		}
+        // 1. Handle Redis Rate-limiting/Cooldown checks
+        cooldown, err := utils.HandleOtpResendBackoff(redisClient, key)
+        if err != nil {
+            c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error()})
+            return
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
+        editorCollection := database.OpenCollection("editors", client)
 
-		var user models.User
-		if err := editorCollection.FindOne(ctx, bson.M{
-			"email": req.Email,
-		}).Decode(&user); err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
-			return
-		}
+        // 2. Locate user metadata via unique email
+        var user models.User
+        if err := editorCollection.FindOne(ctx, bson.M{
+            "email": req.Email,
+        }).Decode(&user); err != nil {
+            c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+            return
+        }
 
-		if user.IsEmailVerified {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Email already verified"})
-			return
-		}
+        if user.IsEmailVerified {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Email already verified"})
+            return
+        }
 
-		otp := utils.GenerateOtp()
-		otpHash, _ := utils.HashPassword(otp)
+        // 3. Generate and format new credentials
+        otp := utils.GenerateOtp()
+        otpHash, _ := utils.HashPassword(otp)
 
-		_, err = editorCollection.UpdateOne(
-			ctx,
-			bson.M{"_id": user.ID},
-			bson.M{
-				"$set": bson.M{
-					"otp_hash":   otpHash,
-					"otp_expiry": time.Now().Add(10 * time.Minute),
-					"updated_at": time.Now(),
-				},
-			},
-		)
+        // 4. Update using explicitly verified email to bypass ID mapping mismatch issues
+        result, err := editorCollection.UpdateOne(
+            ctx,
+            bson.M{"email": req.Email},
+            bson.M{
+                "$set": bson.M{
+                    "otp_hash":   otpHash,
+                    "otp_expiry": time.Now().Add(10 * time.Minute),
+                    "updated_at": time.Now(),
+                },
+            },
+        )
 
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to resend otp"})
-			return
-		}
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to resend otp"})
+            return
+        }
 
-		go utils.SendOTPEmail(user.Email, otp)
+        // 5. Fail-safe protection check: Did MongoDB actually mutate a record?
+        if result.MatchedCount == 0 {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to sync user records"})
+            return
+        }
 
-		c.JSON(http.StatusOK, gin.H{
-			"message":  "OTP resent successfully",
-			"cooldown": int(cooldown.Seconds()),
-		})
-	}
+        // 6. Asynchronously send plain OTP email code
+        go utils.SendOTPEmail(req.Email, otp)
+
+        c.JSON(http.StatusOK, gin.H{
+            "message":  "OTP resent successfully",
+            "cooldown": int(cooldown.Seconds()),
+        })
+    }
 }
 
 

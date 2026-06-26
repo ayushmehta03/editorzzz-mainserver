@@ -12,8 +12,10 @@ import (
 	"github.com/ayushmehta03/editorz-userRepo/backend/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/bson"
-//	"go.mongodb.org/mongo-driver/bson/primitive"
+
+	//	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -449,4 +451,37 @@ func ResetPassword(client *mongo.Client) gin.HandlerFunc {
 			"message": "Password reset successful",
 		})
 	}
+}
+
+
+func CheckEmailCooldown(redisClient *redis.Client) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        email := c.Query("email")
+        if email == "" {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Email parameter is required"})
+            return
+        }
+
+        ctx := context.Background()
+        keyBase := fmt.Sprintf("otp:email:%s", email)
+        
+        blockKey := fmt.Sprintf("%s:block", keyBase)
+        cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
+
+        // 1. Check if completely blocked
+        if blocked, _ := redisClient.Exists(ctx, blockKey).Result(); blocked == 1 {
+            ttl, _ := redisClient.TTL(ctx, blockKey).Result()
+            c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": true})
+            return
+        }
+
+        // 2. Check if active cooldown exists
+        if exists, _ := redisClient.Exists(ctx, cooldownKey).Result(); exists == 1 {
+            ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
+            c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": false})
+            return
+        }
+
+        c.JSON(http.StatusOK, gin.H{"cooldown": 30, "blocked": false})
+    }
 }
