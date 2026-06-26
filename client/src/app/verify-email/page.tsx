@@ -4,12 +4,9 @@
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { verifyemail, resendEmailOtp } from "@/lib/api";
+import { verifyemail, resendEmailOtp, checkEmailCooldown } from "@/lib/api"; 
 import { MailCheck } from "lucide-react";
 
-/**
- * Logic Component
- */
 function VerifyContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -18,21 +15,52 @@ function VerifyContent() {
   const [otp, setOtp] = useState(["", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0); 
   
-  // Starting at 30s as requested for the initial load block
-  const [cooldown, setCooldown] = useState(30); 
+  // Track if the restriction tier is the 1-hour hard lock
+  const [isBlocked, setIsBlocked] = useState(false);
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
+  // Format the raw seconds cleanly for UI presentation
+  const formatCooldownText = (seconds: number) => {
+    if (!isBlocked || seconds < 60) {
+      return `RESEND OTP IN ${seconds}S`;
+    }
+    const mins = Math.ceil(seconds / 60);
+    return `TOO MANY ATTEMPTS. TRY IN ${mins} MINS`;
+  };
+
   useEffect(() => {
-    if (!email) router.push("/register");
+    if (!email) {
+      router.push("/register");
+      return;
+    }
     inputsRef.current[0]?.focus();
+
+    const syncCooldown = async () => {
+      try {
+        const res = await checkEmailCooldown({ email });
+        if (res && typeof res.cooldown === "number") {
+          setIsBlocked(!!res.blocked);
+          setCooldown(res.cooldown);
+        }
+      } catch {
+        setIsBlocked(false);
+        setCooldown(30);
+      }
+    };
+
+    syncCooldown();
   }, [email, router]);
 
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (cooldown <= 0) {
+      if (isBlocked) setIsBlocked(false); // Reset block flag when timer hits zero
+      return;
+    }
     const timer = setInterval(() => setCooldown((prev) => prev - 1), 1000);
     return () => clearInterval(timer);
-  }, [cooldown]);
+  }, [cooldown, isBlocked]);
 
   const handleChange = (value: string, index: number) => {
     if (loading || !/^\d*$/.test(value)) return;
@@ -75,16 +103,19 @@ function VerifyContent() {
     try {
       const res = await resendEmailOtp({ email });
       toast.success("OTP SENT");
-      
-      // Sync seamlessly with your backend's successful response cooldown
+      setIsBlocked(false);
       if (res && typeof res.cooldown === "number") {
         setCooldown(res.cooldown);
       }
     } catch (err: any) {
-      // Gracefully handle backend 429 backoff messages (e.g. extracts "45" from string)
       const errorMsg = err?.response?.data?.error || err?.message || "";
       const matchSeconds = errorMsg.match(/\d+/);
       
+      // If error context implies a block (e.g., contains 3600 or "too many attempts")
+      if (errorMsg.toLowerCase().includes("block") || errorMsg.toLowerCase().includes("too many")) {
+        setIsBlocked(true);
+      }
+
       if (matchSeconds) {
         const remainingSeconds = parseInt(matchSeconds[0], 10);
         setCooldown(remainingSeconds);
@@ -140,7 +171,7 @@ function VerifyContent() {
           disabled={resendLoading || cooldown > 0}
           className="text-xs font-bold uppercase tracking-wider text-[#555555] hover:text-[#111111] disabled:opacity-50 disabled:hover:text-[#555555] underline underline-offset-4 decoration-[2px]"
         >
-          {cooldown > 0 ? `RESEND OTP IN ${cooldown}S` : "RESEND OTP"}
+          {cooldown > 0 ? formatCooldownText(cooldown) : "RESEND OTP"}
         </button>
       </div>
     </div>
