@@ -20,7 +20,8 @@ import {
   CalendarClock,
   BadgeCheck,
   Gavel,
-  ThumbsUp
+  ThumbsUp,
+  LogIn
 } from "lucide-react";
 
 import TopNavbar from "@/components/Navbar";
@@ -29,28 +30,20 @@ import Leaderboard from "@/components/Leaderboard";
 import SubmitDesign from "@/components/SubmitDesign";
 
 import {
+  getTournamentById,
+  getTournamentLeaderboard,
   getMe,
   registerTournament
 } from "@/lib/api";
 
+// ── Tournament status constants ──────────────────────────────────────────────
 const TournamentCompleted = "completed";
 const TournamentActive    = "active";
 const TournamentUpcoming  = "upcoming";
 const TournamentJudging   = "judging";
 const TournamentVoting    = "voting";
 
-async function fetchTournamentById(id: string) {
-  const res = await fetch(`/api/tournaments/${id}`);
-  if (!res.ok) throw new Error("Failed to fetch tournament");
-  return res.json();
-}
-
-async function fetchTournamentLeaderboard(id: string) {
-  const res = await fetch(`/api/tournaments/${id}/leaderboard`);
-  if (!res.ok) throw new Error("Failed to fetch leaderboard");
-  return res.json();
-}
-
+// ── Status badge config ───────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; icon: React.ReactNode; cls: string }> = {
     [TournamentActive]: {
@@ -96,6 +89,7 @@ export default function ContestPage() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null); // null = loading
   const [tournament, setTournament] = useState<any>(null);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState<any>({});
@@ -141,8 +135,7 @@ export default function ContestPage() {
   useEffect(() => {
     async function load() {
       try {
-        // ── Public: no auth required ──────────────────────────────────────
-        const t = await fetchTournamentById(id as string);
+        const t = await getTournamentById(id as string);
 
         if (t.status === TournamentUpcoming) {
           toast.info("CONTEST WILL OPEN ONCE IT IS LIVE ⏳");
@@ -152,7 +145,7 @@ export default function ContestPage() {
 
         setTournament(t);
 
-        const lb = await fetchTournamentLeaderboard(id as string);
+        const lb = await getTournamentLeaderboard(id as string);
         setLeaderboard(lb.leaderboard || []);
         setLeaderboardMeta({
           is_judging_completed: lb.is_judging_completed,
@@ -161,11 +154,12 @@ export default function ContestPage() {
           tournament_title: lb.tournament_title,
         });
 
-        // ── Authed: only for registration state ───────────────────────────
+        // ── Auth check: determine login state & registration ──────────────
         try {
           const me = await getMe();
           const userData = me.user || me;
           setUser(userData);
+          setIsLoggedIn(true);
 
           const isUserRegistered =
             userData?.registered_tournaments?.some(
@@ -176,7 +170,8 @@ export default function ContestPage() {
             setRegistered(true);
           }
         } catch {
-          // Not logged in — registration state falls back to localStorage only
+          // getMe failed → user is not logged in
+          setIsLoggedIn(false);
         }
       } catch (err) {
         console.error("Error loading contest data:", err);
@@ -187,6 +182,11 @@ export default function ContestPage() {
   }, [id, router]);
 
   async function handleRegister() {
+    if (!isLoggedIn) {
+      router.push("/login");
+      return;
+    }
+
     try {
       setRegistering(true);
 
@@ -297,7 +297,6 @@ export default function ContestPage() {
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 0.1em;
-          color: #111;
           background: #111;
           color: #f0ede8;
           padding: 4px 12px;
@@ -564,14 +563,10 @@ export default function ContestPage() {
           border-bottom: 3px solid #111;
         }
         @media (min-width: 640px) {
-          .ez-vote-frame-outer {
-            height: 700px;
-          }
+          .ez-vote-frame-outer { height: 700px; }
         }
         @media (min-width: 1024px) {
-          .ez-vote-frame-outer {
-            height: 800px;
-          }
+          .ez-vote-frame-outer { height: 800px; }
         }
         .ez-vote-frame-outer iframe {
           position: absolute;
@@ -739,7 +734,6 @@ export default function ContestPage() {
                   </div>
                 </div>
               </div>
-              
 
               {/* Stat Cards */}
               <div className="ez-stats">
@@ -769,7 +763,6 @@ export default function ContestPage() {
                   </div>
                 </div>
               </div>
-
 
               {/* Collapsible Rules Section */}
               <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
@@ -804,7 +797,6 @@ export default function ContestPage() {
                   )}
                 </div>
               </div>
-
 
               {/* Submit Design */}
               {registered && tournament.status == TournamentActive && (
@@ -886,24 +878,34 @@ export default function ContestPage() {
             </div> 
           </main> 
 
-          {/* Fixed Join CTA */}
+          {/* Fixed Join / Login CTA */}
           {!registered && tournament.status !== TournamentCompleted && (
             <div className="ez-cta-bar">
               <div className="ez-cta-inner">
-                <button
-                  onClick={handleRegister}
-                  disabled={registering || showSuccessAnim}
-                  className="ez-cta-btn"
-                >
-                  {registering ? (
-                    "PROCESSING ENTRY..."
-                  ) : (
-                    <>
-                      <UserPlus size={20} strokeWidth={3} />
-                      JOIN THIS CONTEST →
-                    </>
-                  )}
-                </button>
+                {isLoggedIn === false ? (
+                  <button
+                    onClick={() => router.push("/login")}
+                    className="ez-cta-btn"
+                  >
+                    <LogIn size={20} strokeWidth={3} />
+                    LOGIN TO JOIN THIS CONTEST →
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleRegister}
+                    disabled={registering || showSuccessAnim || isLoggedIn === null}
+                    className="ez-cta-btn"
+                  >
+                    {registering ? (
+                      "PROCESSING ENTRY..."
+                    ) : (
+                      <>
+                        <UserPlus size={20} strokeWidth={3} />
+                        JOIN THIS CONTEST →
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           )}
