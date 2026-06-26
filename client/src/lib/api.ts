@@ -27,6 +27,7 @@ async function apiRequest(
 
   return data;
 }
+
 export function registerUser(data: any) {
   return apiRequest("/api/auth/register", {
     method: "POST",
@@ -88,6 +89,10 @@ export function resendPhoneOtp(data: any) {
   });
 }
 
+
+
+
+
 function getToken() {
   return typeof window !== "undefined"
     ? localStorage.getItem("token")
@@ -109,6 +114,18 @@ export function ResetPassword(data:any){
     body:JSON.stringify(data),
   });
 }
+
+export function checkEmailCooldown(data: { email: string }) {
+  const queryString = new URLSearchParams({ email: data.email }).toString();
+  
+  return apiRequest(`/api/auth/email-cooldown?${queryString}`, {
+    method: "GET",
+  });
+}
+
+
+
+
 
 export function getFeed(page: number = 1, limit: number = 10) {
   return apiRequest(`/api/feed?page=${page}&limit=${limit}`, {

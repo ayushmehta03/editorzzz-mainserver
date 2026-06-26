@@ -26,4 +26,5 @@ func AuthRoutes(router *gin.Engine,client*mongo.Client, redis *redis.Client){
 	auth.POST("/forgot-password",controllers.Forgetpassword(client))
 	auth.POST("/reset-password",controllers.ResetPassword(client))
 	auth.GET("/me", middleware.AuthMiddleWare(), controllers.GetCurrentUser)
+	auth.GET("/email-cooldown",controllers.CheckEmailCooldown(redis))
 }
