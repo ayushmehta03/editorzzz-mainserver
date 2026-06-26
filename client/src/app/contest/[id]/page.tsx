@@ -15,7 +15,12 @@ import {
   Trophy,
   Scale,
   Vote,
-  ChevronDown
+  ChevronDown,
+  Zap,
+  CalendarClock,
+  BadgeCheck,
+  Gavel,
+  ThumbsUp
 } from "lucide-react";
 
 import TopNavbar from "@/components/Navbar";
@@ -24,11 +29,66 @@ import Leaderboard from "@/components/Leaderboard";
 import SubmitDesign from "@/components/SubmitDesign";
 
 import {
-  getTournamentById,
-  getTournamentLeaderboard,
   getMe,
   registerTournament
 } from "@/lib/api";
+
+const TournamentCompleted = "completed";
+const TournamentActive    = "active";
+const TournamentUpcoming  = "upcoming";
+const TournamentJudging   = "judging";
+const TournamentVoting    = "voting";
+
+async function fetchTournamentById(id: string) {
+  const res = await fetch(`/api/tournaments/${id}`);
+  if (!res.ok) throw new Error("Failed to fetch tournament");
+  return res.json();
+}
+
+async function fetchTournamentLeaderboard(id: string) {
+  const res = await fetch(`/api/tournaments/${id}/leaderboard`);
+  if (!res.ok) throw new Error("Failed to fetch leaderboard");
+  return res.json();
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, { label: string; icon: React.ReactNode; cls: string }> = {
+    [TournamentActive]: {
+      label: "● ACTIVE",
+      icon: <Zap size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-active",
+    },
+    [TournamentUpcoming]: {
+      label: "UPCOMING",
+      icon: <CalendarClock size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-upcoming",
+    },
+    [TournamentJudging]: {
+      label: "JUDGING",
+      icon: <Gavel size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-judging",
+    },
+    [TournamentVoting]: {
+      label: "● VOTING",
+      icon: <ThumbsUp size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-voting",
+    },
+    [TournamentCompleted]: {
+      label: "COMPLETED",
+      icon: <BadgeCheck size={12} strokeWidth={3} />,
+      cls: "ez-badge",
+    },
+  };
+
+  const cfg = map[status] ?? { label: status?.toUpperCase() ?? "UNKNOWN", icon: null, cls: "ez-badge" };
+
+  return (
+    <span className={cfg.cls} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      {cfg.icon}
+      {cfg.label}
+    </span>
+  );
+}
 
 export default function ContestPage() {
   const { id } = useParams();
@@ -81,13 +141,10 @@ export default function ContestPage() {
   useEffect(() => {
     async function load() {
       try {
-        const me = await getMe();
-        const userData = me.user || me;
-        setUser(userData);
+        // ── Public: no auth required ──────────────────────────────────────
+        const t = await fetchTournamentById(id as string);
 
-               const t = await getTournamentById(id as string);
-
-        if (t.status === "upcoming") {
+        if (t.status === TournamentUpcoming) {
           toast.info("CONTEST WILL OPEN ONCE IT IS LIVE ⏳");
           router.push("/contests");
           return;
@@ -95,16 +152,7 @@ export default function ContestPage() {
 
         setTournament(t);
 
-        const isUserRegistered =
-          userData?.registered_tournaments?.some(
-            (tid: any) => String(tid) === String(id)
-          ) || localStorage.getItem(`registered_${id}`) === "true";
-
-        if (isUserRegistered) {
-          setRegistered(true);
-        }
-
-        const lb = await getTournamentLeaderboard(id as string);
+        const lb = await fetchTournamentLeaderboard(id as string);
         setLeaderboard(lb.leaderboard || []);
         setLeaderboardMeta({
           is_judging_completed: lb.is_judging_completed,
@@ -112,13 +160,29 @@ export default function ContestPage() {
           result_time: lb.result_time,
           tournament_title: lb.tournament_title,
         });
+
+        // ── Authed: only for registration state ───────────────────────────
+        try {
+          const me = await getMe();
+          const userData = me.user || me;
+          setUser(userData);
+
+          const isUserRegistered =
+            userData?.registered_tournaments?.some(
+              (tid: any) => String(tid) === String(id)
+            ) || localStorage.getItem(`registered_${id}`) === "true";
+
+          if (isUserRegistered) {
+            setRegistered(true);
+          }
+        } catch {
+          // Not logged in — registration state falls back to localStorage only
+        }
       } catch (err) {
         console.error("Error loading contest data:", err);
       }
     }
 
-
-          
     load();
   }, [id, router]);
 
@@ -276,7 +340,11 @@ export default function ContestPage() {
           padding: 6px 12px;
           font-weight: 700;
         }
-        .ez-badge-active { background: #fafac8; }
+        .ez-badge-active   { background: #fafac8; color: #111; border-color: #fafac8; }
+        .ez-badge-upcoming { background: #c8e6ff; color: #111; border-color: #c8e6ff; }
+        .ez-badge-judging  { background: #ffd6a5; color: #111; border-color: #ffd6a5; }
+        .ez-badge-voting   { background: #c8ffd6; color: #111; border-color: #c8ffd6; }
+
         .ez-banner-title {
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
@@ -651,9 +719,7 @@ export default function ContestPage() {
                 </div>
                 <div className="ez-banner-content">
                   <div className="ez-badges">
-                    <span className={`ez-badge ${tournament.status !== "completed" ? "ez-badge-active" : ""}`}>
-                      {tournament.status === "completed" ? "COMPLETED" : "● ACTIVE"}
-                    </span>
+                    <StatusBadge status={tournament.status} />
                     {tournament.label && (
                       <span className="ez-badge">{tournament.label}</span>
                     )}
@@ -666,7 +732,7 @@ export default function ContestPage() {
                     </div>
                     <div className="ez-meta-item">
                       <Clock size={16} strokeWidth={3} />
-                      {tournament.status === "completed"
+                      {tournament.status === TournamentCompleted
                         ? `ENDED ${new Date(tournament.end_time).toLocaleDateString()}`
                         : timeLeft}
                     </div>
@@ -741,7 +807,7 @@ export default function ContestPage() {
 
 
               {/* Submit Design */}
-              {registered && tournament.status == "active" && (
+              {registered && tournament.status == TournamentActive && (
                 <div className="ez-submit-wrap">
                   <SubmitDesign
                     tournamentId={id}
@@ -821,7 +887,7 @@ export default function ContestPage() {
           </main> 
 
           {/* Fixed Join CTA */}
-          {!registered && tournament.status !== "completed" && (
+          {!registered && tournament.status !== TournamentCompleted && (
             <div className="ez-cta-bar">
               <div className="ez-cta-inner">
                 <button
