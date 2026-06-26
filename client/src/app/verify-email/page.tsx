@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { verifyemail, resendEmailOtp } from "@/lib/api";
 import { MailCheck } from "lucide-react";
 
@@ -18,7 +18,10 @@ function VerifyContent() {
   const [otp, setOtp] = useState(["", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
+  
+  // Track dynamic intervals: 30s initial block, doubling on subsequent triggers
+  const [cooldownDuration, setCooldownDuration] = useState(30);
+  const [cooldown, setCooldown] = useState(30); 
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -29,7 +32,7 @@ function VerifyContent() {
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setInterval(() => setCooldown((prev) => prev - 1), 1000);
-    return () => clearTimeout(timer);
+    return () => clearInterval(timer);
   }, [cooldown]);
 
   const handleChange = (value: string, index: number) => {
@@ -38,11 +41,23 @@ function VerifyContent() {
     newOtp[index] = value.slice(-1);
     setOtp(newOtp);
 
+    // Auto-focus next field, but do not auto-submit
     if (value && index < 3) inputsRef.current[index + 1]?.focus();
-    if (newOtp.join("").length === 4) submitOTP(newOtp.join(""));
   };
 
-  const submitOTP = async (code: string) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+    if (e.key === "Backspace" && !otp[index] && index > 0) {
+      inputsRef.current[index - 1]?.focus();
+    }
+  };
+
+  const submitOTP = async () => {
+    const code = otp.join("");
+    if (code.length !== 4) {
+      toast.error("PLEASE ENTER ALL 4 DIGITS");
+      return;
+    }
+    
     setLoading(true);
     try {
       const res = await verifyemail({ email, otp: code });
@@ -54,6 +69,23 @@ function VerifyContent() {
       inputsRef.current[0]?.focus();
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResendLoading(true);
+    try {
+      await resendEmailOtp({ email });
+      toast.success("OTP SENT");
+      
+      // Scale cooldown step duration (cap maximum calculation to 240 seconds)
+      const nextDuration = Math.min(cooldownDuration * 2, 240);
+      setCooldownDuration(nextDuration);
+      setCooldown(nextDuration);
+    } catch {
+      toast.error("FAILED TO RESEND");
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -70,7 +102,7 @@ function VerifyContent() {
         <p className="text-[10px] font-bold uppercase tracking-widest text-[#555555]">SENT TO {email}</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-2 mb-8">
+      <div className="grid grid-cols-4 gap-2 mb-6">
         {otp.map((digit, index) => (
           <input
             key={index}
@@ -80,23 +112,31 @@ function VerifyContent() {
             maxLength={1}
             value={digit}
             onChange={(e) => handleChange(e.target.value, index)}
+            onKeyDown={(e) => handleKeyDown(e, index)}
             className="w-full aspect-square text-center text-xl font-black bg-[#fff] border-[3px] border-[#111111] outline-none focus:bg-[#fafac8]"
           />
         ))}
       </div>
 
+      {/* Main Action Submit Button */}
       <button
-        onClick={async () => {
-          setResendLoading(true);
-          try { await resendEmailOtp({ email }); toast.success("OTP SENT"); setCooldown(60); } 
-          catch { toast.error("FAILED"); } 
-          finally { setResendLoading(false); }
-        }}
-        disabled={resendLoading || cooldown > 0}
-        className="w-full py-3 bg-[#111111] text-[#f0ede8] font-black uppercase tracking-widest text-sm border-[3px] border-[#111111] hover:bg-[#f0ede8] hover:text-[#111111] transition-none disabled:opacity-50"
+        onClick={submitOTP}
+        disabled={loading}
+        className="w-full py-3 bg-[#111111] text-[#f0ede8] font-black uppercase tracking-widest text-sm border-[3px] border-[#111111] hover:bg-[#f0ede8] hover:text-[#111111] transition-none disabled:opacity-50 mb-4"
       >
-        {cooldown > 0 ? `RESEND IN ${cooldown}S` : "RESEND OTP"}
+        {loading ? "VERIFYING..." : "SUBMIT OTP"}
       </button>
+
+      {/* Understated Smaller Text Resend Area */}
+      <div className="text-center">
+        <button
+          onClick={handleResend}
+          disabled={resendLoading || cooldown > 0}
+          className="text-xs font-bold uppercase tracking-wider text-[#555555] hover:text-[#111111] disabled:opacity-50 disabled:hover:text-[#555555] underline underline-offset-4 decoration-[2px]"
+        >
+          {cooldown > 0 ? `RESEND OTP IN ${cooldown}S` : "RESEND OTP"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -107,7 +147,6 @@ function VerifyContent() {
 export default function VerifyEmailPage() {
   return (
     <div className="min-h-screen bg-[#f0ede8] flex items-center justify-center p-6 font-['Space_Mono',_monospace]">
-      <Toaster richColors position="top-center" />
       <Suspense fallback={<div className="font-black uppercase tracking-widest animate-pulse text-[#111111]">LOADING...</div>}>
         <VerifyContent />
       </Suspense>
