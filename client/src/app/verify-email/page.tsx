@@ -18,9 +18,7 @@ function VerifyContent() {
   const [otp, setOtp] = useState(["", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
-  
-  // Change initial state from 0 to 60 to block it immediately on first load
-  const [cooldown, setCooldown] = useState(60); 
+  const [cooldown, setCooldown] = useState(0);
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -31,9 +29,7 @@ function VerifyContent() {
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setInterval(() => setCooldown((prev) => prev - 1), 1000);
-    
-    // Crucial fix: use clearInterval instead of clearTimeout to prevent memory leaks
-    return () => clearInterval(timer); 
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   const handleChange = (value: string, index: number) => {
