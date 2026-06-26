@@ -21,7 +21,6 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await registerUser({ ...form, phone: `+91${form.phone}` });
-      toast.success("VERIFICATION EMAIL SENT");
       router.push(`/verify-email?email=${encodeURIComponent(form.email)}`);
     } catch (err: any) {
       toast.error(err.message?.toUpperCase() || "REGISTRATION FAILED");
