@@ -9,6 +9,34 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast, Toaster } from "sonner";
 import ContestTimer from "@/components/CountDownTimer";
 import { Trophy, Users, ChevronRight, Hash, Rss, Sparkles } from "lucide-react";
+function renderWithLinks(text: string) {
+  const splitRegex = /(https:\/\/[^\s]+)/g;
+  const testRegex = /^https:\/\/[^\s]+$/;
+  const parts = text.split(splitRegex);
+
+  return parts.map((part, i) =>
+    testRegex.test(part) ? (
+      <a
+        key={i}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          color: "#fafac8",
+          textDecoration: "underline",
+          textDecorationThickness: "2px",
+          textUnderlineOffset: "3px",
+          wordBreak: "break-all",
+          fontWeight: 700,
+        }}
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
+}
 
 function FeaturedPost({ post }: { post: { title: string; descreption: string; banner_url: string } }) {
   return (
@@ -79,7 +107,7 @@ function FeaturedPost({ post }: { post: { title: string; descreption: string; ba
           Featured
         </motion.div>
 
-        {/* Gradient fade so title is readable even on busy images */}
+        {/* Gradient overlay */}
         <div
           style={{
             position: "absolute",
@@ -115,7 +143,7 @@ function FeaturedPost({ post }: { post: { title: string; descreption: string; ba
             lineHeight: 1.6,
           }}
         >
-          {post.descreption}
+          {renderWithLinks(post.descreption)}
         </p>
       </div>
     </motion.div>
@@ -151,8 +179,6 @@ export default function HomePage() {
     async function loadFeatured() {
       try {
         const res = await getFeatureedPost();
-        // Backend returns { title, descreption, banner_url } on success.
-        // A 404 ("no featured post right now") means there isn't one — stay normal.
         if (res?.title && res?.banner_url) {
           setFeaturedPost(res);
         }
@@ -167,7 +193,7 @@ export default function HomePage() {
 
   const tabs = [
     { key: "feed", label: "Feed", icon: Rss },
-{ key: "vote", label: "Live Voting", icon: Trophy }
+    { key: "vote", label: "Live Voting", icon: Trophy },
   ];
 
   return (
@@ -199,7 +225,11 @@ export default function HomePage() {
                 <Icon size={15} strokeWidth={3} />
                 {tab.label}
                 {tab.key === "vote" && contests.length > 0 && (
-                  <span className={`text-[9px] font-bold px-2 py-[2px] border-[1.5px] ${active ? "border-[#f0ede8] text-[#f0ede8]" : "border-[#111111] text-[#111111]"}`}>
+                  <span
+                    className={`text-[9px] font-bold px-2 py-[2px] border-[1.5px] ${
+                      active ? "border-[#f0ede8] text-[#f0ede8]" : "border-[#111111] text-[#111111]"
+                    }`}
+                  >
                     {contests.length} LIVE
                   </span>
                 )}
@@ -213,14 +243,26 @@ export default function HomePage() {
 
             {/* ── FEED ── */}
             {mode === "feed" && (
-              <motion.div key="feed" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+              <motion.div
+                key="feed"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
                 <div className="border-b-[3px] border-[#111111] pb-4 mb-8 flex items-end justify-between">
                   <div>
-                    <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">What's happening</p>
-                    <h2 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111]">Featured Feed</h2>
+                    <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">
+                      What's happening
+                    </p>
+                    <h2 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111]">
+                      Featured Feed
+                    </h2>
                   </div>
                   {!loading && posts.length > 0 && (
-                    <span className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.1em] text-[#555555]">{posts.length} posts</span>
+                    <span className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.1em] text-[#555555]">
+                      {posts.length} posts
+                    </span>
                   )}
                 </div>
 
@@ -229,66 +271,80 @@ export default function HomePage() {
 
                 {loading ? (
                   <div className="border-[3px] border-[#111111] p-10 text-center">
-                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">Loading feed...</p>
+                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">
+                      Loading feed...
+                    </p>
                   </div>
                 ) : posts.length === 0 ? (
                   <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
-                    <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase tracking-tight text-[#111111]">YOU'VE HIT THE END</p>
-                    <p className="text-[#555555] mt-2 font-bold uppercase text-sm">Check back later for more.</p>
+                    <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase tracking-tight text-[#111111]">
+                      YOU'VE HIT THE END
+                    </p>
+                    <p className="text-[#555555] mt-2 font-bold uppercase text-sm">
+                      Check back later for more.
+                    </p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-8">
-                    {posts.map((post) => <PostCard key={post._id} post={post} />)}
+                    {posts.map((post) => (
+                      <PostCard key={post._id} post={post} />
+                    ))}
                   </div>
                 )}
               </motion.div>
             )}
 
-            {/* ── FRAMES ── */}
+            {/* ── VOTE ── */}
             {mode === "vote" && (
-  <motion.div
-    key="vote"
-    initial={{ opacity: 0, y: 8 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0 }}
-    transition={{ duration: 0.15 }}
-  >
-    <div className="border-b-[3px] border-[#111111] pb-4 mb-8">
-      <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">
-        Community Choice Awards
-      </p>
+              <motion.div
+                key="vote"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                <div className="border-b-[3px] border-[#111111] pb-4 mb-8">
+                  <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">
+                    Community Choice Awards
+                  </p>
+                  <h1 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111] flex items-center gap-3">
+                    <Trophy size={28} strokeWidth={3} />
+                    Live Voting
+                  </h1>
+                  <p className="text-[#555555] mt-2 font-bold uppercase text-sm tracking-wide">
+                    Explore entries. Cast your vote. Shape the leaderboard.
+                  </p>
+                </div>
 
-      <h1 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111] flex items-center gap-3">
-        <Trophy size={28} strokeWidth={3} />
-        Live Voting
-      </h1>
-
-      <p className="text-[#555555] mt-2 font-bold uppercase text-sm tracking-wide">
-        Explore entries. Cast your vote. Shape the leaderboard.
-      </p>
-    </div>
                 {loading ? (
                   <div className="border-[3px] border-[#111111] p-10 text-center">
-                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">Loading voting action ...</p>
+                    <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">
+                      Loading voting action ...
+                    </p>
                   </div>
                 ) : !contests || contests.length === 0 ? (
-                 <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
-  <Trophy size={32} strokeWidth={2} className="mx-auto mb-4 text-[#555555]" />
-
-  <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase text-[#111111]">
-    NO ACTIVE VOTING
-  </p>
-
-  <p className="text-[#555555] mt-2 font-bold uppercase text-sm">
-    New contests will open for voting soon.
-  </p>
-</div>
+                  <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
+                    <Trophy size={32} strokeWidth={2} className="mx-auto mb-4 text-[#555555]" />
+                    <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase text-[#111111]">
+                      NO ACTIVE VOTING
+                    </p>
+                    <p className="text-[#555555] mt-2 font-bold uppercase text-sm">
+                      New contests will open for voting soon.
+                    </p>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {contests.map((contest) => (
-                      <div key={contest._id || contest.id} className="bg-[#fff] border-[3px] border-[#111111] relative flex flex-col">
+                      <div
+                        key={contest._id || contest.id}
+                        className="bg-[#fff] border-[3px] border-[#111111] relative flex flex-col"
+                      >
                         <div className="relative h-48 border-b-[3px] border-[#111111] bg-[#111111]">
-                          <img src={contest.banner || "/fallback.jpg"} alt={contest.title} className="w-full h-full object-cover opacity-90" />
+                          <img
+                            src={contest.banner || "/fallback.jpg"}
+                            alt={contest.title}
+                            className="w-full h-full object-cover opacity-90"
+                          />
                           <div className="absolute top-0 left-0 bg-[#111111] text-[#f0ede8] border-r-[3px] border-b-[3px] border-[#111111] px-3 py-2 font-black text-xs">
                             <ContestTimer endTime={contest.voting_end_time} />
                           </div>
@@ -304,7 +360,8 @@ export default function HomePage() {
                               </span>
                               {contest.number && (
                                 <span className="flex items-center text-sm font-bold text-[#555555]">
-                                  <Hash size={14} strokeWidth={3} />{contest.number}
+                                  <Hash size={14} strokeWidth={3} />
+                                  {contest.number}
                                 </span>
                               )}
                             </div>
@@ -314,20 +371,34 @@ export default function HomePage() {
                           </div>
                           <div className="mt-auto">
                             <div className="flex justify-between items-end text-xs font-bold text-[#111111] uppercase tracking-widest mb-2">
-                              <span className="flex items-center gap-2"><Users size={14} strokeWidth={3} /> {contest.current_count || 0} JOINED</span>
-                              <span>{Math.round(((contest.current_count || 0) / (contest.max_participants || 1)) * 100)}% FULL</span>
+                              <span className="flex items-center gap-2">
+                                <Users size={14} strokeWidth={3} /> {contest.current_count || 0} JOINED
+                              </span>
+                              <span>
+                                {Math.round(
+                                  ((contest.current_count || 0) / (contest.max_participants || 1)) * 100
+                                )}% FULL
+                              </span>
                             </div>
                             <div className="w-full h-4 border-[2px] border-[#111111] bg-[#f0ede8]">
                               <motion.div
                                 initial={{ width: 0 }}
-                                animate={{ width: `${Math.min(((contest.current_count || 0) / (contest.max_participants || 1)) * 100, 100)}%` }}
+                                animate={{
+                                  width: `${Math.min(
+                                    ((contest.current_count || 0) / (contest.max_participants || 1)) * 100,
+                                    100
+                                  )}%`,
+                                }}
                                 transition={{ duration: 0.5, ease: "linear" }}
                                 className="h-full bg-[#111111]"
                               />
                             </div>
                           </div>
                           <button
-                            onClick={() => { if (contest.slug || contest.id) window.location.href = `/contest/${contest.id}`; }}
+                            onClick={() => {
+                              if (contest.slug || contest.id)
+                                window.location.href = `/contest/${contest.id}`;
+                            }}
                             className="mt-6 w-full py-4 text-sm font-['Space_Grotesk',sans-serif] font-black text-[#f0ede8] bg-[#111111] border-[3px] border-[#111111] uppercase tracking-[0.08em] hover:bg-[#f0ede8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] transition-none flex items-center justify-center gap-2"
                           >
                             Enter Frame <ChevronRight size={18} strokeWidth={3} />
