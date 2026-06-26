@@ -85,7 +85,7 @@ export default function ContestPage() {
         const userData = me.user || me;
         setUser(userData);
 
-        const t = await getTournamentById(id as string);
+               const t = await getTournamentById(id as string);
 
         if (t.status === "upcoming") {
           toast.info("CONTEST WILL OPEN ONCE IT IS LIVE ⏳");
@@ -116,6 +116,9 @@ export default function ContestPage() {
         console.error("Error loading contest data:", err);
       }
     }
+
+
+          
     load();
   }, [id, router]);
 
