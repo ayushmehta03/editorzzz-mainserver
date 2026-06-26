@@ -15,7 +15,13 @@ import {
   Trophy,
   Scale,
   Vote,
-  ChevronDown
+  ChevronDown,
+  Zap,
+  CalendarClock,
+  BadgeCheck,
+  Gavel,
+  ThumbsUp,
+  LogIn
 } from "lucide-react";
 
 import TopNavbar from "@/components/Navbar";
@@ -30,12 +36,58 @@ import {
   registerTournament
 } from "@/lib/api";
 
+const TournamentCompleted = "completed";
+const TournamentActive    = "active";
+const TournamentUpcoming  = "upcoming";
+const TournamentJudging   = "judging";
+const TournamentVoting    = "voting";
+
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, { label: string; icon: React.ReactNode; cls: string }> = {
+    [TournamentActive]: {
+      label: "● ACTIVE",
+      icon: <Zap size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-active",
+    },
+    [TournamentUpcoming]: {
+      label: "UPCOMING",
+      icon: <CalendarClock size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-upcoming",
+    },
+    [TournamentJudging]: {
+      label: "JUDGING",
+      icon: <Gavel size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-judging",
+    },
+    [TournamentVoting]: {
+      label: "● VOTING",
+      icon: <ThumbsUp size={12} strokeWidth={3} />,
+      cls: "ez-badge ez-badge-voting",
+    },
+    [TournamentCompleted]: {
+      label: "COMPLETED",
+      icon: <BadgeCheck size={12} strokeWidth={3} />,
+      cls: "ez-badge",
+    },
+  };
+
+  const cfg = map[status] ?? { label: status?.toUpperCase() ?? "UNKNOWN", icon: null, cls: "ez-badge" };
+
+  return (
+    <span className={cfg.cls} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      {cfg.icon}
+      {cfg.label}
+    </span>
+  );
+}
+
 export default function ContestPage() {
   const { id } = useParams();
   const router = useRouter();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null); // null = loading
   const [tournament, setTournament] = useState<any>(null);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState<any>({});
@@ -81,28 +133,15 @@ export default function ContestPage() {
   useEffect(() => {
     async function load() {
       try {
-        const me = await getMe();
-        const userData = me.user || me;
-        setUser(userData);
-
         const t = await getTournamentById(id as string);
 
-        if (t.status === "upcoming") {
+        if (t.status === TournamentUpcoming) {
           toast.info("CONTEST WILL OPEN ONCE IT IS LIVE ⏳");
           router.push("/contests");
           return;
         }
 
         setTournament(t);
-
-        const isUserRegistered =
-          userData?.registered_tournaments?.some(
-            (tid: any) => String(tid) === String(id)
-          ) || localStorage.getItem(`registered_${id}`) === "true";
-
-        if (isUserRegistered) {
-          setRegistered(true);
-        }
 
         const lb = await getTournamentLeaderboard(id as string);
         setLeaderboard(lb.leaderboard || []);
@@ -112,14 +151,40 @@ export default function ContestPage() {
           result_time: lb.result_time,
           tournament_title: lb.tournament_title,
         });
+
+        // ── Auth check: determine login state & registration ──────────────
+        try {
+          const me = await getMe();
+          const userData = me.user || me;
+          setUser(userData);
+          setIsLoggedIn(true);
+
+          const isUserRegistered =
+            userData?.registered_tournaments?.some(
+              (tid: any) => String(tid) === String(id)
+            ) || localStorage.getItem(`registered_${id}`) === "true";
+
+          if (isUserRegistered) {
+            setRegistered(true);
+          }
+        } catch {
+          // getMe failed → user is not logged in
+          setIsLoggedIn(false);
+        }
       } catch (err) {
         console.error("Error loading contest data:", err);
       }
     }
+
     load();
   }, [id, router]);
 
   async function handleRegister() {
+    if (!isLoggedIn) {
+      router.push("/login");
+      return;
+    }
+
     try {
       setRegistering(true);
 
@@ -230,7 +295,6 @@ export default function ContestPage() {
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 0.1em;
-          color: #111;
           background: #111;
           color: #f0ede8;
           padding: 4px 12px;
@@ -273,7 +337,11 @@ export default function ContestPage() {
           padding: 6px 12px;
           font-weight: 700;
         }
-        .ez-badge-active { background: #fafac8; }
+        .ez-badge-active   { background: #fafac8; color: #111; border-color: #fafac8; }
+        .ez-badge-upcoming { background: #c8e6ff; color: #111; border-color: #c8e6ff; }
+        .ez-badge-judging  { background: #ffd6a5; color: #111; border-color: #ffd6a5; }
+        .ez-badge-voting   { background: #c8ffd6; color: #111; border-color: #c8ffd6; }
+
         .ez-banner-title {
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
@@ -493,14 +561,10 @@ export default function ContestPage() {
           border-bottom: 3px solid #111;
         }
         @media (min-width: 640px) {
-          .ez-vote-frame-outer {
-            height: 700px;
-          }
+          .ez-vote-frame-outer { height: 700px; }
         }
         @media (min-width: 1024px) {
-          .ez-vote-frame-outer {
-            height: 800px;
-          }
+          .ez-vote-frame-outer { height: 800px; }
         }
         .ez-vote-frame-outer iframe {
           position: absolute;
@@ -648,9 +712,7 @@ export default function ContestPage() {
                 </div>
                 <div className="ez-banner-content">
                   <div className="ez-badges">
-                    <span className={`ez-badge ${tournament.status !== "completed" ? "ez-badge-active" : ""}`}>
-                      {tournament.status === "completed" ? "COMPLETED" : "● ACTIVE"}
-                    </span>
+                    <StatusBadge status={tournament.status} />
                     {tournament.label && (
                       <span className="ez-badge">{tournament.label}</span>
                     )}
@@ -663,14 +725,13 @@ export default function ContestPage() {
                     </div>
                     <div className="ez-meta-item">
                       <Clock size={16} strokeWidth={3} />
-                      {tournament.status === "completed"
+                      {tournament.status === TournamentCompleted
                         ? `ENDED ${new Date(tournament.end_time).toLocaleDateString()}`
                         : timeLeft}
                     </div>
                   </div>
                 </div>
               </div>
-              
 
               {/* Stat Cards */}
               <div className="ez-stats">
@@ -700,7 +761,6 @@ export default function ContestPage() {
                   </div>
                 </div>
               </div>
-
 
               {/* Collapsible Rules Section */}
               <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
@@ -736,9 +796,8 @@ export default function ContestPage() {
                 </div>
               </div>
 
-
               {/* Submit Design */}
-              {registered && tournament.status == "active" && (
+              {registered && tournament.status == TournamentActive && (
                 <div className="ez-submit-wrap">
                   <SubmitDesign
                     tournamentId={id}
@@ -765,7 +824,6 @@ export default function ContestPage() {
                 </div>
               </a>
 
-              {/* Live Voting Frame */}
               {(tournament.type === "vote_based" || tournament.type === "vote") && tournament.slug && (
                 <div className="ez-vote-wrap">
                   <div className="ez-vote-header">
@@ -804,7 +862,6 @@ export default function ContestPage() {
                 </div>
               )}
 
-              {/* Leaderboard */}
               <div className="ez-lb-wrap">
                 <Leaderboard
                   leaderboard={leaderboard}
@@ -817,24 +874,33 @@ export default function ContestPage() {
             </div> 
           </main> 
 
-          {/* Fixed Join CTA */}
-          {!registered && tournament.status !== "completed" && (
+          {!registered && tournament.status !== TournamentCompleted && (
             <div className="ez-cta-bar">
               <div className="ez-cta-inner">
-                <button
-                  onClick={handleRegister}
-                  disabled={registering || showSuccessAnim}
-                  className="ez-cta-btn"
-                >
-                  {registering ? (
-                    "PROCESSING ENTRY..."
-                  ) : (
-                    <>
-                      <UserPlus size={20} strokeWidth={3} />
-                      JOIN THIS CONTEST →
-                    </>
-                  )}
-                </button>
+                {isLoggedIn === false ? (
+                  <button
+                    onClick={() => router.push("/login")}
+                    className="ez-cta-btn"
+                  >
+                    <LogIn size={20} strokeWidth={3} />
+                    LOGIN TO JOIN THIS CONTEST →
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleRegister}
+                    disabled={registering || showSuccessAnim || isLoggedIn === null}
+                    className="ez-cta-btn"
+                  >
+                    {registering ? (
+                      "PROCESSING ENTRY..."
+                    ) : (
+                      <>
+                        <UserPlus size={20} strokeWidth={3} />
+                        JOIN THIS CONTEST →
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           )}

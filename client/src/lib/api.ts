@@ -200,9 +200,7 @@ export function getUpcomingTournaments() {
 export function getTournamentById(id: string) {
   return apiRequest(`/api/tournament/${id}`, {
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
+   
   });
 }
 
@@ -211,9 +209,7 @@ export function getTournamentById(id: string) {
 export function getTournamentLeaderboard(id: string) {
   return apiRequest(`/api/leaderboard/${id}`, {
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
+   
   });
 }
 
