@@ -774,7 +774,7 @@ export default function ContestPage() {
                       <Trophy size={18} strokeWidth={2.5} />
                     </div>
                     <span className="ez-section-title font-bold text-sm tracking-wider text-slate-200 uppercase">
-                      Brief &amp; Rules
+                      Task &amp; Rules
                     </span>
                   </div>
 

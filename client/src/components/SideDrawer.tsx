@@ -34,8 +34,8 @@ export default function AppDrawer({ open, onClose }: Props) {
 
   const navItems = [
     { name: "Home", href: "/home", icon: Home },
-    { name: "Frames", href: "/contests", icon: Trophy },
-    { name: "My Frames", href: "/my-contests", icon: Layers },
+    { name: "Contests", href: "/contests", icon: Trophy },
+    { name: "My Contests", href: "/my-contests", icon: Layers },
     { name: "Radar", href: "/radar", icon: Radar },
   ];
 
@@ -138,7 +138,7 @@ export default function AppDrawer({ open, onClose }: Props) {
                   }`}
                   alt="profile"
                 />
-                <span>Signal</span>
+                <span>Profile</span>
               </Link>
             </div>
           )}
