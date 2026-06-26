@@ -19,8 +19,7 @@ function VerifyContent() {
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   
-  // Track dynamic intervals: 30s initial block, doubling on subsequent triggers
-  const [cooldownDuration, setCooldownDuration] = useState(30);
+  // Starting at 30s as requested for the initial load block
   const [cooldown, setCooldown] = useState(30); 
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -41,7 +40,6 @@ function VerifyContent() {
     newOtp[index] = value.slice(-1);
     setOtp(newOtp);
 
-    // Auto-focus next field, but do not auto-submit
     if (value && index < 3) inputsRef.current[index + 1]?.focus();
   };
 
@@ -75,15 +73,25 @@ function VerifyContent() {
   const handleResend = async () => {
     setResendLoading(true);
     try {
-      await resendEmailOtp({ email });
+      const res = await resendEmailOtp({ email });
       toast.success("OTP SENT");
       
-      // Scale cooldown step duration (cap maximum calculation to 240 seconds)
-      const nextDuration = Math.min(cooldownDuration * 2, 240);
-      setCooldownDuration(nextDuration);
-      setCooldown(nextDuration);
-    } catch {
-      toast.error("FAILED TO RESEND");
+      // Sync seamlessly with your backend's successful response cooldown
+      if (res && typeof res.cooldown === "number") {
+        setCooldown(res.cooldown);
+      }
+    } catch (err: any) {
+      // Gracefully handle backend 429 backoff messages (e.g. extracts "45" from string)
+      const errorMsg = err?.response?.data?.error || err?.message || "";
+      const matchSeconds = errorMsg.match(/\d+/);
+      
+      if (matchSeconds) {
+        const remainingSeconds = parseInt(matchSeconds[0], 10);
+        setCooldown(remainingSeconds);
+        toast.error(errorMsg.toUpperCase());
+      } else {
+        toast.error("FAILED TO RESEND");
+      }
     } finally {
       setResendLoading(false);
     }
@@ -118,7 +126,6 @@ function VerifyContent() {
         ))}
       </div>
 
-      {/* Main Action Submit Button */}
       <button
         onClick={submitOTP}
         disabled={loading}
@@ -127,7 +134,6 @@ function VerifyContent() {
         {loading ? "VERIFYING..." : "SUBMIT OTP"}
       </button>
 
-      {/* Understated Smaller Text Resend Area */}
       <div className="text-center">
         <button
           onClick={handleResend}
@@ -141,9 +147,6 @@ function VerifyContent() {
   );
 }
 
-/**
- * Parent Page component with Suspense boundary
- */
 export default function VerifyEmailPage() {
   return (
     <div className="min-h-screen bg-[#f0ede8] flex items-center justify-center p-6 font-['Space_Mono',_monospace]">

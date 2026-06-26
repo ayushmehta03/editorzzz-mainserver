@@ -7,6 +7,7 @@ import (
 )
 
 
+
 const(
 	TournamentCompleted="completed"
 	TournamentActive="active"
