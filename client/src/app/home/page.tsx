@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast, Toaster } from "sonner";
 import ContestTimer from "@/components/CountDownTimer";
 import { Trophy, Users, ChevronRight, Hash, Rss, Sparkles } from "lucide-react";
+
 function renderWithLinks(text: string) {
   const splitRegex = /(https:\/\/[^\s]+)/g;
   const testRegex = /^https:\/\/[^\s]+$/;
@@ -23,21 +24,34 @@ function renderWithLinks(text: string) {
         rel="noopener noreferrer"
         style={{
           color: "#fafac8",
-          textDecoration: "underline",
-          textDecorationThickness: "2px",
-          textUnderlineOffset: "3px",
-          wordBreak: "break-all",
-          fontWeight: 700,
+          display: "inline-flex",
+          alignItems: "center",
+          verticalAlign: "middle",
+          margin: "0 4px",
+          transition: "opacity 0.2s",
         }}
+        title="Open link"
       >
-        {part}
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ width: "1em", height: "1em" }}
+        >
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          <polyline points="15 3 21 3 21 9" />
+          <line x1="10" y1="14" x2="21" y2="3" />
+        </svg>
       </a>
     ) : (
       part
     )
   );
 }
-
 function FeaturedPost({ post }: { post: { title: string; descreption: string; banner_url: string } }) {
   return (
     <motion.div
