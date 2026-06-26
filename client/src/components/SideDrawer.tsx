@@ -138,7 +138,7 @@ export default function AppDrawer({ open, onClose }: Props) {
                   }`}
                   alt="profile"
                 />
-                <span>Profile</span>
+                <span>Portfolio</span>
               </Link>
             </div>
           )}
