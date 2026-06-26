@@ -123,7 +123,12 @@ export function checkEmailCooldown(data: { email: string }) {
   });
 }
 
-
+export function checkPhoneCooldown(data: { user_id: string }) {
+  const queryString = new URLSearchParams({ user_id: data.user_id }).toString();
+  return apiRequest(`/api/auth/phone-cooldown?${queryString}`, {
+    method: "GET",
+  });
+}
 
 
 
