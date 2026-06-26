@@ -36,14 +36,12 @@ import {
   registerTournament
 } from "@/lib/api";
 
-// ── Tournament status constants ──────────────────────────────────────────────
 const TournamentCompleted = "completed";
 const TournamentActive    = "active";
 const TournamentUpcoming  = "upcoming";
 const TournamentJudging   = "judging";
 const TournamentVoting    = "voting";
 
-// ── Status badge config ───────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; icon: React.ReactNode; cls: string }> = {
     [TournamentActive]: {
@@ -826,7 +824,6 @@ export default function ContestPage() {
                 </div>
               </a>
 
-              {/* Live Voting Frame */}
               {(tournament.type === "vote_based" || tournament.type === "vote") && tournament.slug && (
                 <div className="ez-vote-wrap">
                   <div className="ez-vote-header">
@@ -865,7 +862,6 @@ export default function ContestPage() {
                 </div>
               )}
 
-              {/* Leaderboard */}
               <div className="ez-lb-wrap">
                 <Leaderboard
                   leaderboard={leaderboard}
@@ -878,7 +874,6 @@ export default function ContestPage() {
             </div> 
           </main> 
 
-          {/* Fixed Join / Login CTA */}
           {!registered && tournament.status !== TournamentCompleted && (
             <div className="ez-cta-bar">
               <div className="ez-cta-inner">
