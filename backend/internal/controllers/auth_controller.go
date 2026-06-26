@@ -494,3 +494,34 @@ func CheckEmailCooldown(redisClient *redis.Client) gin.HandlerFunc {
 		})
 	}
 }
+
+func CheckPhoneCooldown(redisClient *redis.Client) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userID := c.Query("user_id")
+		if userID == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "User ID is required"})
+			return
+		}
+
+		ctx := context.Background()
+		keyBase := fmt.Sprintf("otp:phone:%s", userID)
+		
+		blockKey := fmt.Sprintf("%s:block", keyBase)
+		cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
+
+		if blocked, _ := redisClient.Exists(ctx, blockKey).Result(); blocked == 1 {
+			ttl, _ := redisClient.TTL(ctx, blockKey).Result()
+			c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": true})
+			return
+		}
+
+		if exists, _ := redisClient.Exists(ctx, cooldownKey).Result(); exists == 1 {
+			ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
+			c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": false})
+			return
+		}
+
+		// 3. Mount fallback
+		c.JSON(http.StatusOK, gin.H{"cooldown": 30, "blocked": false})
+	}
+}
