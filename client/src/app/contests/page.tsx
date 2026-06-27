@@ -23,6 +23,8 @@ import {
 import TopNavbar from "@/components/Navbar";
 import AppDrawer from "@/components/SideDrawer";
 import EditorzzzLoader from "@/components/EditorzzzLoader";
+import { MdExplore } from "react-icons/md";
+import { CiViewTimeline } from "react-icons/ci";
 
 function Countdown({ endTime }: { endTime: string }) {
   const [timeLeft, setTimeLeft] = useState("");
@@ -237,7 +239,7 @@ export default function BrowseContestsPage() {
                   className={`ez-card-btn ${tab === "upcoming" ? "ez-card-btn--disabled" : ""}`}
                 >
                   {tab === "live" ? (
-                    <><ExternalLink size={16} strokeWidth={3} /> Join Now</>
+                    <><CiViewTimeline size={16} strokeWidth={3} />See More</>
                   ) : (
                     "COMING SOON"
                   )}
