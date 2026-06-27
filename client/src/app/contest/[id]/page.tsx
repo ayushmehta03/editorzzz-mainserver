@@ -15,7 +15,6 @@ import {
   Trophy,
   Scale,
   Vote,
-  ChevronDown,
   Zap,
   CalendarClock,
   BadgeCheck,
@@ -87,7 +86,7 @@ export default function ContestPage() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null); // null = loading
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [tournament, setTournament] = useState<any>(null);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   const [leaderboardMeta, setLeaderboardMeta] = useState<any>({});
@@ -95,7 +94,7 @@ export default function ContestPage() {
   const [registered, setRegistered] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [showSuccessAnim, setShowSuccessAnim] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false); 
+  const [rulesExpanded, setRulesExpanded] = useState(false);
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
@@ -152,7 +151,6 @@ export default function ContestPage() {
           tournament_title: lb.tournament_title,
         });
 
-        // ── Auth check: determine login state & registration ──────────────
         try {
           const me = await getMe();
           const userData = me.user || me;
@@ -168,7 +166,6 @@ export default function ContestPage() {
             setRegistered(true);
           }
         } catch {
-          // getMe failed → user is not logged in
           setIsLoggedIn(false);
         }
       } catch (err) {
@@ -219,10 +216,18 @@ export default function ContestPage() {
     }
   }
 
-  // Completely blank render until data arrives (No loader text/spinners)
   if (!tournament) {
     return <div className="min-h-screen bg-[#f0ede8]"></div>;
   }
+
+  const formatDate = (dateStr: string) =>
+    dateStr
+      ? new Date(dateStr)
+          .toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+          .toUpperCase()
+      : "TBA";
+
+  const descriptionLong = tournament.description && tournament.description.length > 200;
 
   return (
     <>
@@ -384,6 +389,9 @@ export default function ContestPage() {
         @media (min-width: 640px) {
           .ez-stats { grid-template-columns: 1fr 1fr 1fr; }
         }
+        @media (min-width: 1024px) {
+          .ez-stats { grid-template-columns: repeat(5, 1fr); }
+        }
         .ez-stat {
           padding: 20px;
           display: flex;
@@ -448,6 +456,44 @@ export default function ContestPage() {
           font-size: 14px;
           line-height: 1.6;
           color: #111;
+        }
+
+        /* ── Rules preview fade ── */
+        .ez-rules-preview {
+          overflow: hidden;
+          white-space: pre-line;
+          line-height: 1.6;
+          transition: max-height 0.35s ease;
+        }
+        .ez-rules-preview.collapsed {
+          max-height: 4.8em;
+          -webkit-mask-image: linear-gradient(to bottom, #111 50%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #111 50%, transparent 100%);
+        }
+        .ez-rules-preview.expanded {
+          max-height: 9999px;
+          -webkit-mask-image: none;
+          mask-image: none;
+        }
+        .ez-see-more-btn {
+          margin-top: 14px;
+          background: none;
+          border: 2px solid #111;
+          font-family: 'Space Mono', monospace;
+          font-weight: 700;
+          font-size: 11px;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
+          color: #111;
+          padding: 6px 14px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .ez-see-more-btn:hover {
+          background: #111;
+          color: #f0ede8;
         }
 
         /* ── Submit block ── */
@@ -733,7 +779,7 @@ export default function ContestPage() {
                 </div>
               </div>
 
-              {/* Stat Cards */}
+              {/* Stat Cards — 3 base + 2 new date cards */}
               <div className="ez-stats">
                 <div className="ez-stat">
                   <div className="ez-stat-icon"><Layers size={20} strokeWidth={3} /></div>
@@ -742,6 +788,7 @@ export default function ContestPage() {
                     <div className="ez-stat-value">{tournament.category || "GENERAL"}</div>
                   </div>
                 </div>
+
                 <div className="ez-stat">
                   <div className="ez-stat-icon"><Users size={20} strokeWidth={3} /></div>
                   <div>
@@ -749,6 +796,7 @@ export default function ContestPage() {
                     <div className="ez-stat-value">{tournament.max_participants || "N/A"}</div>
                   </div>
                 </div>
+
                 <div className="ez-stat">
                   <div className="ez-stat-icon">
                     {tournament.type === "vote_based" || tournament.type === "vote"
@@ -760,44 +808,49 @@ export default function ContestPage() {
                     <div className="ez-stat-value">{tournament.type?.replace("_", " ") || "JUDGING"}</div>
                   </div>
                 </div>
+
+                {/* NEW — Contest Starts */}
+                <div className="ez-stat">
+                  <div className="ez-stat-icon"><CalendarClock size={20} strokeWidth={3} /></div>
+                  <div>
+                    <div className="ez-stat-label">CONTEST STARTS</div>
+                    <div className="ez-stat-value">{formatDate(tournament.start_time)}</div>
+                  </div>
+                </div>
+
+                {/* NEW — Submissions Open Till */}
+                <div className="ez-stat">
+                  <div className="ez-stat-icon"><Clock size={20} strokeWidth={3} /></div>
+                  <div>
+                    <div className="ez-stat-label">SUBMISSIONS TILL</div>
+                    <div className="ez-stat-value">{formatDate(tournament.end_time)}</div>
+                  </div>
+                </div>
               </div>
 
-              {/* Collapsible Rules Section */}
-              <div className="ez-section bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-slate-700/50 rounded-xl shadow-xl overflow-hidden backdrop-blur-sm transition-all duration-300 hover:border-slate-600/80">
-                <button 
-                  onClick={() => setIsExpanded(!isExpanded)}
-                  className="ez-section-header w-full flex items-center justify-between px-6 py-4 border-b border-slate-700/50 bg-slate-800/40 hover:bg-slate-800/60 transition-colors duration-200 text-left focus:outline-none"
-                  aria-expanded={isExpanded}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.1)]">
-                      <Trophy size={18} strokeWidth={2.5} />
-                    </div>
-                    <span className="ez-section-title font-bold text-sm tracking-wider text-slate-200 uppercase">
-                      Task &amp; Rules
-                    </span>
+              {/* Rules & Brief — preview with See More */}
+              <div className="ez-section">
+                <div className="ez-section-header">
+                  <Trophy size={16} strokeWidth={3} />
+                  <span className="ez-section-title">TASK &amp; RULES</span>
+                </div>
+                <div className="ez-section-body">
+                  <div className={`ez-rules-preview ${rulesExpanded ? "expanded" : "collapsed"}`}>
+                    {tournament.description || "No description provided for this tournament."}
                   </div>
-
-                  <div className={`text-slate-400 transition-transform duration-300 ${isExpanded ? 'rotate-180 text-amber-400' : ''}`}>
-                    <ChevronDown size={18} strokeWidth={2.5} />
-                  </div>
-                </button>
-
-                <div className={`ez-section-body text-slate-300 text-sm leading-relaxed whitespace-pre-line font-medium transition-all duration-300 ${
-                  isExpanded ? 'px-6 py-5 opacity-100 max-height-visible' : 'max-h-0 opacity-0 pointer-events-none overflow-hidden'
-                }`}>
-                  {tournament.description ? (
-                    tournament.description
-                  ) : (
-                    <span className="text-slate-500 italic flex items-center gap-2">
-                      No description provided for this tournament.
-                    </span>
+                  {descriptionLong && (
+                    <button
+                      className="ez-see-more-btn"
+                      onClick={() => setRulesExpanded(prev => !prev)}
+                    >
+                      {rulesExpanded ? "← SEE LESS" : "SEE MORE →"}
+                    </button>
                   )}
                 </div>
               </div>
 
               {/* Submit Design */}
-              {registered && tournament.status == TournamentActive && (
+              {registered && tournament.status === TournamentActive && (
                 <div className="ez-submit-wrap">
                   <SubmitDesign
                     tournamentId={id}
@@ -824,6 +877,7 @@ export default function ContestPage() {
                 </div>
               </a>
 
+              {/* Vote iframe */}
               {(tournament.type === "vote_based" || tournament.type === "vote") && tournament.slug && (
                 <div className="ez-vote-wrap">
                   <div className="ez-vote-header">
@@ -862,6 +916,7 @@ export default function ContestPage() {
                 </div>
               )}
 
+              {/* Leaderboard */}
               <div className="ez-lb-wrap">
                 <Leaderboard
                   leaderboard={leaderboard}
@@ -871,9 +926,10 @@ export default function ContestPage() {
                 />
               </div>
 
-            </div> 
-          </main> 
+            </div>
+          </main>
 
+          {/* Fixed CTA bar */}
           {!registered && tournament.status !== TournamentCompleted && (
             <div className="ez-cta-bar">
               <div className="ez-cta-inner">
