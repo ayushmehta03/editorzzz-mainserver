@@ -33,7 +33,7 @@ export const EDITING_TOOLS = [
   {
     id: "lightroom",
     label: "Lightroom",
-    logo: "/logos/Lightroom.jpg",
+    logo: "/logos/LightRoom.jpg",
   },
   {
     id: "figma",
