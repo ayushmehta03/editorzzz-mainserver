@@ -500,7 +500,7 @@ function EditProfileModal({
   const tabs: { id: EditTab; icon: React.ReactNode; label: string; sub: string }[] = [
     { id: "identity", icon: <User size={15} color={activeTab === "identity" ? "#f0ede8" : "#111"} />, label: "Identity", sub: "Name & username" },
     { id: "bio_status", icon: <FileText size={15} color={activeTab === "bio_status" ? "#f0ede8" : "#111"} />, label: "Bio & Status", sub: "About you" },
-    { id: "skills", icon: <Wrench size={15} color={activeTab === "skills" ? "#f0ede8" : "#111"} />, label: "Arsenal", sub: "Tools you use" },
+    { id: "skills", icon: <Wrench size={15} color={activeTab === "skills" ? "#f0ede8" : "#111"} />, label: "Skills", sub: "Tools you use" },
   ];
 
   const toggleSkill = (id: string) => {
@@ -745,7 +745,7 @@ function EditProfileModal({
                 >
                   <div>
                     <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
-                      Your arsenal
+                      Your skills
                     </div>
                     <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted }}>
                       Select every tool you actually use. This shows on your profile.
@@ -838,7 +838,7 @@ function SkillsDisplay({ skillIds }: { skillIds: string[] }) {
       style={{ maxWidth: 720, margin: "0 auto", borderTop: "2px solid #111", padding: "20px 24px", background: "#f0ede8" }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-        <div className="edz-heading" style={{ fontSize: 11, letterSpacing: "0.12em", color: TOKEN.muted }}>ARSENAL</div>
+        <div className="edz-heading" style={{ fontSize: 11, letterSpacing: "0.12em", color: TOKEN.muted }}>SKILLS</div>
         <div style={{ flex: 1, height: 1, background: "#ccc" }} />
         <div className="edz-badge" style={{ fontSize: 9, padding: "4px 8px" }}>
           {tools.length} TOOL{tools.length !== 1 ? "S" : ""}

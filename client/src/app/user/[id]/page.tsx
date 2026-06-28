@@ -454,7 +454,7 @@ function SkillsDisplay({ skillIds }: { skillIds: string[] }) {
           className="edz-heading"
           style={{ fontSize: 11, letterSpacing: "0.12em", color: "#555" }}
         >
-          ARSENAL
+          Skills
         </div>
         <div style={{ flex: 1, height: 1, background: "#ccc" }} />
         <div className="edz-badge" style={{ fontSize: 9, padding: "4px 8px" }}>
