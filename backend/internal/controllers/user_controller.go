@@ -15,6 +15,7 @@ import (
 
 type UpdateProfileInput struct {
     FullName         string `json:"fullName"`
+	Skills 				[]string  `json:"skills"`
     UserName         string `json:"userName"`
     Bio              string `json:"bio"`
     ProfileImage     string `json:"profileImage"`
@@ -327,6 +328,7 @@ func GetMe(client *mongo.Client) gin.HandlerFunc {
 	}
 }
 
+
 func UpdateProfile(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
         userIdHex := c.GetString("user_id")
@@ -343,7 +345,6 @@ func UpdateProfile(client *mongo.Client) gin.HandlerFunc {
             "show_on_hiring_page": input.ShowOnHiringPage,
         }
 
-        // Logic: Force "Open to Work" if listed on hiring page
         if input.ShowOnHiringPage {
             updateFields["employment_status"] = "OPEN_TO_WORK"
         } else if input.EmploymentStatus != "" {
@@ -354,6 +355,7 @@ func UpdateProfile(client *mongo.Client) gin.HandlerFunc {
         if input.UserName != "" { updateFields["username"] = input.UserName }
         if input.Bio != ""      { updateFields["bio"] = input.Bio }
         if input.ProfileImage != "" { updateFields["profile_image"] = input.ProfileImage }
+		if len(input.Skills)!=0 {updateFields["skills"]=input.Skills}
 
         ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
         defer cancel()
