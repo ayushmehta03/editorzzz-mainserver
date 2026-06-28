@@ -197,7 +197,6 @@ export default function Leaderboard({ leaderboard }: any) {
           width: "100%",
         }}
       >
-        {/* ── HEADER ─────────────────────────────────────── */}
         <div
           style={{
             borderBottom: "3px solid #111",
@@ -262,7 +261,6 @@ export default function Leaderboard({ leaderboard }: any) {
           </div>
         </div>
 
-        {/* ── COL LABELS ──────────────────────────────────── */}
         <div
           style={{
             display: "flex",
