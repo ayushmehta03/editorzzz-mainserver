@@ -23,6 +23,14 @@ import {
   Radar,
   EyeOff,
   Check,
+  Share2,
+  Copy,
+  Link2,
+  User,
+  FileText,
+  Briefcase,
+  Wrench,
+  ChevronRight,
 } from "lucide-react";
 
 const TOKEN = {
@@ -90,9 +98,9 @@ const GLOBAL_STYLE = `
     width: 100%;
     outline: none;
     color: #111;
-    transition: background 0.15s;
+    transition: background 0.15s, border-color 0.15s;
   }
-  .edz-input:focus { background: #fafac8; }
+  .edz-input:focus { background: #fafac8; border-color: #111; }
   .edz-badge {
     background: #111;
     color: #f0ede8;
@@ -126,7 +134,6 @@ const GLOBAL_STYLE = `
     border: 2px solid #111;
     border-radius: 0;
   }
-  .edz-divider { border-bottom: 3px solid #111; }
   .edz-stat-grid {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
@@ -174,13 +181,6 @@ const GLOBAL_STYLE = `
     transition: background 0.15s;
   }
   .edz-select:focus { background-color: #fafac8; }
-  .edz-grid-item {
-    aspect-ratio: 1;
-    position: relative;
-    overflow: hidden;
-    border: 2px solid #111;
-    cursor: pointer;
-  }
   .edz-heading {
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 900;
@@ -189,57 +189,63 @@ const GLOBAL_STYLE = `
     color: #111;
   }
 
-  /* Skill chip styles */
+  /* Skill chip */
   .edz-skill-chip {
     display: flex;
     align-items: center;
     gap: 8px;
-    border: 2px solid #111;
-    padding: 8px 12px;
+    border: 2px solid #ddd;
+    padding: 10px 12px;
     cursor: pointer;
-    background: #f0ede8;
-    transition: background 0.15s, color 0.15s;
+    background: #fff;
+    transition: all 0.15s;
     position: relative;
     user-select: none;
   }
-  .edz-skill-chip:hover { background: #e8e4de; }
+  .edz-skill-chip:hover { border-color: #111; background: #f0ede8; }
   .edz-skill-chip.selected {
     background: #111;
+    border-color: #111;
     color: #f0ede8;
   }
   .edz-skill-chip img {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     object-fit: contain;
     border-radius: 4px;
     flex-shrink: 0;
-    background: #fff;
+    background: #f0ede8;
   }
-  .edz-skill-chip.selected img {
-    filter: brightness(1.1);
+  .edz-skill-chip.selected img { background: #333; }
+  .edz-skill-chip .chip-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex: 1;
   }
   .edz-skill-chip .chip-check {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     background: #aaffaa;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
   }
 
-  /* Profile skill pill */
+  /* Tool pill on profile */
   .edz-tool-pill {
     display: flex;
     align-items: center;
     gap: 7px;
     border: 2px solid #111;
-    padding: 6px 12px 6px 8px;
+    padding: 7px 14px 7px 9px;
     background: #fff;
     transition: background 0.15s, transform 0.1s;
+    cursor: default;
   }
   .edz-tool-pill:hover {
     background: #fafac8;
@@ -263,15 +269,57 @@ const GLOBAL_STYLE = `
     white-space: nowrap;
   }
 
+  /* Edit modal section nav */
+  .edz-section-tab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1.5px solid #e8e4de;
+    cursor: pointer;
+    background: #fff;
+    transition: background 0.12s;
+    user-select: none;
+  }
+  .edz-section-tab:hover { background: #f8f6f2; }
+  .edz-section-tab.active { background: #f0ede8; border-left: 3px solid #111; }
+  .edz-section-tab .tab-icon {
+    width: 32px;
+    height: 32px;
+    border: 2px solid #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #f0ede8;
+  }
+  .edz-section-tab.active .tab-icon { background: #111; }
+  .edz-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .edz-field-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   @media (max-width: 640px) {
-    .edz-stat-grid {
-      grid-template-columns: 1fr 1fr;
-    }
+    .edz-stat-grid { grid-template-columns: 1fr 1fr; }
     .edz-stat-cell:nth-child(2) { border-right: none; }
     .edz-stat-cell:nth-child(3) { border-top: 2px solid #111; border-right: none; grid-column: 1 / -1; }
   }
 `;
 
+// ─────────────────────────────────────────────────────────────
+// IMAGE CONFIRM MODAL
+// ─────────────────────────────────────────────────────────────
 function ImageConfirmModal({
   previewUrl,
   onConfirm,
@@ -287,104 +335,37 @@ function ImageConfirmModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 400,
-        background: "rgba(17,17,17,0.88)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
+        position: "fixed", inset: 0, zIndex: 500,
+        background: "rgba(17,17,17,0.9)",
+        display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}
     >
       <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        style={{
-          background: "#f0ede8",
-          border: "3px solid #111",
-          maxWidth: 360,
-          width: "100%",
-          overflow: "hidden",
-        }}
+        initial={{ scale: 0.88, opacity: 0, y: 20 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.88, opacity: 0, y: 20 }}
+        transition={{ type: "spring", stiffness: 340, damping: 28 }}
+        style={{ background: "#f0ede8", border: "3px solid #111", maxWidth: 340, width: "100%", overflow: "hidden" }}
       >
-        {/* Header */}
-        <div
-          style={{
-            background: "#111",
-            padding: "12px 18px",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-          }}
-        >
-          <Camera size={14} color="#f0ede8" />
-          <span
-            style={{
-              fontFamily: "'Space Grotesk', sans-serif",
-              fontWeight: 900,
-              fontSize: 11,
-              textTransform: "uppercase",
-              letterSpacing: "0.1em",
-              color: "#f0ede8",
-            }}
-          >
-            UPDATE PROFILE PHOTO?
+        <div style={{ background: "#111", padding: "12px 18px", display: "flex", alignItems: "center", gap: 8 }}>
+          <Camera size={13} color="#f0ede8" />
+          <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "#f0ede8" }}>
+            USE THIS PHOTO?
           </span>
         </div>
-
-        {/* Preview */}
-        <div style={{ padding: "24px 24px 0" }}>
-          <div
-            style={{
-              width: 96,
-              height: 96,
-              border: "3px solid #111",
-              overflow: "hidden",
-              margin: "0 auto 16px",
-            }}
-          >
-            <img
-              src={previewUrl}
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-            />
+        <div style={{ padding: "28px 24px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+          <div style={{ width: 100, height: 100, border: "4px solid #111", overflow: "hidden" }}>
+            <img src={previewUrl} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
           </div>
-          <p
-            style={{
-              fontFamily: "'Space Mono', monospace",
-              fontSize: 12,
-              color: TOKEN.muted,
-              textAlign: "center",
-              lineHeight: 1.7,
-              margin: 0,
-            }}
-          >
-            Use this as your new profile photo?
-            <br />
-            <span style={{ color: "#111", fontWeight: 700 }}>
-              It will save immediately.
-            </span>
+          <p style={{ fontFamily: "'Space Mono', monospace", fontSize: 12, color: TOKEN.muted, textAlign: "center", lineHeight: 1.8, margin: 0 }}>
+            Set as your profile photo?<br />
+            <strong style={{ color: "#111" }}>Saves immediately — no extra steps.</strong>
           </p>
         </div>
-
-        {/* Actions */}
-        <div style={{ display: "flex", gap: 0, padding: 24, paddingTop: 20 }}>
-          <button
-            onClick={onCancel}
-            className="edz-btn-ghost"
-            style={{ flex: 1, justifyContent: "center" }}
-          >
-            CANCEL
-          </button>
-          <div style={{ width: 12 }} />
-          <button
-            onClick={onConfirm}
-            className="edz-btn"
-            style={{ flex: 1, justifyContent: "center" }}
-          >
-            <Check size={14} />
-            YES, UPDATE
+        <div style={{ display: "flex", gap: 12, padding: "20px 24px 24px" }}>
+          <button onClick={onCancel} className="edz-btn-ghost" style={{ flex: 1, justifyContent: "center" }}>CANCEL</button>
+          <button onClick={onConfirm} className="edz-btn" style={{ flex: 1, justifyContent: "center" }}>
+            <Check size={13} /> YES, USE IT
           </button>
         </div>
       </motion.div>
@@ -392,85 +373,460 @@ function ImageConfirmModal({
   );
 }
 
-function SkillsSelector({
-  selected,
-  onChange,
-}: {
-  selected: string[];
-  onChange: (ids: string[]) => void;
-}) {
-  const toggle = (id: string) => {
-    onChange(
-      selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]
-    );
+// ─────────────────────────────────────────────────────────────
+// SHARE MODAL
+// ─────────────────────────────────────────────────────────────
+function ShareModal({ userId, username, onClose }: { userId: string; username: string; onClose: () => void }) {
+  const url = `https://editorzzz.com/user/${userId}`;
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      toast.error("Couldn't copy — try manually");
+    }
   };
 
   return (
-    <div>
-      <label
-        style={{
-          display: "block",
-          fontFamily: "'Space Mono', monospace",
-          fontSize: 10,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-          color: TOKEN.muted,
-          marginBottom: 10,
-        }}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      style={{ position: "fixed", inset: 0, zIndex: 500, background: "rgba(17,17,17,0.88)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+    >
+      <motion.div
+        initial={{ scale: 0.88, opacity: 0, y: 24 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.88, opacity: 0, y: 24 }}
+        transition={{ type: "spring", stiffness: 340, damping: 28 }}
+        onClick={(e) => e.stopPropagation()}
+        style={{ background: "#f0ede8", border: "3px solid #111", maxWidth: 400, width: "100%", overflow: "hidden" }}
       >
-        SKILLS & TOOLS
-        <span
-          style={{ color: TOKEN.hint, marginLeft: 8, fontWeight: 400 }}
-        >
-          ({selected.length} selected)
-        </span>
-      </label>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))",
-          gap: 8,
-        }}
-      >
-        {EDITING_TOOLS.map((tool) => {
-          const isSelected = selected.includes(tool.id);
-          return (
-            <motion.div
-              key={tool.id}
-              whileTap={{ x: 2, y: 2 }}
-              className={`edz-skill-chip${isSelected ? " selected" : ""}`}
-              onClick={() => toggle(tool.id)}
-            >
-              <img src={tool.logo} alt={tool.label} />
-              <span
+        {/* Header */}
+        <div style={{ background: "#111", padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Share2 size={13} color="#f0ede8" />
+            <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "#f0ede8" }}>
+              SHARE PROFILE
+            </span>
+          </div>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", padding: 2 }}>
+            <X size={16} color="#f0ede8" />
+          </button>
+        </div>
+
+        <div style={{ padding: "28px 24px" }}>
+          {/* Profile preview row */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", border: "2px solid #111", background: "#fff", marginBottom: 20 }}>
+            <div style={{ width: 36, height: 36, border: "2px solid #111", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ede8", flexShrink: 0 }}>
+              <User size={16} color="#111" />
+            </div>
+            <div>
+              <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 13, textTransform: "uppercase" }}>@{username}</div>
+              <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: TOKEN.hint, marginTop: 2 }}>EDITORZZZ PROFILE</div>
+            </div>
+            <div style={{ marginLeft: "auto" }}>
+              <div className="edz-badge" style={{ fontSize: 9, padding: "4px 8px" }}>PUBLIC</div>
+            </div>
+          </div>
+
+          {/* URL display */}
+          <div style={{ marginBottom: 16 }}>
+            <div className="edz-field-label" style={{ marginBottom: 8 }}>
+              <Link2 size={11} /> YOUR LINK
+            </div>
+            <div style={{ display: "flex", border: "2px solid #111", overflow: "hidden" }}>
+              <div style={{
+                flex: 1, padding: "10px 12px",
+                fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted,
+                background: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
+              }}>
+                {url}
+              </div>
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                onClick={handleCopy}
                 style={{
-                  fontFamily: "'Space Mono', monospace",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  color: isSelected ? "#f0ede8" : "#111",
+                  background: copied ? "#aaffaa" : "#111",
+                  border: "none", borderLeft: "2px solid #111",
+                  padding: "10px 16px", cursor: "pointer",
+                  display: "flex", alignItems: "center", gap: 6,
+                  fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900,
+                  fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em",
+                  color: copied ? "#111" : "#f0ede8",
+                  transition: "background 0.2s, color 0.2s",
+                  whiteSpace: "nowrap", flexShrink: 0,
                 }}
               >
-                {tool.label}
-              </span>
-              {isSelected && (
-                <div className="chip-check">
-                  <Check size={9} color="#111" strokeWidth={3} />
-                </div>
-              )}
-            </motion.div>
-          );
-        })}
-      </div>
-    </div>
+                {copied ? <Check size={12} /> : <Copy size={12} />}
+                {copied ? "COPIED!" : "COPY"}
+              </motion.button>
+            </div>
+          </div>
+
+          <p style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.hint, lineHeight: 1.7, margin: 0, textAlign: "center" }}>
+            Anyone with this link can view your public profile.
+          </p>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
-// ── SKILLS DISPLAY (profile view) ──────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// EDIT PROFILE MODAL — full overlay, tabbed sections
+// ─────────────────────────────────────────────────────────────
+type EditTab = "identity" | "bio_status" | "skills";
+
+function EditProfileModal({
+  form,
+  onChange,
+  onSave,
+  onClose,
+  saving,
+}: {
+  form: any;
+  onChange: (f: any) => void;
+  onSave: () => void;
+  onClose: () => void;
+  saving: boolean;
+}) {
+  const [activeTab, setActiveTab] = useState<EditTab>("identity");
+
+  const tabs: { id: EditTab; icon: React.ReactNode; label: string; sub: string }[] = [
+    { id: "identity", icon: <User size={15} color={activeTab === "identity" ? "#f0ede8" : "#111"} />, label: "Identity", sub: "Name & username" },
+    { id: "bio_status", icon: <FileText size={15} color={activeTab === "bio_status" ? "#f0ede8" : "#111"} />, label: "Bio & Status", sub: "About you" },
+    { id: "skills", icon: <Wrench size={15} color={activeTab === "skills" ? "#f0ede8" : "#111"} />, label: "Arsenal", sub: "Tools you use" },
+  ];
+
+  const toggleSkill = (id: string) => {
+    const next = form.skills.includes(id) ? form.skills.filter((s: string) => s !== id) : [...form.skills, id];
+    onChange({ ...form, skills: next });
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      style={{ position: "fixed", inset: 0, zIndex: 450, background: "rgba(17,17,17,0.92)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+    >
+      <motion.div
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", stiffness: 300, damping: 32 }}
+        style={{
+          width: "100%", maxWidth: 680,
+          background: "#f0ede8",
+          border: "3px solid #111",
+          borderBottom: 0,
+          maxHeight: "92vh",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}
+      >
+        {/* ── MODAL HEADER */}
+        <div style={{
+          background: "#111", padding: "0 0 0 20px",
+          display: "flex", alignItems: "stretch",
+          borderBottom: "3px solid #111", flexShrink: 0,
+        }}>
+          <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 10, padding: "14px 0" }}>
+            <Pencil size={13} color="#f0ede8" />
+            <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 12, textTransform: "uppercase", letterSpacing: "0.12em", color: "#f0ede8" }}>
+              EDIT PROFILE
+            </span>
+            <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: "#888", marginLeft: 4 }}>
+              — {tabs.find(t => t.id === activeTab)?.label}
+            </span>
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: "none", border: "none", borderLeft: "2px solid #333",
+              padding: "0 20px", cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
+              fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 11,
+              textTransform: "uppercase", letterSpacing: "0.08em", color: "#888",
+              transition: "color 0.15s",
+            }}
+            onMouseEnter={e => (e.currentTarget.style.color = "#f0ede8")}
+            onMouseLeave={e => (e.currentTarget.style.color = "#888")}
+          >
+            <X size={15} /> CLOSE
+          </button>
+        </div>
+
+        <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
+          {/* ── SIDEBAR TABS */}
+          <div style={{ width: 180, borderRight: "2px solid #111", background: "#fff", flexShrink: 0, overflowY: "auto" }}>
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <div
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 12,
+                    padding: "16px 14px",
+                    borderBottom: "1.5px solid #e8e4de",
+                    cursor: "pointer",
+                    background: isActive ? "#f0ede8" : "#fff",
+                    borderLeft: isActive ? "3px solid #111" : "3px solid transparent",
+                    transition: "all 0.12s",
+                    userSelect: "none",
+                  }}
+                  onMouseEnter={e => { if (!isActive) (e.currentTarget as HTMLElement).style.background = "#f8f6f2"; }}
+                  onMouseLeave={e => { if (!isActive) (e.currentTarget as HTMLElement).style.background = "#fff"; }}
+                >
+                  <div style={{
+                    width: 32, height: 32, border: "2px solid #111",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    background: isActive ? "#111" : "#f0ede8", flexShrink: 0,
+                    transition: "background 0.12s",
+                  }}>
+                    {/* Re-render icon with correct color */}
+                    {tab.id === "identity" && <User size={14} color={isActive ? "#f0ede8" : "#111"} />}
+                    {tab.id === "bio_status" && <FileText size={14} color={isActive ? "#f0ede8" : "#111"} />}
+                    {tab.id === "skills" && <Wrench size={14} color={isActive ? "#f0ede8" : "#111"} />}
+                  </div>
+                  <div>
+                    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", color: "#111" }}>
+                      {tab.label}
+                    </div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 9, color: TOKEN.hint, marginTop: 2 }}>
+                      {tab.sub}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Skills count indicator */}
+            {form.skills.length > 0 && (
+              <div style={{ padding: "12px 14px", borderBottom: "1.5px solid #e8e4de" }}>
+                <div className="edz-badge" style={{ fontSize: 9, padding: "4px 8px" }}>
+                  {form.skills.length} TOOL{form.skills.length !== 1 ? "S" : ""} SELECTED
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ── CONTENT PANE */}
+          <div style={{ flex: 1, overflowY: "auto", padding: "28px 24px", display: "flex", flexDirection: "column", gap: 20 }}>
+            <AnimatePresence mode="wait">
+              {activeTab === "identity" && (
+                <motion.div
+                  key="identity"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.18 }}
+                  style={{ display: "flex", flexDirection: "column", gap: 20 }}
+                >
+                  <div>
+                    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                      Who are you?
+                    </div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted }}>
+                      Your name and handle are how people find and remember you.
+                    </div>
+                  </div>
+
+                  <div className="edz-field-group">
+                    <label className="edz-field-label"><User size={10} /> FULL NAME</label>
+                    <input
+                      className="edz-input"
+                      value={form.name}
+                      onChange={(e) => onChange({ ...form, name: e.target.value })}
+                      placeholder="Your real name"
+                    />
+                  </div>
+
+                  <div className="edz-field-group">
+                    <label className="edz-field-label">@ USERNAME</label>
+                    <div style={{ position: "relative" }}>
+                      <span style={{
+                        position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)",
+                        fontFamily: "'Space Mono', monospace", fontSize: 13, color: TOKEN.hint, pointerEvents: "none"
+                      }}>@</span>
+                      <input
+                        className="edz-input"
+                        value={form.username}
+                        onChange={(e) => onChange({ ...form, username: e.target.value })}
+                        placeholder="yourhandle"
+                        style={{ paddingLeft: 24 }}
+                      />
+                    </div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: TOKEN.hint }}>
+                      editorzzz.com/user/... uses your account ID, not this handle.
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {activeTab === "bio_status" && (
+                <motion.div
+                  key="bio_status"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.18 }}
+                  style={{ display: "flex", flexDirection: "column", gap: 20 }}
+                >
+                  <div>
+                    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                      Your story
+                    </div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted }}>
+                      Keep it raw. Recruiters read this.
+                    </div>
+                  </div>
+
+                  <div className="edz-field-group">
+                    <label className="edz-field-label"><FileText size={10} /> BIO</label>
+                    <textarea
+                      className="edz-input"
+                      value={form.bio}
+                      onChange={(e) => onChange({ ...form, bio: e.target.value })}
+                      rows={5}
+                      placeholder="What you do, what you've made, what you're about."
+                      style={{ resize: "vertical", lineHeight: 1.7 }}
+                    />
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: TOKEN.hint }}>
+                      {form.bio.length} chars
+                    </div>
+                  </div>
+
+                  <div className="edz-field-group">
+                    <label className="edz-field-label"><Briefcase size={10} /> CURRENT STATUS</label>
+                    <select
+                      className="edz-select"
+                      value={form.employment_status}
+                      onChange={(e) => onChange({ ...form, employment_status: e.target.value })}
+                    >
+                      <option value="WORKING">Currently working</option>
+                      <option value="OPEN_TO_WORK">Open to work</option>
+                    </select>
+                  </div>
+
+                  {/* Status preview */}
+                  <div style={{ border: "1.5px dashed #ccc", padding: "14px 16px", background: "#fff" }}>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: TOKEN.hint, marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                      PREVIEW
+                    </div>
+                    {form.employment_status === "WORKING" ? (
+                      <div className="edz-badge" style={{ fontSize: 10 }}>
+                        <BriefcaseBusiness size={11} /> WORKING
+                      </div>
+                    ) : (
+                      <div className="edz-badge-green" style={{ fontSize: 10 }}>
+                        <span style={{ width: 7, height: 7, background: "#aaffaa", borderRadius: "50%", display: "inline-block" }} />
+                        AVAILABLE FOR HIRE
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {activeTab === "skills" && (
+                <motion.div
+                  key="skills"
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -12 }}
+                  transition={{ duration: 0.18 }}
+                  style={{ display: "flex", flexDirection: "column", gap: 20 }}
+                >
+                  <div>
+                    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                      Your arsenal
+                    </div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted }}>
+                      Select every tool you actually use. This shows on your profile.
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8 }}>
+                    {EDITING_TOOLS.map((tool) => {
+                      const isSelected = form.skills.includes(tool.id);
+                      return (
+                        <motion.div
+                          key={tool.id}
+                          whileTap={{ x: 1, y: 1 }}
+                          className={`edz-skill-chip${isSelected ? " selected" : ""}`}
+                          onClick={() => toggleSkill(tool.id)}
+                        >
+                          <img src={tool.logo} alt={tool.label} />
+                          <span className="chip-label" style={{ color: isSelected ? "#f0ede8" : "#111" }}>
+                            {tool.label}
+                          </span>
+                          {isSelected && (
+                            <div className="chip-check">
+                              <Check size={9} color="#111" strokeWidth={3} />
+                            </div>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+
+                  {form.skills.length > 0 && (
+                    <div style={{ borderTop: "1.5px solid #ddd", paddingTop: 16 }}>
+                      <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: TOKEN.hint, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>
+                        SELECTED ({form.skills.length})
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        {EDITING_TOOLS.filter(t => form.skills.includes(t.id)).map(tool => (
+                          <div key={tool.id} style={{ display: "flex", alignItems: "center", gap: 5, background: "#111", color: "#f0ede8", padding: "4px 10px 4px 6px", fontFamily: "'Space Mono', monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                            <img src={tool.logo} alt={tool.label} style={{ width: 14, height: 14, borderRadius: 2, objectFit: "contain", background: "#333" }} />
+                            {tool.label}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* ── FOOTER / SAVE */}
+        <div style={{
+          borderTop: "2px solid #111", padding: "16px 24px",
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          background: "#f0ede8", flexShrink: 0, gap: 12,
+        }}>
+          <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: TOKEN.hint }}>
+            All sections saved together.
+          </div>
+          <motion.button
+            whileTap={{ x: 2, y: 2 }}
+            onClick={onSave}
+            disabled={saving}
+            className="edz-btn"
+            style={{ padding: "12px 28px", fontSize: 13, opacity: saving ? 0.7 : 1 }}
+          >
+            <Save size={14} />
+            {saving ? "SAVING..." : "SAVE CHANGES"}
+          </motion.button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// SKILLS DISPLAY (profile view)
+// ─────────────────────────────────────────────────────────────
 function SkillsDisplay({ skillIds }: { skillIds: string[] }) {
   if (!skillIds || skillIds.length === 0) return null;
-
   const tools = EDITING_TOOLS.filter((t) => skillIds.includes(t.id));
   if (tools.length === 0) return null;
 
@@ -478,51 +834,17 @@ function SkillsDisplay({ skillIds }: { skillIds: string[] }) {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.3, duration: 0.4 }}
-      style={{
-        maxWidth: 720,
-        margin: "0 auto",
-        borderTop: "2px solid #111",
-        borderBottom: "2px solid #111",
-        padding: "20px 24px",
-        background: "#f0ede8",
-      }}
+      transition={{ delay: 0.25, duration: 0.4 }}
+      style={{ maxWidth: 720, margin: "0 auto", borderTop: "2px solid #111", padding: "20px 24px", background: "#f0ede8" }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          marginBottom: 14,
-        }}
-      >
-        <div
-          className="edz-heading"
-          style={{ fontSize: 11, letterSpacing: "0.12em", color: TOKEN.muted }}
-        >
-          ARSENAL
-        </div>
-        <div
-          style={{
-            flex: 1,
-            height: 1,
-            background: "#ccc",
-          }}
-        />
-        <div
-          className="edz-badge"
-          style={{ fontSize: 9, padding: "4px 8px" }}
-        >
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+        <div className="edz-heading" style={{ fontSize: 11, letterSpacing: "0.12em", color: TOKEN.muted }}>ARSENAL</div>
+        <div style={{ flex: 1, height: 1, background: "#ccc" }} />
+        <div className="edz-badge" style={{ fontSize: 9, padding: "4px 8px" }}>
           {tools.length} TOOL{tools.length !== 1 ? "S" : ""}
         </div>
       </div>
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 8,
-        }}
-      >
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {tools.map((tool) => (
           <motion.div
             key={tool.id}
@@ -539,22 +861,28 @@ function SkillsDisplay({ skillIds }: { skillIds: string[] }) {
   );
 }
 
-// ── MAIN PAGE ───────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// MAIN PAGE
+// ─────────────────────────────────────────────────────────────
 export default function MyProfilePage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [selectedPost, setSelectedPost] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
+  // Modal states
+  const [editOpen, setEditOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Image states
+  const fileRef = useRef<HTMLInputElement>(null);
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedArea, setCroppedArea] = useState<any>(null);
-
-  const [confirmImage, setConfirmImage] = useState<string | null>(null); // blob url for preview
+  const [confirmImage, setConfirmImage] = useState<string | null>(null);
   const [croppedBlob, setCroppedBlob] = useState<Blob | null>(null);
 
   const [form, setForm] = useState({
@@ -601,107 +929,73 @@ export default function MyProfilePage() {
   async function handleImageUpload(e: any) {
     const file = e.target.files[0];
     if (!file) return;
-    // Reset file input so same file can be re-selected
     e.target.value = "";
-    const url = URL.createObjectURL(file);
-    setCropImage(url);
+    setCropImage(URL.createObjectURL(file));
   }
 
-  async function getCroppedBlob(imageSrc: string, crop: any) {
+  async function getCroppedBlob(imageSrc: string, cropPx: any) {
     const image = new Image();
     image.src = imageSrc;
     image.crossOrigin = "anonymous";
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-    });
+    await new Promise((res, rej) => { image.onload = res; image.onerror = rej; });
     const canvas = document.createElement("canvas");
-    const width = Math.round(crop.width);
-    const height = Math.round(crop.height);
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas context missing");
-    ctx.drawImage(image, Math.round(crop.x), Math.round(crop.y), width, height, 0, 0, width, height);
-    const blob: Blob | null = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.95)
-    );
-    if (!blob) throw new Error("Blob creation failed");
+    const w = Math.round(cropPx.width), h = Math.round(cropPx.height);
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, Math.round(cropPx.x), Math.round(cropPx.y), w, h, 0, 0, w, h);
+    const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.95));
+    if (!blob) throw new Error("Blob failed");
     return blob;
   }
 
-  // Step 1: after crop → show confirm modal
   async function handleCropDone() {
     if (!cropImage || !croppedArea) return;
     try {
       const blob = await getCroppedBlob(cropImage, croppedArea);
-      const previewUrl = URL.createObjectURL(blob);
       setCroppedBlob(blob);
-      setConfirmImage(previewUrl);
-      setCropImage(null); // close cropper, open confirm
-    } catch (err) {
-      toast.error("Failed to process image");
-    }
+      setConfirmImage(URL.createObjectURL(blob));
+      setCropImage(null);
+    } catch { toast.error("Failed to process image"); }
   }
 
-  // Step 2: user confirms → upload and auto-save
   async function handleConfirmUpload() {
     if (!croppedBlob || !confirmImage) return;
     const toastId = toast.loading("Uploading photo...");
-    // Optimistic update
     setForm((prev) => ({ ...prev, profile_image: confirmImage }));
     setConfirmImage(null);
     try {
       const file = new File([croppedBlob], "profile.jpg", { type: "image/jpeg" });
       const cloudUrl = await uploadProfileImage(file);
-      // Update form + user with final URL
       setForm((prev) => ({ ...prev, profile_image: cloudUrl }));
       setUser((prev: any) => ({ ...prev, profile_image: cloudUrl }));
-      // Auto-save to backend immediately
       await updateProfile({
-        fullName: form.name,
-        userName: form.username,
-        bio: form.bio,
-        employmentStatus: form.employment_status,
-        showOnHiringPage: form.show_on_hiring_page,
-        profileImage: cloudUrl,
-        skills: form.skills,
+        fullName: form.name, userName: form.username, bio: form.bio,
+        employmentStatus: form.employment_status, showOnHiringPage: form.show_on_hiring_page,
+        profileImage: cloudUrl, skills: form.skills,
       });
       toast.success("Profile photo updated!");
-    } catch (err) {
-      toast.error("Upload failed");
-    } finally {
-      toast.dismiss(toastId);
-      setCroppedBlob(null);
-    }
-  }
-
-  function handleCancelConfirm() {
-    setConfirmImage(null);
-    setCroppedBlob(null);
+    } catch { toast.error("Upload failed"); }
+    finally { toast.dismiss(toastId); setCroppedBlob(null); }
   }
 
   async function saveProfile(updatedFields: Record<string, any> = {}) {
-    const finalForm = { ...form, ...updatedFields };
+    const f = { ...form, ...updatedFields };
+    setSaving(true);
     try {
       await updateProfile({
-        fullName: finalForm.name,
-        userName: finalForm.username,
-        bio: finalForm.bio,
-        employmentStatus: finalForm.employment_status,
-        showOnHiringPage: finalForm.show_on_hiring_page,
-        profileImage: finalForm.profile_image,
-        skills: finalForm.skills,
+        fullName: f.name, userName: f.username, bio: f.bio,
+        employmentStatus: f.employment_status, showOnHiringPage: f.show_on_hiring_page,
+        profileImage: f.profile_image, skills: f.skills,
       });
-      toast.success("Profile updated");
+      setForm(f);
+      toast.success("Profile saved");
       const profile = await getMyProfile();
       const u = profile.user || profile;
       setUser(u);
       setForm((prev) => ({ ...prev, skills: u.skills || prev.skills }));
-      setEditing(false);
-    } catch {
-      toast.error("Update failed");
-    }
+      setEditOpen(false);
+    } catch { toast.error("Save failed"); }
+    finally { setSaving(false); }
   }
 
   const toggleHiring = async () => {
@@ -713,6 +1007,7 @@ export default function MyProfilePage() {
   if (loading) return <EditorzzzLoader />;
 
   const totalLikes = posts.reduce((s, p) => s + (p.like_count || 0), 0);
+  const userId = user?._id || user?.id || "";
 
   return (
     <>
@@ -722,7 +1017,6 @@ export default function MyProfilePage() {
         <div style={{ marginLeft: 0 }} className="lg:ml-72 flex flex-col min-h-screen">
           <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={user} />
 
-          {/* TICKER */}
           <div className="edz-ticker">
             <span className="edz-ticker-inner">
               ★ EDITORZZZ — STOP GETTING LOWBALLED &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -730,135 +1024,58 @@ export default function MyProfilePage() {
               SUBMIT. GET JUDGED. GET HIRED. &nbsp;&nbsp;·&nbsp;&nbsp;
               NO POLISH. NO FLUFF. JUST RESULTS. &nbsp;&nbsp;·&nbsp;&nbsp;
               ★ EDITORZZZ — STOP GETTING LOWBALLED &nbsp;&nbsp;·&nbsp;&nbsp;
-              YOUR WORK SPEAKS. YOUR SCORE SCREAMS. &nbsp;&nbsp;·&nbsp;&nbsp;
             </span>
           </div>
 
           <main style={{ padding: "0 0 60px 0" }}>
-            {/* ── PROFILE HEADER ───────────────────────────────── */}
+            {/* ── PROFILE HEADER */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: "easeOut" }}
               className="edz-card"
-              style={{
-                maxWidth: 720,
-                margin: "32px auto 0",
-                borderLeft: 0,
-                borderRight: 0,
-                borderTop: "3px solid #111",
-              }}
+              style={{ maxWidth: 720, margin: "32px auto 0", borderLeft: 0, borderRight: 0, borderTop: "3px solid #111" }}
             >
-              {/* Avatar row */}
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  padding: "32px 24px 0",
-                  gap: 16,
-                }}
-              >
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 24px 0", gap: 16 }}>
                 {/* Avatar */}
-                <div style={{ position: "relative" }} className="group">
+                <div style={{ position: "relative" }}>
                   <motion.div
                     whileHover={{ scale: 1.04 }}
-                    style={{
-                      width: 104,
-                      height: 104,
-                      border: "4px solid #111",
-                      overflow: "hidden",
-                      position: "relative",
-                    }}
+                    style={{ width: 104, height: 104, border: "4px solid #111", overflow: "hidden", position: "relative", cursor: "pointer" }}
+                    onClick={() => fileRef.current?.click()}
                   >
                     <img
                       src={form.profile_image || "/default-avatar.png"}
                       key={form.profile_image}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        display: "block",
-                      }}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                     />
                     <motion.div
                       initial={{ opacity: 0 }}
                       whileHover={{ opacity: 1 }}
-                      onClick={() => fileRef.current?.click()}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        background: "rgba(17,17,17,0.72)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        cursor: "pointer",
-                      }}
+                      style={{ position: "absolute", inset: 0, background: "rgba(17,17,17,0.72)", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
                       <Camera color="#f0ede8" size={22} />
                     </motion.div>
                   </motion.div>
-                  <input
-                    type="file"
-                    hidden
-                    accept="image/*"
-                    ref={fileRef}
-                    onChange={handleImageUpload}
-                  />
+                  <input type="file" hidden accept="image/*" ref={fileRef} onChange={handleImageUpload} />
                 </div>
 
-                {/* Name + username */}
+                {/* Name */}
                 <div style={{ textAlign: "center" }}>
-                  <div
-                    className="edz-heading"
-                    style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}
-                  >
-                    {form.name}
-                  </div>
-                  <div
-                    style={{
-                      color: TOKEN.muted,
-                      fontFamily: "'Space Mono', monospace",
-                      fontSize: 13,
-                      marginTop: 4,
-                    }}
-                  >
-                    @{form.username}
-                  </div>
+                  <div className="edz-heading" style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}>{form.name}</div>
+                  <div style={{ color: TOKEN.muted, fontFamily: "'Space Mono', monospace", fontSize: 13, marginTop: 4 }}>@{form.username}</div>
                 </div>
 
-                {/* Status badges */}
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    flexWrap: "wrap",
-                    justifyContent: "center",
-                  }}
-                >
+                {/* Status badge */}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
                   {form.employment_status === "WORKING" ? (
-                    <motion.div
-                      className="edz-badge"
-                      animate={{ opacity: [1, 0.7, 1] }}
-                      transition={{ repeat: Infinity, duration: 2 }}
-                    >
-                      <BriefcaseBusiness size={11} />
-                      WORKING
+                    <motion.div className="edz-badge" animate={{ opacity: [1, 0.7, 1] }} transition={{ repeat: Infinity, duration: 2 }}>
+                      <BriefcaseBusiness size={11} /> WORKING
                     </motion.div>
-                  ) : form.employment_status === "OPEN_TO_WORK" &&
-                    form.show_on_hiring_page ? (
+                  ) : form.employment_status === "OPEN_TO_WORK" && form.show_on_hiring_page ? (
                     <div className="edz-badge-green">
-                      <motion.span
-                        style={{
-                          display: "inline-block",
-                          width: 7,
-                          height: 7,
-                          background: "#aaffaa",
-                          borderRadius: "50%",
-                        }}
-                        animate={{ scale: [1, 1.5, 1] }}
-                        transition={{ repeat: Infinity, duration: 1.2 }}
-                      />
+                      <motion.span style={{ display: "inline-block", width: 7, height: 7, background: "#aaffaa", borderRadius: "50%" }}
+                        animate={{ scale: [1, 1.5, 1] }} transition={{ repeat: Infinity, duration: 1.2 }} />
                       AVAILABLE FOR HIRE
                     </div>
                   ) : null}
@@ -866,90 +1083,41 @@ export default function MyProfilePage() {
 
                 {/* Bio */}
                 {form.bio && (
-                  <p
-                    style={{
-                      fontFamily: "'Space Mono', monospace",
-                      fontSize: 13,
-                      color: TOKEN.muted,
-                      textAlign: "center",
-                      maxWidth: 480,
-                      lineHeight: 1.7,
-                      borderTop: "1.5px solid #111",
-                      borderBottom: "1.5px solid #111",
-                      padding: "12px 0",
-                      width: "100%",
-                    }}
-                  >
+                  <p style={{ fontFamily: "'Space Mono', monospace", fontSize: 13, color: TOKEN.muted, textAlign: "center", maxWidth: 480, lineHeight: 1.7, borderTop: "1.5px solid #111", borderBottom: "1.5px solid #111", padding: "12px 0", width: "100%", margin: 0 }}>
                     {form.bio}
                   </p>
                 )}
 
-                {/* CTA Row */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: 12,
-                    justifyContent: "center",
-                    paddingBottom: 24,
-                  }}
-                >
-                  <motion.button
-                    whileTap={{ x: 2, y: 2 }}
-                    className="edz-btn"
-                    onClick={() => setEditing(!editing)}
-                  >
-                    {editing ? <X size={15} /> : <Pencil size={15} />}
-                    {editing ? "CLOSE EDITOR" : "EDIT PROFILE"}
+                {/* CTA row */}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", paddingBottom: 24 }}>
+                  {/* Edit Profile */}
+                  <motion.button whileTap={{ x: 2, y: 2 }} className="edz-btn" onClick={() => setEditOpen(true)}>
+                    <Pencil size={14} /> EDIT PROFILE
                   </motion.button>
 
+                  {/* Share Profile */}
+                  <motion.button
+                    whileTap={{ x: 2, y: 2 }}
+                    className="edz-btn-ghost"
+                    onClick={() => setShareOpen(true)}
+                    style={{ gap: 8 }}
+                  >
+                    <Share2 size={14} /> SHARE
+                  </motion.button>
+
+                  {/* Hire Me toggle */}
                   {form.is_hiring_listed && (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        border: "2px solid #111",
-                        padding: "8px 14px",
-                        background: "#f0ede8",
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 10,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.08em",
-                          color: TOKEN.muted,
-                        }}
-                      >
-                        HIRE ME
-                      </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, border: "2px solid #111", padding: "8px 14px", background: "#f0ede8" }}>
+                      <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: TOKEN.muted }}>HIRE ME</span>
                       <motion.button
                         whileTap={{ x: 2, y: 2 }}
                         onClick={toggleHiring}
-                        style={{
-                          width: 52,
-                          height: 28,
-                          border: "2px solid #111",
-                          borderRadius: 0,
-                          position: "relative",
-                          cursor: "pointer",
-                          background: form.show_on_hiring_page ? "#111" : "#f0ede8",
-                          transition: "background 0.2s",
-                          padding: 0,
-                        }}
+                        style={{ width: 52, height: 28, border: "2px solid #111", borderRadius: 0, position: "relative", cursor: "pointer", background: form.show_on_hiring_page ? "#111" : "#f0ede8", transition: "background 0.2s", padding: 0 }}
                       >
                         <motion.div
                           animate={{ x: form.show_on_hiring_page ? 24 : 2 }}
                           transition={{ type: "spring", stiffness: 300, damping: 24 }}
-                          style={{
-                            position: "absolute",
-                            top: 2,
-                            width: 20,
-                            height: 20,
-                            background: form.show_on_hiring_page ? "#f0ede8" : "#111",
-                          }}
+                          style={{ position: "absolute", top: 2, width: 20, height: 20, background: form.show_on_hiring_page ? "#f0ede8" : "#111" }}
                         />
                       </motion.button>
                     </div>
@@ -958,422 +1126,87 @@ export default function MyProfilePage() {
               </div>
             </motion.div>
 
-            {/* ── STATS GRID ───────────────────────────────────── */}
+            {/* ── STATS GRID */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1, duration: 0.4 }}
               className="edz-stat-grid"
-              style={{
-                maxWidth: 720,
-                margin: "0 auto",
-                borderLeft: 0,
-                borderRight: 0,
-              }}
+              style={{ maxWidth: 720, margin: "0 auto", borderLeft: 0, borderRight: 0 }}
             >
-              {/* TOTAL SCORE */}
               <div className="edz-stat-cell" style={{ borderTop: "2px solid #111" }}>
-                <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
-                  <Trophy size={18} color="#111" />
-                </div>
-                <div
-                  className="edz-heading"
-                  style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}
-                >
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                  >
+                <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}><Trophy size={18} color="#111" /></div>
+                <div className="edz-heading" style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}>
+                  <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
                     {totalScore.toLocaleString()}
                   </motion.span>
                 </div>
-                <div
-                  style={{
-                    fontFamily: "'Space Mono', monospace",
-                    fontSize: 10,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                    color: TOKEN.muted,
-                    marginTop: 4,
-                  }}
-                >
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: TOKEN.muted, marginTop: 4 }}>
                   TOTAL FREQUENCY
                 </div>
                 <FrequencyTooltip />
               </div>
-
-              {/* TOTAL LIKES */}
               <div className="edz-stat-cell" style={{ borderTop: "2px solid #111" }}>
-                <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
-                  <Heart size={18} color="#111" />
-                </div>
-                <div
-                  className="edz-heading"
-                  style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}
-                >
-                  {totalLikes.toLocaleString()}
-                </div>
-                <div
-                  style={{
-                    fontFamily: "'Space Mono', monospace",
-                    fontSize: 10,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                    color: TOKEN.muted,
-                    marginTop: 4,
-                  }}
-                >
-                  TOTAL LIKES
-                </div>
+                <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}><Heart size={18} color="#111" /></div>
+                <div className="edz-heading" style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}>{totalLikes.toLocaleString()}</div>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: TOKEN.muted, marginTop: 4 }}>TOTAL LIKES</div>
               </div>
-
-              {/* SUBMISSIONS */}
               <div className="edz-stat-cell" style={{ borderTop: "2px solid #111" }}>
-                <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
-                  <Grid2X2 size={18} color="#111" />
-                </div>
-                <div
-                  className="edz-heading"
-                  style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}
-                >
-                  {posts.length}
-                </div>
-                <div
-                  style={{
-                    fontFamily: "'Space Mono', monospace",
-                    fontSize: 10,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                    color: TOKEN.muted,
-                    marginTop: 4,
-                  }}
-                >
-                  SUBMISSIONS
-                </div>
+                <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}><Grid2X2 size={18} color="#111" /></div>
+                <div className="edz-heading" style={{ fontSize: "clamp(22px, 5vw, 34px)", lineHeight: 1 }}>{posts.length}</div>
+                <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: TOKEN.muted, marginTop: 4 }}>SUBMISSIONS</div>
               </div>
             </motion.div>
 
-            {/* ── SKILLS DISPLAY ───────────────────────────────── */}
+            {/* ── SKILLS DISPLAY */}
             <SkillsDisplay skillIds={form.skills} />
 
-            {/* ── EDIT FORM ─────────────────────────────────────── */}
-            <AnimatePresence>
-              {editing && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  style={{
-                    maxWidth: 720,
-                    margin: "0 auto",
-                    overflow: "hidden",
-                    borderLeft: 0,
-                    borderRight: 0,
-                    borderBottom: "2px solid #111",
-                  }}
-                >
-                  <div
-                    style={{
-                      background: "#fff",
-                      borderTop: "2px solid #111",
-                      padding: "28px 24px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 20,
-                    }}
-                  >
-                    <div
-                      className="edz-heading"
-                      style={{
-                        fontSize: 11,
-                        letterSpacing: "0.12em",
-                        color: TOKEN.muted,
-                        marginBottom: 0,
-                      }}
-                    >
-                      EDIT DETAILS
-                    </div>
-
-                    {/* Name + Username */}
-                    <div
-                      style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
-                      className="sm:grid-cols-2 grid-cols-1"
-                    >
-                      <div>
-                        <label
-                          style={{
-                            display: "block",
-                            fontFamily: "'Space Mono', monospace",
-                            fontSize: 10,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.08em",
-                            color: TOKEN.muted,
-                            marginBottom: 6,
-                          }}
-                        >
-                          FULL NAME
-                        </label>
-                        <input
-                          className="edz-input"
-                          value={form.name}
-                          onChange={(e) => setForm({ ...form, name: e.target.value })}
-                          placeholder="Your name"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          style={{
-                            display: "block",
-                            fontFamily: "'Space Mono', monospace",
-                            fontSize: 10,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.08em",
-                            color: TOKEN.muted,
-                            marginBottom: 6,
-                          }}
-                        >
-                          USERNAME
-                        </label>
-                        <input
-                          className="edz-input"
-                          value={form.username}
-                          onChange={(e) => setForm({ ...form, username: e.target.value })}
-                          placeholder="@handle"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Bio */}
-                    <div>
-                      <label
-                        style={{
-                          display: "block",
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 10,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.08em",
-                          color: TOKEN.muted,
-                          marginBottom: 6,
-                        }}
-                      >
-                        BIO
-                      </label>
-                      <textarea
-                        className="edz-input"
-                        value={form.bio}
-                        onChange={(e) => setForm({ ...form, bio: e.target.value })}
-                        rows={3}
-                        placeholder="Raw, honest, specific."
-                        style={{ resize: "vertical" }}
-                      />
-                    </div>
-
-                    {/* Status */}
-                    <div>
-                      <label
-                        style={{
-                          display: "block",
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 10,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.08em",
-                          color: TOKEN.muted,
-                          marginBottom: 6,
-                        }}
-                      >
-                        STATUS
-                      </label>
-                      <select
-                        className="edz-select"
-                        value={form.employment_status}
-                        onChange={(e) =>
-                          setForm({ ...form, employment_status: e.target.value })
-                        }
-                      >
-                        <option value="WORKING">Working</option>
-                        <option value="OPEN_TO_WORK">Open to Work</option>
-                      </select>
-                    </div>
-
-                    {/* Skills selector */}
-                    <SkillsSelector
-                      selected={form.skills}
-                      onChange={(ids) => setForm({ ...form, skills: ids })}
-                    />
-
-                    <motion.button
-                      whileTap={{ x: 2, y: 2 }}
-                      onClick={() => saveProfile()}
-                      className="edz-btn"
-                      style={{
-                        width: "100%",
-                        justifyContent: "center",
-                        padding: "14px 0",
-                        fontSize: 14,
-                      }}
-                    >
-                      <Save size={16} />
-                      SAVE ALL CHANGES
-                    </motion.button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* ── RADAR STATUS ──────────────────────────────────── */}
+            {/* ── RADAR STATUS */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35, duration: 0.4 }}
-              style={{
-                maxWidth: 720,
-                margin: "0 auto",
-                marginTop: "10px",
-                borderTop: "2px solid #111",
-              }}
+              style={{ maxWidth: 720, margin: "0 auto", marginTop: "10px", borderTop: "2px solid #111" }}
             >
               {onRadar ? (
-                <div
-                  style={{
-                    background: "#f0ede8",
-                    border: "none",
-                    borderBottom: "2px solid #111",
-                    padding: "20px 24px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 18,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div
-                    style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}
-                  >
+                <div style={{ background: "#f0ede8", borderBottom: "2px solid #111", padding: "20px 24px", display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+                  <div style={{ position: "relative", width: 44, height: 44, flexShrink: 0 }}>
                     {[0, 1, 2].map((i) => (
-                      <motion.div
-                        key={i}
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          border: "2px solid #111",
-                          borderRadius: "50%",
-                        }}
+                      <motion.div key={i} style={{ position: "absolute", inset: 0, border: "2px solid #111", borderRadius: "50%" }}
                         animate={{ scale: [1, 2.2], opacity: [0.8, 0] }}
-                        transition={{
-                          repeat: Infinity,
-                          duration: 2,
-                          delay: i * 0.6,
-                          ease: "easeOut",
-                        }}
-                      />
+                        transition={{ repeat: Infinity, duration: 2, delay: i * 0.6, ease: "easeOut" }} />
                     ))}
-                    <div
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
+                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Radar size={22} color="#111" />
                     </div>
                   </div>
                   <div>
-                    <div
-                      className="edz-heading"
-                      style={{ fontSize: "clamp(13px, 3vw, 16px)", marginBottom: 4 }}
-                    >
-                      ON THE HIRING RADAR
-                    </div>
-                    <div
-                      style={{
-                        fontFamily: "'Space Mono', monospace",
-                        fontSize: 11,
-                        color: "#555",
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      You're listed on the hiring page, champ. Recruiters can find you.
-                      <br />
-                      <span style={{ color: "#111", fontWeight: 700 }}>
-                        Don't sell yourself short.
-                      </span>
+                    <div className="edz-heading" style={{ fontSize: "clamp(13px, 3vw, 16px)", marginBottom: 4 }}>ON THE HIRING RADAR</div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#555", lineHeight: 1.6 }}>
+                      You're listed on the hiring page, champ. Recruiters can find you.<br />
+                      <span style={{ color: "#111", fontWeight: 700 }}>Don't sell yourself short.</span>
                     </div>
                   </div>
                   <div style={{ marginLeft: "auto" }} className="edz-badge-green">
-                    <motion.span
-                      style={{
-                        display: "inline-block",
-                        width: 6,
-                        height: 6,
-                        background: "#aaffaa",
-                        borderRadius: "50%",
-                      }}
-                      animate={{ scale: [1, 1.6, 1] }}
-                      transition={{ repeat: Infinity, duration: 1.2 }}
-                    />
+                    <motion.span style={{ display: "inline-block", width: 6, height: 6, background: "#aaffaa", borderRadius: "50%" }}
+                      animate={{ scale: [1, 1.6, 1] }} transition={{ repeat: Infinity, duration: 1.2 }} />
                     LIVE
                   </div>
                 </div>
               ) : (
-                <div
-                  style={{
-                    background: "#f0ede8",
-                    borderBottom: "2px solid #111",
-                    padding: "20px 24px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 18,
-                    flexWrap: "wrap",
-                    opacity: 0.7,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      border: "2px dashed #888",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
+                <div style={{ background: "#f0ede8", borderBottom: "2px solid #111", padding: "20px 24px", display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", opacity: 0.7 }}>
+                  <div style={{ width: 44, height: 44, border: "2px dashed #888", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     <EyeOff size={20} color="#888" />
                   </div>
                   <div>
-                    <div
-                      className="edz-heading"
-                      style={{ fontSize: "clamp(13px, 3vw, 16px)", marginBottom: 4, color: "#555" }}
-                    >
-                      NOT ON THE RADAR
-                    </div>
-                    <div
-                      style={{
-                        fontFamily: "'Space Mono', monospace",
-                        fontSize: 11,
-                        color: "#888",
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      This editor isn't listed for hire right now.
-                      <br />
+                    <div className="edz-heading" style={{ fontSize: "clamp(13px, 3vw, 16px)", marginBottom: 4, color: "#555" }}>NOT ON THE RADAR</div>
+                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", lineHeight: 1.6 }}>
+                      This editor isn't listed for hire right now.<br />
                       Check back later — good ones don't stay hidden long.
                     </div>
                   </div>
                   <div style={{ marginLeft: "auto" }}>
-                    <span
-                      style={{
-                        fontFamily: "'Space Mono', monospace",
-                        fontSize: 10,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.1em",
-                        color: "#888",
-                        border: "1.5px dashed #888",
-                        padding: "6px 12px",
-                      }}
-                    >
+                    <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em", color: "#888", border: "1.5px dashed #888", padding: "6px 12px" }}>
                       UNLISTED
                     </span>
                   </div>
@@ -1381,64 +1214,21 @@ export default function MyProfilePage() {
               )}
             </motion.div>
 
-            {/* ── SUBMISSIONS GRID ──────────────────────────────── */}
+            {/* ── SUBMISSIONS */}
             <div style={{ maxWidth: 720, margin: "40px auto 0", padding: "0 0 40px" }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  borderBottom: "3px solid #111",
-                  paddingBottom: 12,
-                  marginBottom: 20,
-                  paddingLeft: 4,
-                  paddingRight: 4,
-                }}
-              >
-                <div className="edz-heading" style={{ fontSize: "clamp(14px, 3vw, 18px)" }}>
-                  MY SUBMISSIONS
-                </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "3px solid #111", paddingBottom: 12, marginBottom: 20, paddingLeft: 4, paddingRight: 4 }}>
+                <div className="edz-heading" style={{ fontSize: "clamp(14px, 3vw, 18px)" }}>MY SUBMISSIONS</div>
                 <div className="edz-badge">{posts.length} TOTAL</div>
               </div>
-
               {posts.length === 0 ? (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  style={{
-                    border: "2px dashed #111",
-                    padding: "48px 24px",
-                    textAlign: "center",
-                  }}
-                >
-                  <div className="edz-heading" style={{ fontSize: 20, marginBottom: 8 }}>
-                    NO SUBMISSIONS YET
-                  </div>
-                  <p
-                    style={{
-                      fontFamily: "'Space Mono', monospace",
-                      fontSize: 13,
-                      color: TOKEN.muted,
-                    }}
-                  >
-                    Stop waiting. Submit something. Get judged.
-                  </p>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ border: "2px dashed #111", padding: "48px 24px", textAlign: "center" }}>
+                  <div className="edz-heading" style={{ fontSize: 20, marginBottom: 8 }}>NO SUBMISSIONS YET</div>
+                  <p style={{ fontFamily: "'Space Mono', monospace", fontSize: 13, color: TOKEN.muted }}>Stop waiting. Submit something. Get judged.</p>
                 </motion.div>
               ) : (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fill, minmax(min(160px, 100%), 1fr))",
-                    gap: 2,
-                  }}
-                >
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(160px, 100%), 1fr))", gap: 2 }}>
                   {posts.map((post, i) => (
-                    <motion.div
-                      key={post._id}
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: i * 0.04, duration: 0.25 }}
-                    >
+                    <motion.div key={post._id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.04, duration: 0.25 }}>
                       <GridItem post={post} onClick={() => setSelectedPost(post)} />
                     </motion.div>
                   ))}
@@ -1448,115 +1238,63 @@ export default function MyProfilePage() {
           </main>
         </div>
 
-        {/* ── CROPPER MODAL ───────────────────────────────── */}
+        {/* ── CROPPER MODAL */}
         <AnimatePresence>
           {cropImage && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 300,
-                background: "#111",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 16,
-              }}
-            >
-              <div
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  maxWidth: 480,
-                  aspectRatio: "1",
-                  overflow: "hidden",
-                  border: "3px solid #f0ede8",
-                }}
-              >
-                <Cropper
-                  image={cropImage}
-                  crop={crop}
-                  zoom={zoom}
-                  aspect={1}
-                  onCropChange={setCrop}
-                  onZoomChange={setZoom}
-                  onCropComplete={(_, area) => setCroppedArea(area)}
-                />
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              style={{ position: "fixed", inset: 0, zIndex: 300, background: "#111", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 16 }}>
+              <div style={{ position: "relative", width: "100%", maxWidth: 480, aspectRatio: "1", overflow: "hidden", border: "3px solid #f0ede8" }}>
+                <Cropper image={cropImage} crop={crop} zoom={zoom} aspect={1}
+                  onCropChange={setCrop} onZoomChange={setZoom}
+                  onCropComplete={(_, area) => setCroppedArea(area)} />
               </div>
               <div style={{ marginTop: 24, display: "flex", gap: 12 }}>
-                <button
-                  onClick={() => setCropImage(null)}
-                  className="edz-btn-ghost"
-                  style={{ background: "transparent", color: "#f0ede8", borderColor: "#f0ede8" }}
-                >
-                  CANCEL
-                </button>
-                <button onClick={handleCropDone} className="edz-btn">
-                  CROP PHOTO
-                </button>
+                <button onClick={() => setCropImage(null)} className="edz-btn-ghost"
+                  style={{ background: "transparent", color: "#f0ede8", borderColor: "#f0ede8" }}>CANCEL</button>
+                <button onClick={handleCropDone} className="edz-btn">CROP PHOTO</button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* ── IMAGE CONFIRM MODAL ─────────────────────────── */}
+        {/* ── IMAGE CONFIRM */}
         <AnimatePresence>
           {confirmImage && (
-            <ImageConfirmModal
-              previewUrl={confirmImage}
-              onConfirm={handleConfirmUpload}
-              onCancel={handleCancelConfirm}
+            <ImageConfirmModal previewUrl={confirmImage} onConfirm={handleConfirmUpload} onCancel={() => { setConfirmImage(null); setCroppedBlob(null); }} />
+          )}
+        </AnimatePresence>
+
+        {/* ── EDIT PROFILE MODAL */}
+        <AnimatePresence>
+          {editOpen && (
+            <EditProfileModal
+              form={form}
+              onChange={setForm}
+              onSave={() => saveProfile()}
+              onClose={() => setEditOpen(false)}
+              saving={saving}
             />
           )}
         </AnimatePresence>
 
-        {/* ── POST MODAL ──────────────────────────────────── */}
+        {/* ── SHARE MODAL */}
+        <AnimatePresence>
+          {shareOpen && (
+            <ShareModal userId={userId} username={form.username} onClose={() => setShareOpen(false)} />
+          )}
+        </AnimatePresence>
+
+        {/* ── POST MODAL */}
         <AnimatePresence>
           {selectedPost && (
             <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 onClick={() => setSelectedPost(null)}
-                style={{
-                  position: "fixed",
-                  inset: 0,
-                  background: "rgba(17,17,17,0.85)",
-                  zIndex: 200,
-                  backdropFilter: "blur(4px)",
-                }}
-              />
-              <motion.div
-                initial={{ scale: 0.92, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.92, opacity: 0 }}
-                style={{
-                  position: "fixed",
-                  inset: 0,
-                  zIndex: 201,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: 16,
-                }}
-              >
+                style={{ position: "fixed", inset: 0, background: "rgba(17,17,17,0.85)", zIndex: 200, backdropFilter: "blur(4px)" }} />
+              <motion.div initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
+                style={{ position: "fixed", inset: 0, zIndex: 201, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
                 <div style={{ position: "relative", width: "100%", maxWidth: 600 }}>
-                  <button
-                    onClick={() => setSelectedPost(null)}
-                    style={{
-                      position: "absolute",
-                      top: -44,
-                      right: 0,
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                    }}
-                  >
+                  <button onClick={() => setSelectedPost(null)} style={{ position: "absolute", top: -44, right: 0, background: "none", border: "none", cursor: "pointer" }}>
                     <X size={28} color="#f0ede8" />
                   </button>
                   <div style={{ border: "3px solid #111", overflow: "hidden" }}>
@@ -1572,157 +1310,44 @@ export default function MyProfilePage() {
   );
 }
 
-// ── FREQUENCY TOOLTIP ───────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// FREQUENCY TOOLTIP
+// ─────────────────────────────────────────────────────────────
 function FrequencyTooltip() {
   const [visible, setVisible] = useState(false);
   const timerRef = useRef<any>(null);
-  const show = () => {
-    clearTimeout(timerRef.current);
-    setVisible(true);
-  };
-  const hide = () => {
-    timerRef.current = setTimeout(() => setVisible(false), 120);
-  };
+  const show = () => { clearTimeout(timerRef.current); setVisible(true); };
+  const hide = () => { timerRef.current = setTimeout(() => setVisible(false), 120); };
 
   return (
-    <div
-      style={{ position: "relative", display: "inline-flex", alignItems: "center" }}
-      onMouseEnter={show}
-      onMouseLeave={hide}
-      onFocus={show}
-      onBlur={hide}
-    >
-      <motion.button
-        whileHover={{ scale: 1.15 }}
-        whileTap={{ scale: 0.9 }}
-        style={{
-          background: "none",
-          border: "none",
-          padding: "2px 4px",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          lineHeight: 1,
-        }}
-        aria-label="What is Frequency?"
-      >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#888"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-          <circle cx="12" cy="12" r="3" />
+    <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}
+      onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+      <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.9 }}
+        style={{ background: "none", border: "none", padding: "2px 4px", cursor: "pointer", display: "flex", alignItems: "center", lineHeight: 1 }}
+        aria-label="What is Frequency?">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
         </svg>
       </motion.button>
-
       <AnimatePresence>
         {visible && (
           <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
+            initial={{ opacity: 0, y: 6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            onMouseEnter={show}
-            onMouseLeave={hide}
-            style={{
-              position: "absolute",
-              bottom: "calc(100% + 12px)",
-              left: "50%",
-              transform: "translateX(-50%)",
-              width: 280,
-              background: "#f0ede8",
-              border: "2px solid #111",
-              padding: "16px 18px",
-              zIndex: 999,
-              pointerEvents: "auto",
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                bottom: -9,
-                left: "50%",
-                transform: "translateX(-50%)",
-                width: 14,
-                height: 8,
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: 14,
-                  height: 14,
-                  background: "#f0ede8",
-                  border: "2px solid #111",
-                  transform: "rotate(45deg)",
-                  transformOrigin: "top left",
-                  marginTop: -1,
-                  marginLeft: 1,
-                }}
-              />
+            onMouseEnter={show} onMouseLeave={hide}
+            style={{ position: "absolute", bottom: "calc(100% + 12px)", left: "50%", transform: "translateX(-50%)", width: 280, background: "#f0ede8", border: "2px solid #111", padding: "16px 18px", zIndex: 999, pointerEvents: "auto" }}>
+            <div style={{ position: "absolute", bottom: -9, left: "50%", transform: "translateX(-50%)", width: 14, height: 8, overflow: "hidden" }}>
+              <div style={{ width: 14, height: 14, background: "#f0ede8", border: "2px solid #111", transform: "rotate(45deg)", transformOrigin: "top left", marginTop: -1, marginLeft: 1 }} />
             </div>
-            <div
-              style={{
-                fontFamily: "'Space Grotesk', sans-serif",
-                fontWeight: 900,
-                fontSize: 11,
-                textTransform: "uppercase",
-                letterSpacing: "0.12em",
-                color: "#111",
-                borderBottom: "1.5px solid #111",
-                paddingBottom: 8,
-                marginBottom: 10,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <svg
-                width="11"
-                height="11"
-                viewBox="0 0 24 24"
-                fill="#111"
-                stroke="#111"
-                strokeWidth="1"
-              >
+            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.12em", color: "#111", borderBottom: "1.5px solid #111", paddingBottom: 8, marginBottom: 10, display: "flex", alignItems: "center", gap: 6 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="#111" stroke="#111" strokeWidth="1">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
               WHAT IS FREQUENCY?
             </div>
-            {[
-              "Earned through tournaments,",
-              "calculated by the algo.",
-              "",
-              "Higher Frequency → stronger",
-              "signal on Radar.",
-              "",
-              "Clients find you only when",
-              "you hit the threshold.",
-              "",
-              "You don't set it.",
-              "You earn it.",
-            ].map((line, i) =>
-              line === "" ? (
-                <div key={i} style={{ height: 6 }} />
-              ) : (
-                <div
-                  key={i}
-                  style={{
-                    fontFamily: "'Space Mono', monospace",
-                    fontSize: 11,
-                    color: i >= 9 ? "#111" : "#555",
-                    fontWeight: i >= 9 ? 700 : 400,
-                    lineHeight: 1.6,
-                  }}
-                >
-                  {line}
-                </div>
+            {["Earned through tournaments,","calculated by the algo.","","Higher Frequency → stronger","signal on Radar.","","Clients find you only when","you hit the threshold.","","You don't set it.","You earn it."].map((line, i) =>
+              line === "" ? <div key={i} style={{ height: 6 }} /> : (
+                <div key={i} style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: i >= 9 ? "#111" : "#555", fontWeight: i >= 9 ? 700 : 400, lineHeight: 1.6 }}>{line}</div>
               )
             )}
           </motion.div>
@@ -1732,77 +1357,39 @@ function FrequencyTooltip() {
   );
 }
 
-// ── GRID ITEM ───────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// GRID ITEM
+// ─────────────────────────────────────────────────────────────
 function GridItem({ post, onClick }: any) {
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  const isVideo =
-    post.media_url?.includes("/video/upload/") ||
-    /\.(mp4|webm|mov|m4v)$/i.test(post.media_url || "");
+  const isVideo = post.media_url?.includes("/video/upload/") || /\.(mp4|webm|mov|m4v)$/i.test(post.media_url || "");
 
   useEffect(() => {
     if (!isVideo) return;
     const video = videoRef.current;
     if (!video) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          video.play().catch(() => {});
-        } else {
-          video.pause();
-        }
-      },
-      { threshold: 0.6 }
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {});
+      else video.pause();
+    }, { threshold: 0.6 });
     observer.observe(video);
     return () => observer.disconnect();
   }, [isVideo]);
 
   return (
-    <div
-      onClick={onClick}
-      className="cursor-pointer relative w-full h-full overflow-hidden"
-    >
+    <div onClick={onClick} className="cursor-pointer relative w-full h-full overflow-hidden">
       {isVideo ? (
-        <video
-          ref={videoRef}
-          src={post.media_url}
-          muted
-          loop
-          playsInline
-          className="w-full h-full object-cover"
-        />
+        <video ref={videoRef} src={post.media_url} muted loop playsInline className="w-full h-full object-cover" />
       ) : (
-        <img
-          src={post.media_url}
-          alt={post.title || "Post"}
-          className="w-full h-full object-cover"
-        />
+        <img src={post.media_url} alt={post.title || "Post"} className="w-full h-full object-cover" />
       )}
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileHover={{ opacity: 1 }}
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "rgba(17,17,17,0.72)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 20,
-          color: "#f0ede8",
-          fontFamily: "'Space Mono', monospace",
-          fontWeight: 700,
-          fontSize: 13,
-        }}
-      >
+      <motion.div initial={{ opacity: 0 }} whileHover={{ opacity: 1 }}
+        style={{ position: "absolute", inset: 0, background: "rgba(17,17,17,0.72)", display: "flex", alignItems: "center", justifyContent: "center", gap: 20, color: "#f0ede8", fontFamily: "'Space Mono', monospace", fontWeight: 700, fontSize: 13 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <Heart size={16} fill="#f0ede8" color="#f0ede8" />
-          {post.like_count || 0}
+          <Heart size={16} fill="#f0ede8" color="#f0ede8" /> {post.like_count || 0}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <MessageCircle size={16} color="#f0ede8" />
-          {post.suggestion_count || 0}
+          <MessageCircle size={16} color="#f0ede8" /> {post.suggestion_count || 0}
         </div>
       </motion.div>
     </div>
