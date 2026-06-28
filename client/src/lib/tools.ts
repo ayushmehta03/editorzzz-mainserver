@@ -3,12 +3,12 @@ export const EDITING_TOOLS = [
   {
     id: "capcut",
     label: "CapCut",
-    logo: "/logos/Capcut logo.png",
+    logo: "/logos/Capcut.jpg",
   },
   {
     id: "filmora",
     label: "Filmora",
-    logo: "/logos/Filmora Logo.png",
+    logo: "/logos/Filmora.jpg",
   },
   {
     id: "premiere-pro",
@@ -18,12 +18,12 @@ export const EDITING_TOOLS = [
   {
     id: "after-effects",
     label: "After Effects",
-    logo: "/logos/after_effects.png",
+    logo: "/logos/after_effects.jpg",
   },
   {
     id: "character-animator",
     label: "Character Animator",
-    logo: "/logos/Adobe Character Animator.jpg",
+    logo: "/logos/Character.jpg",
   },
   {
     id: "photoshop",
@@ -33,7 +33,7 @@ export const EDITING_TOOLS = [
   {
     id: "lightroom",
     label: "Lightroom",
-    logo: "/logos/lightroom.png",
+    logo: "/logos/Lightroom.jpg",
   },
   {
     id: "figma",
