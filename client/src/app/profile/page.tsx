@@ -272,7 +272,6 @@ const GLOBAL_STYLE = `
   }
 `;
 
-// ── IMAGE CONFIRM MODAL ─────────────────────────────────────────────────────
 function ImageConfirmModal({
   previewUrl,
   onConfirm,
@@ -393,7 +392,6 @@ function ImageConfirmModal({
   );
 }
 
-// ── SKILLS SELECTOR (inside edit form) ─────────────────────────────────────
 function SkillsSelector({
   selected,
   onChange,
@@ -551,13 +549,11 @@ export default function MyProfilePage() {
   const [editing, setEditing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Cropper state
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedArea, setCroppedArea] = useState<any>(null);
 
-  // Confirm modal state
   const [confirmImage, setConfirmImage] = useState<string | null>(null); // blob url for preview
   const [croppedBlob, setCroppedBlob] = useState<Blob | null>(null);
 
