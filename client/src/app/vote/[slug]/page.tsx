@@ -337,7 +337,6 @@ export default function VotingPage() {
 
         if (now < start) {
           setVotingStatus("upcoming");
-          // Don't fetch submissions yet — voting hasn't started
         } else {
           if (now > end) setVotingStatus("ended");
           else setVotingStatus("active");
@@ -346,8 +345,6 @@ export default function VotingPage() {
           const subs = Array.isArray(subsRes) ? subsRes : subsRes?.data || [];
           subs.sort((a: any, b: any) => (b.votes || 0) - (a.votes || 0));
           setSubmissions(subs);
-
-         
         }
       }
     } catch (err: any) {
@@ -373,7 +370,6 @@ export default function VotingPage() {
 
   const totalVotes = submissions.reduce((acc, s) => acc + (s.votes || 0), 0);
 
-  // Brutalist Text-Only Loader
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f0ede8] flex items-center justify-center p-4">
@@ -384,7 +380,6 @@ export default function VotingPage() {
     );
   }
 
-  // Voting hasn't started — show countdown instead of loading submissions
   if (votingStatus === "upcoming" && tournament) {
     return (
       <VotingNotStarted
@@ -409,10 +404,9 @@ export default function VotingPage() {
       )}
 
       <div className={isFramed ? "" : "lg:ml-72"}>
-        {/* Greatly reduced padding for iframe constraint */}
         <main className="max-w-[860px] mx-auto p-2 sm:p-4">
           
-          {/* Compacted Header */}
+          {/* Header */}
           <div className="border-[2px] border-[#111111] bg-[#fff] p-4 sm:p-6 mb-4 text-center">
             <h1 className="text-xl sm:text-2xl font-black uppercase font-['Space_Grotesk',_sans-serif] leading-tight">
               {tournament?.title || "TOURNAMENT"}
@@ -422,33 +416,38 @@ export default function VotingPage() {
             </p>
           </div>
 
-          {/* Compacted Grid — 1 col on mobile, 2 on small tablets/desktop */}
+          {/* Submission Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-[2px] bg-[#111111] border-[2px] border-[#111111]">
             {submissions.map((sub, idx) => {
-
-               const isVideo =
-  sub.media_url.includes("/video/upload/") ||
-  /\.(mp4|webm|mov)$/i.test(sub.media_url);
+              const isVideo =
+                sub.media_url.includes("/video/upload/") ||
+                /\.(mp4|webm|mov)$/i.test(sub.media_url);
 
               const pct = totalVotes > 0 ? Math.round((sub.votes / totalVotes) * 100) : 0;
+
               return (
                 <div key={sub.id} className="bg-[#f0ede8] p-3 flex flex-col">
-                  
-                {isVideo ? (
-        <video
-          src={sub.media_url}
-          controls
-          className="w-full aspect-video object-cover border-[2px] border-[#111111] mb-3 bg-[#111111]"
-        />
-      ) : (
-        <img
-          src={sub.media_url}
-          alt={sub.username}
-          className="w-full aspect-video object-cover border-[2px] border-[#111111] mb-3 bg-[#111111]"
-        />
-      )}
-                  
-                  {/* Meta Details */}
+
+                  {/* ── Media: pure natural dimensions, no cropping, no cap ── */}
+                  <div className="w-full border-[2px] border-[#111111] mb-3 bg-[#111111] overflow-hidden">
+                    {isVideo ? (
+                      <video
+                        src={sub.media_url}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-auto block"
+                      />
+                    ) : (
+                      <img
+                        src={sub.media_url}
+                        alt={sub.username}
+                        className="w-full h-auto block"
+                      />
+                    )}
+                  </div>
+
+                  {/* Meta */}
                   <div className="flex justify-between items-center mb-2">
                     <span className="font-black uppercase text-xs sm:text-sm truncate pr-2">
                       #{idx + 1} {sub.username}
@@ -457,21 +456,24 @@ export default function VotingPage() {
                       {sub.votes} VTS
                     </span>
                   </div>
-                  
-                  {/* Thinner Progress Bar */}
+
+                  {/* Progress Bar */}
                   <div className="w-full h-2 border-[2px] border-[#111111] bg-[#fff] mb-3 mt-auto">
-                    <div className="h-full bg-[#111111] transition-all duration-500 ease-out" style={{ width: `${pct}%` }} />
+                    <div
+                      className="h-full bg-[#111111] transition-all duration-500 ease-out"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
-                  
-                  {/* Tighter Button */}
-                  <button 
+
+                  {/* Vote Button */}
+                  <button
                     onClick={() => handleVote(sub)}
                     disabled={sub.is_voted || !!voting || votingStatus !== "active"}
                     className="w-full py-2 sm:py-2.5 text-xs font-black uppercase tracking-widest bg-[#111111] text-[#f0ede8] hover:bg-[#fafac8] hover:text-[#111111] border-[2px] border-[#111111] transition-none disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {sub.is_voted ? "VOTED ✓" : votingStatus !== "active" ? "CLOSED" : "VOTE NOW"}
                   </button>
-                  
+
                 </div>
               );
             })}
