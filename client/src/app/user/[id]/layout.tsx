@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import ProtectedRoute from "@/components/ProtectedRoute";
 import EditorzzzLoader from "@/components/EditorzzzLoader";
 
 export default function Layout({
@@ -8,10 +7,8 @@ export default function Layout({
   children: React.ReactNode;
 }) {
   return (
-    <ProtectedRoute>
       <Suspense fallback={<EditorzzzLoader />}>
         {children}
       </Suspense>
-    </ProtectedRoute>
   );
 }

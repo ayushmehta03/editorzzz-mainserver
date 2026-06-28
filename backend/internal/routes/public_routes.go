@@ -15,6 +15,7 @@ func PublicRoutes(client *mongo.Client,router *gin.Engine){
 		p.GET("/leaderboard/:id", controllers.GetLeaderboard(client))
 		 p.GET("/vote/leaderboard/:id",controllers.GetVoteLeaderboard(client))
 			p.GET("/tournament/:id",controllers.GetTournamentByID(client))
+	p.GET("/user/:id", controllers.GetUser(client))
 
 
 }

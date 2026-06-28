@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trophy, Crown, Star, MessageSquareQuote, ChevronDown } from "lucide-react";
 
@@ -89,6 +90,30 @@ const GLOBAL_STYLE = `
     color: #888;
     margin-bottom: 4px;
   }
+
+  /* clickable user identity */
+  .edz-user-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    text-decoration: none;
+    outline: none;
+    border-radius: 0;
+  }
+  .edz-user-link:focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 2px;
+  }
+  .edz-user-link:hover .edz-avatar-wrap {
+    outline: 2px solid #111;
+    outline-offset: 1px;
+  }
+  .edz-user-link:hover .edz-username-text {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 2px;
+  }
 `;
 
 function getRankStyles(rank: number) {
@@ -99,10 +124,10 @@ function getRankStyles(rank: number) {
 }
 
 function getRankLabel(rank: number) {
-  if (rank === 1) return { icon: <Crown size={16} style={{ color: "#b8860b" }} />, color: "#b8860b" };
-  if (rank === 2) return { icon: null, color: "#888" };
-  if (rank === 3) return { icon: null, color: "#c8a87a" };
-  return { icon: null, color: "#555" };
+  if (rank === 1) return { color: "#b8860b" };
+  if (rank === 2) return { color: "#888" };
+  if (rank === 3) return { color: "#c8a87a" };
+  return { color: "#555" };
 }
 
 function RemarkToggle({ remark }: { remark: string }) {
@@ -112,7 +137,7 @@ function RemarkToggle({ remark }: { remark: string }) {
     <div style={{ marginTop: 6 }}>
       <button
         className={`edz-remark-btn ${open ? "edz-remark-btn-open" : ""}`}
-        onClick={() => setOpen(v => !v)}
+        onClick={() => setOpen((v) => !v)}
       >
         <MessageSquareQuote size={10} />
         JUDGE'S REMARK
@@ -146,6 +171,14 @@ function RemarkToggle({ remark }: { remark: string }) {
 }
 
 export default function Leaderboard({ leaderboard }: any) {
+  const router = useRouter();
+
+  const goToProfile = (user: any) => {
+    // support whatever ID field your API returns
+    const id = user.user_id || user.userId || user._id || user.id;
+    if (id) router.push(`/user/${id}`);
+  };
+
   return (
     <>
       <style>{GLOBAL_STYLE}</style>
@@ -164,7 +197,6 @@ export default function Leaderboard({ leaderboard }: any) {
           width: "100%",
         }}
       >
-        {/* ── HEADER ─────────────────────────────────────── */}
         <div
           style={{
             borderBottom: "3px solid #111",
@@ -229,7 +261,6 @@ export default function Leaderboard({ leaderboard }: any) {
           </div>
         </div>
 
-        {/* ── COL LABELS ──────────────────────────────────── */}
         <div
           style={{
             display: "flex",
@@ -279,7 +310,9 @@ export default function Leaderboard({ leaderboard }: any) {
         </div>
 
         {/* ── ROWS ────────────────────────────────────────── */}
-        <div style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 4 }}>
+        <div
+          style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 4 }}
+        >
           {leaderboard.length === 0 ? (
             <motion.div
               initial={{ opacity: 0 }}
@@ -330,123 +363,115 @@ export default function Leaderboard({ leaderboard }: any) {
                       gap: 12,
                     }}
                   >
-                    {/* Left: rank + avatar + name */}
+                    {/* Left: rank + avatar + name — all clickable */}
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                      {/* Rank number/icon */}
-                      <div
-                        style={{
-                          width: 28,
-                          textAlign: "center",
-                          flexShrink: 0,
-                        }}
-                      >
+                      {/* Rank number / icon — not clickable */}
+                      <div style={{ width: 28, textAlign: "center", flexShrink: 0 }}>
                         {user.rank <= 3 ? (
                           <div style={{ display: "flex", justifyContent: "center" }}>
                             {user.rank === 1 ? (
                               <Crown size={18} style={{ color: "#b8860b", fill: "#b8860b" }} />
                             ) : user.rank === 2 ? (
-                              <span
-                                className="edz-lb-heading"
-                                style={{ fontSize: 15, color: "#888" }}
-                              >
-                                2
-                              </span>
+                              <span className="edz-lb-heading" style={{ fontSize: 15, color: "#888" }}>2</span>
                             ) : (
-                              <span
-                                className="edz-lb-heading"
-                                style={{ fontSize: 15, color: "#c8a87a" }}
-                              >
-                                3
-                              </span>
+                              <span className="edz-lb-heading" style={{ fontSize: 15, color: "#c8a87a" }}>3</span>
                             )}
                           </div>
                         ) : (
-                          <span
-                            style={{
-                              fontFamily: "'Space Mono', monospace",
-                              fontSize: 11,
-                              color: "#888",
-                              fontWeight: 700,
-                            }}
-                          >
+                          <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", fontWeight: 700 }}>
                             {user.rank}
                           </span>
                         )}
                       </div>
 
-                      {/* Avatar */}
-                      <div
-                        style={{
-                          width: 38,
-                          height: 38,
-                          border: user.rank === 1 ? "3px solid #b8860b" : "2px solid #111",
-                          overflow: "hidden",
-                          flexShrink: 0,
-                          position: "relative",
-                        }}
+                      {/* Avatar + name — clickable unit */}
+                      <motion.div
+                        className="edz-user-link"
+                        onClick={() => goToProfile(user)}
+                        whileTap={{ x: 1, y: 1 }}
+                        role="link"
+                        tabIndex={0}
+                        onKeyDown={(e) => e.key === "Enter" && goToProfile(user)}
+                        aria-label={`View ${user.username}'s profile`}
                       >
-                        <img
-                          src={user.profile_image || "/default-avatar.png"}
-                          alt={user.username}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            display: "block",
-                          }}
-                        />
-                        {user.rank === 1 && (
-                          <div
-                            style={{
-                              position: "absolute",
-                              top: -1,
-                              right: -1,
-                              background: "#b8860b",
-                              width: 12,
-                              height: 12,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            <Star size={7} color="#fafac8" fill="#fafac8" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Name block */}
-                      <div>
+                        {/* Avatar */}
                         <div
+                          className="edz-avatar-wrap"
                           style={{
-                            fontFamily: "'Space Grotesk', sans-serif",
-                            fontWeight: 900,
-                            fontSize: isTopThree ? 14 : 13,
-                            color: "#111",
-                            letterSpacing: "0.01em",
-                            lineHeight: 1.2,
+                            width: 38,
+                            height: 38,
+                            border: user.rank === 1 ? "3px solid #b8860b" : "2px solid #111",
+                            overflow: "hidden",
+                            flexShrink: 0,
+                            position: "relative",
+                            transition: "outline 0.12s",
                           }}
                         >
-                          {user.username}
-                        </div>
-                        {user.rank === 1 && (
-                          <div
+                          <img
+                            src={user.profile_image || "/default-avatar.png"}
+                            alt={user.username}
                             style={{
-                              fontFamily: "'Space Mono', monospace",
-                              fontSize: 9,
-                              textTransform: "uppercase",
-                              letterSpacing: "0.14em",
-                              color: "#b8860b",
-                              fontWeight: 700,
-                              marginTop: 2,
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                              display: "block",
+                            }}
+                          />
+                          {user.rank === 1 && (
+                            <div
+                              style={{
+                                position: "absolute",
+                                top: -1,
+                                right: -1,
+                                background: "#b8860b",
+                                width: 12,
+                                height: 12,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
+                            >
+                              <Star size={7} color="#fafac8" fill="#fafac8" />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Name block */}
+                        <div>
+                          <div
+                            className="edz-username-text"
+                            style={{
+                              fontFamily: "'Space Grotesk', sans-serif",
+                              fontWeight: 900,
+                              fontSize: isTopThree ? 14 : 13,
+                              color: "#111",
+                              letterSpacing: "0.01em",
+                              lineHeight: 1.2,
+                              transition: "text-decoration 0.1s",
                             }}
                           >
-                            ★ MASTER OF ARENA
+                            {user.username}
                           </div>
-                        )}
-                      </div>
+                          {user.rank === 1 && (
+                            <div
+                              style={{
+                                fontFamily: "'Space Mono', monospace",
+                                fontSize: 9,
+                                textTransform: "uppercase",
+                                letterSpacing: "0.14em",
+                                color: "#b8860b",
+                                fontWeight: 700,
+                                marginTop: 2,
+                              }}
+                            >
+                              ★ MASTER OF ARENA
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
                     </div>
 
-                    {/* Right: score */}
+                    {/* Right: score — not clickable */}
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
                       <div
                         className="edz-lb-heading"
@@ -474,7 +499,7 @@ export default function Leaderboard({ leaderboard }: any) {
                     </div>
                   </div>
 
-                  {/* Remark (if present and leaderboard is live) */}
+                  {/* Remark */}
                   {hasRemark && <RemarkToggle remark={user.remark} />}
                 </motion.div>
               );
