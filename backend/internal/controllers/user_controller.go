@@ -173,6 +173,7 @@ func GetUser(client *mongo.Client) gin.HandlerFunc {
 				"id":                  editor.ID.Hex(),
 				"name":                editor.FullName,
 				"username":            editor.UserName,
+				"skills":				editor.Skills,
 				"profile_image":       editor.ProfileImage,
 				"bio":                 editor.Bio,
                 "total_score":editor.TotalScore,
@@ -313,6 +314,7 @@ func GetMe(client *mongo.Client) gin.HandlerFunc {
 		c.JSON(http.StatusOK, gin.H{
 			"user": gin.H{
 				"id":                     user.ID.Hex(),
+				"skills":					user.Skills,
 				"name":                   user.FullName,
 				"username":               user.UserName,
 				"bio":                    user.Bio,
