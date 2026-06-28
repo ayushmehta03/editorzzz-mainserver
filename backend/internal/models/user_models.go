@@ -82,6 +82,7 @@ type User struct{
 	ProfileImage string `bson:"profile_image,omitempty" json:"profile_image,omitempty"`
 	Skills []string `bson:"skills,omitempty" json:"skills,omitempty"`
 	Bio string `bson:"bio,omitempty" json:"bio,omitempty"`
+	
 
 
 	//total score fields based on the score given by the judge of all the past tournaments
