@@ -93,7 +93,6 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
                     }}},
                     {{Key: "$sort", Value: bson.D{{Key: "created_at", Value: -1}}}},
                     {{Key: "$limit", Value: 2}},
-                    // Look up the editor profile details to grab the absolute latest profile image
                     {{Key: "$lookup", Value: bson.D{
                         {Key: "from", Value: "editors"},
                         {Key: "localField", Value: "user_id"},
@@ -104,9 +103,9 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
                     {{Key: "$project", Value: bson.D{
                         {Key: "_id", Value: 1},
                         {Key: "username", Value: 1},
+                        {Key: "is_verified",Value: 1},
                         {Key: "user_id", Value: 1}, 
                         {Key: "text", Value: 1},
-                        // Map the dynamic, real-time image safely out of the joined array
                         {Key: "profile_image", Value: "$editor_info.profile_image"},
                     }}},
                 }},
@@ -141,6 +140,7 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
                 {Key: "liked", Value: 1},
                 {Key: "recent_suggestions", Value: 1},
                 {Key: "username", Value: "$user.username"},
+                {Key:"is_verified",Value:"$user.is_verified"},
                 {Key: "user_id", Value: "$user._id"}, 
                 {Key: "profile_pic", Value: "$user.profile_image"},
                 {Key: "tournament_id", Value: "$tournament._id"},
