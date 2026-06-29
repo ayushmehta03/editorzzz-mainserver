@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import tick from "../../../public/blue.jpg"
+import tick from "../../../public/blue.png"
 import Cropper from "react-easy-crop";
 import { toast } from "sonner";
 import TopNavbar from "@/components/Navbar";
@@ -1067,30 +1067,55 @@ const image = new window.Image();
   <div className="edz-heading" style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}>
     {form.name}
   </div>
-
+<div style={{ textAlign: "center" }}>
   <div 
     style={{ 
       color: TOKEN.muted, 
       fontFamily: "'Space Mono', monospace", 
-      fontSize: 18,            
+      fontSize: "clamp(16px, 4vw, 22px)",            
+      fontWeight: 500,          
       marginTop: 6, 
       display: "flex", 
       alignItems: "center", 
       justifyContent: "center", 
-      gap: 6                    
+      flexWrap: "wrap",         
+      gap: 4                    
     }}
   >
     <span>@{form.username}</span> 
+    
     {form.is_verified && (
-      <Image
-        src={tick} 
-        alt="Verified" 
-        width={20}             
-        height={20}            
-        style={{ flexShrink: 0 }} 
-      />
+      <motion.div
+        initial={{ scale: 0, rotate: -20 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ 
+          type: "spring", 
+          stiffness: 300, 
+          damping: 15,
+          delay: 0.1 
+        }}
+        whileHover={{ scale: 1.15 }}
+        whileTap={{ scale: 0.95 }} // 👈 Added custom active touch gesture feedback for mobile taps
+        style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
+      >
+        <div style={{ 
+          // 👈 Fluid sizing for the image container to precisely match the text's scale
+          width: "clamp(18px, 4.2vw, 24px)", 
+          height: "clamp(18px, 4.2vw, 24px)", 
+          position: "relative" 
+        }}>
+          <Image
+            src={tick} 
+            alt="Verified" 
+            fill // 👈 Tells Next.js to cleanly fill the fluid wrapper layout container
+            sizes="(max-width: 768px) 18px, 24px"
+            style={{ objectFit: "contain" }} 
+          />
+        </div>
+      </motion.div>
     )}
   </div>
+</div>
 </div>
                 {/* Status badge */}
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
