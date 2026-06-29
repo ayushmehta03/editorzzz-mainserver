@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {tick} from "../../../public/blue.jpg"
+import tick from "../../../public/blue.jpg"
 import Cropper from "react-easy-crop";
 import { toast } from "sonner";
 import TopNavbar from "@/components/Navbar";
@@ -33,6 +33,7 @@ import {
   Wrench,
   ChevronRight,
 } from "lucide-react";
+import Image from "next/image";
 
 const TOKEN = {
   bg: "#f0ede8",
@@ -937,7 +938,7 @@ export default function MyProfilePage() {
   }
 
   async function getCroppedBlob(imageSrc: string, cropPx: any) {
-    const image = new Image();
+const image = new window.Image();
     image.src = imageSrc;
     image.crossOrigin = "anonymous";
     await new Promise((res, rej) => { image.onload = res; image.onerror = rej; });
@@ -1063,14 +1064,34 @@ export default function MyProfilePage() {
                 </div>
 
                 <div style={{ textAlign: "center" }}>
-                  <div className="edz-heading" style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}>{form.name}</div>
-                  <div style={{ color: TOKEN.muted, fontFamily: "'Space Mono', monospace",  fontSize: 13, marginTop: 4, display:"flex" }}>
-                    <span>{@form.username}</span>
+  <div className="edz-heading" style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}>
+    {form.name}
+  </div>
 
-
-                  </div>
-                </div>
-
+  <div 
+    style={{ 
+      color: TOKEN.muted, 
+      fontFamily: "'Space Mono', monospace", 
+      fontSize: 18,            
+      marginTop: 6, 
+      display: "flex", 
+      alignItems: "center", 
+      justifyContent: "center", 
+      gap: 6                    
+    }}
+  >
+    <span>@{form.username}</span> 
+    {form.is_verified && (
+      <Image
+        src={tick} 
+        alt="Verified" 
+        width={20}             
+        height={20}            
+        style={{ flexShrink: 0 }} 
+      />
+    )}
+  </div>
+</div>
                 {/* Status badge */}
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
                   {form.employment_status === "WORKING" ? (
