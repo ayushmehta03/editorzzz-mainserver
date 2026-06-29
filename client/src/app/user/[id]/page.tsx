@@ -178,6 +178,7 @@ const GLOBAL_STYLE = `
     100% { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
   }
   .edz-tick-img {
+  margin-top: 8px;
     animation: tick-shimmer 3s ease-in-out infinite;
     display: block;
   }
@@ -228,7 +229,7 @@ function VerifiedTick() {
           src={tick}
           alt="Verified"
           fill
-          sizes="26px"
+          sizes="30px"
           className="edz-tick-img"
           style={{ objectFit: "contain" }}
         />
@@ -665,15 +666,17 @@ export default function ProfilePage() {
                           display: "inline-flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: "0.3em",
+                          gap: "0.2em",
                           flexWrap: "nowrap",      /* never wrap tick to next line */
                           lineHeight: 1.2,
                         }}
                       >
                         <span
                           style={{
+                              marginTop:"10px",
+
                             fontFamily: "'Space Mono', monospace",
-                            fontSize: "clamp(14px, 3.8vw, 20px)",
+                            fontSize: "clamp(18px, 3.8vw, 20px)",
                             fontWeight: 500,
                             color: "#555",
                             whiteSpace: "nowrap",

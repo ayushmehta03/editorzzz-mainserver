@@ -341,7 +341,7 @@ function VerifiedTick() {
           src={tick}
           alt="Verified"
           fill
-          sizes="26px"
+          sizes="30px"
           className="edz-tick-img"
           style={{ objectFit: "contain"}}
         />
@@ -1118,7 +1118,7 @@ export default function MyProfilePage() {
                       style={{
                         marginTop:"10px",
                         fontFamily: "'Space Mono', monospace",
-                        fontSize: "clamp(15px, 3.8vw, 18px)",
+                        fontSize: "clamp(18px, 3.8vw, 20px)",
                         fontWeight: 500,
                         color: TOKEN.muted,
                         whiteSpace: "nowrap",
