@@ -159,6 +159,7 @@ export default function BrowseContestsPage() {
 
     return (
       <div className="ez-grid">
+
         {data.map((t) => {
           const percent = Math.min((t.current_count / t.max_participants) * 100, 100);
           const typeUI = getTypeUI(t.type);
