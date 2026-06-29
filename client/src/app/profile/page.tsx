@@ -292,9 +292,13 @@ const GLOBAL_STYLE = `
     40%  { filter: brightness(1.35) drop-shadow(0 0 6px #4fa3ffcc); }
     100% { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
   }
+
   .edz-tick-img {
+    
     animation: tick-shimmer 3s ease-in-out infinite;
     display: block;
+    margin-top: 8px;
+
   }
 
   @media (max-width: 640px) {
@@ -339,7 +343,7 @@ function VerifiedTick() {
           fill
           sizes="26px"
           className="edz-tick-img"
-          style={{ objectFit: "contain" }}
+          style={{ objectFit: "contain"}}
         />
       </span>
     </motion.span>
@@ -1095,7 +1099,7 @@ export default function MyProfilePage() {
                   }}
                 >
                   {/* Full name */}
-                  <div className="edz-heading" style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}>
+                  <div className="edz-heading" style={{ fontSize: "clamp(22px, 5vw, 30px)", lineHeight: 1.1 }}>
                     {form.name}
                   </div>
 
@@ -1105,15 +1109,16 @@ export default function MyProfilePage() {
                       display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      gap: "0.3em",
+                      gap: "0.2em",
                       flexWrap: "nowrap",
                       lineHeight: 1.2,
                     }}
                   >
                     <span
                       style={{
+                        marginTop:"10px",
                         fontFamily: "'Space Mono', monospace",
-                        fontSize: "clamp(14px, 3.8vw, 20px)",
+                        fontSize: "clamp(15px, 3.8vw, 18px)",
                         fontWeight: 500,
                         color: TOKEN.muted,
                         whiteSpace: "nowrap",
