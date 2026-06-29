@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import {tick} from "../../../public/blue.jpg"
 import Cropper from "react-easy-crop";
 import { toast } from "sonner";
 import TopNavbar from "@/components/Navbar";
@@ -892,6 +893,7 @@ export default function MyProfilePage() {
     employment_status: "OPEN_TO_WORK",
     show_on_hiring_page: false,
     is_hiring_listed: false,
+    is_verified:false,
     profile_image: "",
     skills: [] as string[],
   });
@@ -916,6 +918,7 @@ export default function MyProfilePage() {
           employment_status: u.employment_status || "OPEN_TO_WORK",
           show_on_hiring_page: u.show_on_hiring_page || false,
           is_hiring_listed: u.is_hiring_listed || false,
+          is_verified:u.is_verified||false,
           profile_image: u.profile_image || "",
           skills: u.skills || [],
         });
@@ -1028,7 +1031,6 @@ export default function MyProfilePage() {
           </div>
 
           <main style={{ padding: "0 0 60px 0" }}>
-            {/* ── PROFILE HEADER */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1060,10 +1062,13 @@ export default function MyProfilePage() {
                   <input type="file" hidden accept="image/*" ref={fileRef} onChange={handleImageUpload} />
                 </div>
 
-                {/* Name */}
                 <div style={{ textAlign: "center" }}>
                   <div className="edz-heading" style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}>{form.name}</div>
-                  <div style={{ color: TOKEN.muted, fontFamily: "'Space Mono', monospace", fontSize: 13, marginTop: 4 }}>@{form.username}</div>
+                  <div style={{ color: TOKEN.muted, fontFamily: "'Space Mono', monospace",  fontSize: 13, marginTop: 4, display:"flex" }}>
+                    <span>{@form.username}</span>
+
+
+                  </div>
                 </div>
 
                 {/* Status badge */}
