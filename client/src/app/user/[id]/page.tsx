@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import tick from "../../../../public/blue.png"
+
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getUserById } from "@/lib/api";
@@ -23,6 +25,7 @@ import {
   Link2,
   User,
 } from "lucide-react";
+import Image from "next/image";
 
 const GLOBAL_STYLE = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700;900&display=swap');
@@ -541,139 +544,7 @@ export default function ProfilePage() {
             ) : (
               <>
                 {/* ── PROFILE HEADER ─────────────────────────── */}
-                <motion.div
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                  style={{
-                    maxWidth: 720,
-                    margin: "32px auto 0",
-                    background: "#f0ede8",
-                    borderTop: "3px solid #111",
-                    borderBottom: "2px solid #111",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      padding: "32px 24px 28px",
-                      gap: 14,
-                    }}
-                  >
-                    {/* Avatar */}
-                    <motion.div
-                      whileHover={{ scale: 1.04 }}
-                      style={{
-                        width: 104,
-                        height: 104,
-                        border: "4px solid #111",
-                        overflow: "hidden",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <img
-                        src={user?.profile_image || "/default-avatar.png"}
-                        alt={user?.name || ""}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          display: "block",
-                        }}
-                      />
-                    </motion.div>
-
-                    {/* Name + handle */}
-                    <div style={{ textAlign: "center" }}>
-                      <div
-                        className="edz-heading"
-                        style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}
-                      >
-                        {user?.name}
-                      </div>
-                      <div
-                        style={{
-                          color: "#555",
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 13,
-                          marginTop: 4,
-                        }}
-                      >
-                        @{user?.username}
-                      </div>
-                    </div>
-
-                    {/* Status badge */}
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {user?.employment_status === "WORKING" ? (
-                        <motion.div
-                          className="edz-badge"
-                          animate={{ opacity: [1, 0.7, 1] }}
-                          transition={{ repeat: Infinity, duration: 2 }}
-                        >
-                          <BriefcaseBusiness size={11} />
-                          WORKING
-                        </motion.div>
-                      ) : onRadar ? (
-                        <div className="edz-badge-green">
-                          <motion.span
-                            style={{
-                              display: "inline-block",
-                              width: 7,
-                              height: 7,
-                              background: "#aaffaa",
-                              borderRadius: "50%",
-                            }}
-                            animate={{ scale: [1, 1.5, 1] }}
-                            transition={{ repeat: Infinity, duration: 1.2 }}
-                          />
-                          AVAILABLE FOR HIRE
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {/* Bio */}
-                    {user?.bio && (
-                      <p
-                        style={{
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 13,
-                          color: "#555",
-                          textAlign: "center",
-                          maxWidth: 480,
-                          lineHeight: 1.7,
-                          borderTop: "1.5px solid #111",
-                          borderBottom: "1.5px solid #111",
-                          padding: "12px 0",
-                          width: "100%",
-                          margin: 0,
-                        }}
-                      >
-                        {user.bio}
-                      </p>
-                    )}
-
-                    {/* Share button */}
-                    <motion.button
-                      whileTap={{ x: 2, y: 2 }}
-                      className="edz-btn-ghost"
-                      onClick={() => setShareOpen(true)}
-                      style={{ marginTop: 4 }}
-                    >
-                      <Share2 size={14} />
-                      SHARE PROFILE
-                    </motion.button>
-                  </div>
-                </motion.div>
+            
 
                 {/* ── STATS GRID ──────────────────────────────── */}
                 <motion.div
