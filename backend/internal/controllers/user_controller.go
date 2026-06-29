@@ -177,6 +177,7 @@ func GetUser(client *mongo.Client) gin.HandlerFunc {
 				"profile_image":       editor.ProfileImage,
 				"bio":                 editor.Bio,
                 "total_score":editor.TotalScore,
+				"is_verified":editor.IsBlueTickP,
 				
 				"is_hiring_listed":    editor.IsHiringListed,
 				"show_on_hiring_page": editor.ShowOnHiringPage,
@@ -324,6 +325,7 @@ func GetMe(client *mongo.Client) gin.HandlerFunc {
 				"is_hiring_listed":       user.IsHiringListed,
 				"total_score":            user.TotalScore,
 				"registered_tournaments": user.RegisteredTournaments,
+				"is_verified":user.IsBlueTickP,
 			},
 			"posts": posts,
 		})

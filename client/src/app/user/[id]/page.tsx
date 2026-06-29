@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getUserById } from "@/lib/api";
 import { EDITING_TOOLS } from "@/lib/tools";
+import tick from "../../../../public/blue.png"
+
 import TopNavbar from "@/components/Navbar";
 import AppDrawer from "@/components/SideDrawer";
 import PostCard from "@/components/PostCard";
@@ -23,6 +25,7 @@ import {
   Link2,
   User,
 } from "lucide-react";
+import Image from "next/image";
 
 const GLOBAL_STYLE = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700;900&display=swap');
@@ -168,6 +171,18 @@ const GLOBAL_STYLE = `
     white-space: nowrap;
   }
 
+  /* ── Verified tick shimmer */
+  @keyframes tick-shimmer {
+    0%   { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
+    40%  { filter: brightness(1.35) drop-shadow(0 0 6px #4fa3ffcc); }
+    100% { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
+  }
+  .edz-tick-img {
+  margin-top: 8px;
+    animation: tick-shimmer 3s ease-in-out infinite;
+    display: block;
+  }
+
   @media (max-width: 640px) {
     .edz-stat-grid { grid-template-columns: 1fr 1fr; }
     .edz-stat-cell:nth-child(2) { border-right: none; }
@@ -178,6 +193,50 @@ const GLOBAL_STYLE = `
     }
   }
 `;
+
+// ─────────────────────────────────────────────────────────────
+// VERIFIED TICK
+// ─────────────────────────────────────────────────────────────
+function VerifiedTick() {
+  return (
+    <motion.span
+      initial={{ scale: 0, rotate: -30, opacity: 0 }}
+      animate={{ scale: 1, rotate: 0, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.12 }}
+      whileHover={{ scale: 1.2, rotate: [0, -8, 8, 0] }}
+      whileTap={{ scale: 0.88 }}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        flexShrink: 0,
+        verticalAlign: "middle",
+        /* keeps it on the same baseline as the @handle text */
+        position: "relative",
+        top: "-0.04em",
+      }}
+    >
+      {/* sizing: matches the surrounding font with clamp */}
+      <span
+        style={{
+          display: "block",
+          width:  "clamp(17px, 1.15em, 26px)",
+          height: "clamp(17px, 1.15em, 26px)",
+          position: "relative",
+          flexShrink: 0,
+        }}
+      >
+        <Image
+          src={tick}
+          alt="Verified"
+          fill
+          sizes="30px"
+          className="edz-tick-img"
+          style={{ objectFit: "contain" }}
+        />
+      </span>
+    </motion.span>
+  );
+}
 
 // ─────────────────────────────────────────────────────────────
 // SHARE MODAL
@@ -200,7 +259,6 @@ function ShareModal({
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      // fallback
       const ta = document.createElement("textarea");
       ta.value = url;
       document.body.appendChild(ta);
@@ -540,7 +598,6 @@ export default function ProfilePage() {
               <ProfileSkeleton />
             ) : (
               <>
-                {/* ── PROFILE HEADER ─────────────────────────── */}
                 <motion.div
                   initial={{ opacity: 0, y: 30 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -586,93 +643,120 @@ export default function ProfilePage() {
                     </motion.div>
 
                     {/* Name + handle */}
-                    <div style={{ textAlign: "center" }}>
+                    <div
+                      style={{
+                        textAlign: "center",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      {/* Full name */}
                       <div
                         className="edz-heading"
                         style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}
                       >
                         {user?.name}
                       </div>
+
+                      {/* @handle + tick — single inline row, always centred */}
                       <div
                         style={{
-                          color: "#555",
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 13,
-                          marginTop: 4,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "0.2em",
+                          flexWrap: "nowrap",      /* never wrap tick to next line */
+                          lineHeight: 1.2,
                         }}
                       >
-                        @{user?.username}
+                        <span
+                          style={{
+                              marginTop:"10px",
+
+                            fontFamily: "'Space Mono', monospace",
+                            fontSize: "clamp(18px, 3.8vw, 20px)",
+                            fontWeight: 500,
+                            color: "#555",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          @{user?.username}
+                        </span>
+
+                        {user?.is_verified && <VerifiedTick />}
                       </div>
                     </div>
+                  </div>
 
-                    {/* Status badge */}
-                    <div
+                  {/* Status badge */}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 8,
+                      flexWrap: "wrap",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {user?.employment_status === "WORKING" ? (
+                      <motion.div
+                        className="edz-badge"
+                        animate={{ opacity: [1, 0.7, 1] }}
+                        transition={{ repeat: Infinity, duration: 2 }}
+                      >
+                        <BriefcaseBusiness size={11} />
+                        WORKING
+                      </motion.div>
+                    ) : onRadar ? (
+                      <div className="edz-badge-green">
+                        <motion.span
+                          style={{
+                            display: "inline-block",
+                            width: 7,
+                            height: 7,
+                            background: "#aaffaa",
+                            borderRadius: "50%",
+                          }}
+                          animate={{ scale: [1, 1.5, 1] }}
+                          transition={{ repeat: Infinity, duration: 1.2 }}
+                        />
+                        AVAILABLE FOR HIRE
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Bio */}
+                  {user?.bio && (
+                    <p
                       style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        justifyContent: "center",
+                        fontFamily: "'Space Mono', monospace",
+                        fontSize: 13,
+                        color: "#555",
+                        textAlign: "center",
+                        maxWidth: 480,
+                        lineHeight: 1.7,
+                        borderTop: "1.5px solid #111",
+                        borderBottom: "1.5px solid #111",
+                        padding: "12px 0",
+                        width: "100%",
+                        margin: 0,
                       }}
                     >
-                      {user?.employment_status === "WORKING" ? (
-                        <motion.div
-                          className="edz-badge"
-                          animate={{ opacity: [1, 0.7, 1] }}
-                          transition={{ repeat: Infinity, duration: 2 }}
-                        >
-                          <BriefcaseBusiness size={11} />
-                          WORKING
-                        </motion.div>
-                      ) : onRadar ? (
-                        <div className="edz-badge-green">
-                          <motion.span
-                            style={{
-                              display: "inline-block",
-                              width: 7,
-                              height: 7,
-                              background: "#aaffaa",
-                              borderRadius: "50%",
-                            }}
-                            animate={{ scale: [1, 1.5, 1] }}
-                            transition={{ repeat: Infinity, duration: 1.2 }}
-                          />
-                          AVAILABLE FOR HIRE
-                        </div>
-                      ) : null}
-                    </div>
+                      {user.bio}
+                    </p>
+                  )}
 
-                    {/* Bio */}
-                    {user?.bio && (
-                      <p
-                        style={{
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 13,
-                          color: "#555",
-                          textAlign: "center",
-                          maxWidth: 480,
-                          lineHeight: 1.7,
-                          borderTop: "1.5px solid #111",
-                          borderBottom: "1.5px solid #111",
-                          padding: "12px 0",
-                          width: "100%",
-                          margin: 0,
-                        }}
-                      >
-                        {user.bio}
-                      </p>
-                    )}
-
-                    {/* Share button */}
-                    <motion.button
-                      whileTap={{ x: 2, y: 2 }}
-                      className="edz-btn-ghost"
-                      onClick={() => setShareOpen(true)}
-                      style={{ marginTop: 4 }}
-                    >
-                      <Share2 size={14} />
-                      SHARE PROFILE
-                    </motion.button>
-                  </div>
+                  {/* Share button */}
+                  <motion.button
+                    whileTap={{ x: 2, y: 2 }}
+                    className="edz-btn-ghost"
+                    onClick={() => setShareOpen(true)}
+                    style={{ marginTop: 4 }}
+                  >
+                    <Share2 size={14} />
+                    SHARE PROFILE
+                  </motion.button>
                 </motion.div>
 
                 {/* ── STATS GRID ──────────────────────────────── */}
@@ -1273,9 +1357,6 @@ function FrequencyTooltip() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// EMPTY STATE
-// ─────────────────────────────────────────────────────────────
 function EmptyState() {
   return (
     <motion.div

@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import tick from "../../../public/blue.png"
 import Cropper from "react-easy-crop";
 import { toast } from "sonner";
 import TopNavbar from "@/components/Navbar";
@@ -30,8 +31,8 @@ import {
   FileText,
   Briefcase,
   Wrench,
-  ChevronRight,
 } from "lucide-react";
+import Image from "next/image";
 
 const TOKEN = {
   bg: "#f0ede8",
@@ -269,31 +270,6 @@ const GLOBAL_STYLE = `
     white-space: nowrap;
   }
 
-  /* Edit modal section nav */
-  .edz-section-tab {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 18px;
-    border-bottom: 1.5px solid #e8e4de;
-    cursor: pointer;
-    background: #fff;
-    transition: background 0.12s;
-    user-select: none;
-  }
-  .edz-section-tab:hover { background: #f8f6f2; }
-  .edz-section-tab.active { background: #f0ede8; border-left: 3px solid #111; }
-  .edz-section-tab .tab-icon {
-    width: 32px;
-    height: 32px;
-    border: 2px solid #111;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: #f0ede8;
-  }
-  .edz-section-tab.active .tab-icon { background: #111; }
   .edz-field-group {
     display: flex;
     flex-direction: column;
@@ -310,12 +286,69 @@ const GLOBAL_STYLE = `
     gap: 6px;
   }
 
+  /* ── Verified tick shimmer */
+  @keyframes tick-shimmer {
+    0%   { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
+    40%  { filter: brightness(1.35) drop-shadow(0 0 6px #4fa3ffcc); }
+    100% { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
+  }
+
+  .edz-tick-img {
+    
+    animation: tick-shimmer 3s ease-in-out infinite;
+    display: block;
+    margin-top: 8px;
+
+  }
+
   @media (max-width: 640px) {
     .edz-stat-grid { grid-template-columns: 1fr 1fr; }
     .edz-stat-cell:nth-child(2) { border-right: none; }
     .edz-stat-cell:nth-child(3) { border-top: 2px solid #111; border-right: none; grid-column: 1 / -1; }
   }
 `;
+
+// ─────────────────────────────────────────────────────────────
+// VERIFIED TICK — shared component
+// ─────────────────────────────────────────────────────────────
+function VerifiedTick() {
+  return (
+    <motion.span
+      initial={{ scale: 0, rotate: -30, opacity: 0 }}
+      animate={{ scale: 1, rotate: 0, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.12 }}
+      whileHover={{ scale: 1.2, rotate: [0, -8, 8, 0] }}
+      whileTap={{ scale: 0.88 }}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        flexShrink: 0,
+        verticalAlign: "middle",
+        position: "relative",
+        top: "-0.04em",
+      }}
+    >
+      <span
+        style={{
+          display: "block",
+          width:  "clamp(17px, 1.15em, 26px)",
+          height: "clamp(17px, 1.15em, 26px)",
+          position: "relative",
+          flexShrink: 0,
+        }}
+      >
+        <Image
+          src={tick}
+          alt="Verified"
+          fill
+          sizes="30px"
+          className="edz-tick-img"
+          style={{ objectFit: "contain"}}
+        />
+      </span>
+    </motion.span>
+  );
+}
 
 // ─────────────────────────────────────────────────────────────
 // IMAGE CONFIRM MODAL
@@ -406,7 +439,6 @@ function ShareModal({ userId, username, onClose }: { userId: string; username: s
         onClick={(e) => e.stopPropagation()}
         style={{ background: "#f0ede8", border: "3px solid #111", maxWidth: 400, width: "100%", overflow: "hidden" }}
       >
-        {/* Header */}
         <div style={{ background: "#111", padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Share2 size={13} color="#f0ede8" />
@@ -420,7 +452,6 @@ function ShareModal({ userId, username, onClose }: { userId: string; username: s
         </div>
 
         <div style={{ padding: "28px 24px" }}>
-          {/* Profile preview row */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", border: "2px solid #111", background: "#fff", marginBottom: 20 }}>
             <div style={{ width: 36, height: 36, border: "2px solid #111", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ede8", flexShrink: 0 }}>
               <User size={16} color="#111" />
@@ -434,7 +465,6 @@ function ShareModal({ userId, username, onClose }: { userId: string; username: s
             </div>
           </div>
 
-          {/* URL display */}
           <div style={{ marginBottom: 16 }}>
             <div className="edz-field-label" style={{ marginBottom: 8 }}>
               <Link2 size={11} /> YOUR LINK
@@ -497,16 +527,16 @@ function EditProfileModal({
 }) {
   const [activeTab, setActiveTab] = useState<EditTab>("identity");
 
-  const tabs: { id: EditTab; icon: React.ReactNode; label: string; sub: string }[] = [
-    { id: "identity", icon: <User size={15} color={activeTab === "identity" ? "#f0ede8" : "#111"} />, label: "Identity", sub: "Name & username" },
-    { id: "bio_status", icon: <FileText size={15} color={activeTab === "bio_status" ? "#f0ede8" : "#111"} />, label: "Bio & Status", sub: "About you" },
-    { id: "skills", icon: <Wrench size={15} color={activeTab === "skills" ? "#f0ede8" : "#111"} />, label: "Skills", sub: "Tools you use" },
-  ];
-
   const toggleSkill = (id: string) => {
     const next = form.skills.includes(id) ? form.skills.filter((s: string) => s !== id) : [...form.skills, id];
     onChange({ ...form, skills: next });
   };
+
+  const tabs: { id: EditTab; label: string; sub: string }[] = [
+    { id: "identity",   label: "Identity",   sub: "Name & username" },
+    { id: "bio_status", label: "Bio & Status", sub: "About you" },
+    { id: "skills",     label: "Skills",      sub: "Tools you use" },
+  ];
 
   return (
     <motion.div
@@ -531,7 +561,7 @@ function EditProfileModal({
           overflow: "hidden",
         }}
       >
-        {/* ── MODAL HEADER */}
+        {/* MODAL HEADER */}
         <div style={{
           background: "#111", padding: "0 0 0 20px",
           display: "flex", alignItems: "stretch",
@@ -563,7 +593,7 @@ function EditProfileModal({
         </div>
 
         <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-          {/* ── SIDEBAR TABS */}
+          {/* SIDEBAR TABS */}
           <div style={{ width: 180, borderRight: "2px solid #111", background: "#fff", flexShrink: 0, overflowY: "auto" }}>
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -590,10 +620,9 @@ function EditProfileModal({
                     background: isActive ? "#111" : "#f0ede8", flexShrink: 0,
                     transition: "background 0.12s",
                   }}>
-                    {/* Re-render icon with correct color */}
-                    {tab.id === "identity" && <User size={14} color={isActive ? "#f0ede8" : "#111"} />}
+                    {tab.id === "identity"   && <User     size={14} color={isActive ? "#f0ede8" : "#111"} />}
                     {tab.id === "bio_status" && <FileText size={14} color={isActive ? "#f0ede8" : "#111"} />}
-                    {tab.id === "skills" && <Wrench size={14} color={isActive ? "#f0ede8" : "#111"} />}
+                    {tab.id === "skills"     && <Wrench   size={14} color={isActive ? "#f0ede8" : "#111"} />}
                   </div>
                   <div>
                     <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", color: "#111" }}>
@@ -607,7 +636,6 @@ function EditProfileModal({
               );
             })}
 
-            {/* Skills count indicator */}
             {form.skills.length > 0 && (
               <div style={{ padding: "12px 14px", borderBottom: "1.5px solid #e8e4de" }}>
                 <div className="edz-badge" style={{ fontSize: 9, padding: "4px 8px" }}>
@@ -617,7 +645,7 @@ function EditProfileModal({
             )}
           </div>
 
-          {/* ── CONTENT PANE */}
+          {/* CONTENT PANE */}
           <div style={{ flex: 1, overflowY: "auto", padding: "28px 24px", display: "flex", flexDirection: "column", gap: 20 }}>
             <AnimatePresence mode="wait">
               {activeTab === "identity" && (
@@ -797,7 +825,7 @@ function EditProfileModal({
           </div>
         </div>
 
-        {/* ── FOOTER / SAVE */}
+        {/* FOOTER / SAVE */}
         <div style={{
           borderTop: "2px solid #111", padding: "16px 24px",
           display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -871,12 +899,10 @@ export default function MyProfilePage() {
   const [selectedPost, setSelectedPost] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // Modal states
   const [editOpen, setEditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Image states
   const fileRef = useRef<HTMLInputElement>(null);
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -892,6 +918,7 @@ export default function MyProfilePage() {
     employment_status: "OPEN_TO_WORK",
     show_on_hiring_page: false,
     is_hiring_listed: false,
+    is_verified: false,
     profile_image: "",
     skills: [] as string[],
   });
@@ -916,6 +943,7 @@ export default function MyProfilePage() {
           employment_status: u.employment_status || "OPEN_TO_WORK",
           show_on_hiring_page: u.show_on_hiring_page || false,
           is_hiring_listed: u.is_hiring_listed || false,
+          is_verified: u.is_verified || false,
           profile_image: u.profile_image || "",
           skills: u.skills || [],
         });
@@ -934,7 +962,7 @@ export default function MyProfilePage() {
   }
 
   async function getCroppedBlob(imageSrc: string, cropPx: any) {
-    const image = new Image();
+    const image = new window.Image();
     image.src = imageSrc;
     image.crossOrigin = "anonymous";
     await new Promise((res, rej) => { image.onload = res; image.onerror = rej; });
@@ -1028,7 +1056,6 @@ export default function MyProfilePage() {
           </div>
 
           <main style={{ padding: "0 0 60px 0" }}>
-            {/* ── PROFILE HEADER */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1037,6 +1064,7 @@ export default function MyProfilePage() {
               style={{ maxWidth: 720, margin: "32px auto 0", borderLeft: 0, borderRight: 0, borderTop: "3px solid #111" }}
             >
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 24px 0", gap: 16 }}>
+
                 {/* Avatar */}
                 <div style={{ position: "relative" }}>
                   <motion.div
@@ -1060,10 +1088,47 @@ export default function MyProfilePage() {
                   <input type="file" hidden accept="image/*" ref={fileRef} onChange={handleImageUpload} />
                 </div>
 
-                {/* Name */}
-                <div style={{ textAlign: "center" }}>
-                  <div className="edz-heading" style={{ fontSize: "clamp(20px, 5vw, 30px)", lineHeight: 1.1 }}>{form.name}</div>
-                  <div style={{ color: TOKEN.muted, fontFamily: "'Space Mono', monospace", fontSize: 13, marginTop: 4 }}>@{form.username}</div>
+                {/* Name + handle */}
+                <div
+                  style={{
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  {/* Full name */}
+                  <div className="edz-heading" style={{ fontSize: "clamp(22px, 5vw, 30px)", lineHeight: 1.1 }}>
+                    {form.name}
+                  </div>
+
+                  {/* @handle + tick — single inline row, always centred, never wraps */}
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "0.2em",
+                      flexWrap: "nowrap",
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    <span
+                      style={{
+                        marginTop:"10px",
+                        fontFamily: "'Space Mono', monospace",
+                        fontSize: "clamp(18px, 3.8vw, 20px)",
+                        fontWeight: 500,
+                        color: TOKEN.muted,
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      @{form.username}
+                    </span>
+
+                    {form.is_verified && <VerifiedTick />}
+                  </div>
                 </div>
 
                 {/* Status badge */}
@@ -1090,22 +1155,14 @@ export default function MyProfilePage() {
 
                 {/* CTA row */}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", paddingBottom: 24 }}>
-                  {/* Edit Profile */}
                   <motion.button whileTap={{ x: 2, y: 2 }} className="edz-btn" onClick={() => setEditOpen(true)}>
                     <Pencil size={14} /> EDIT PROFILE
                   </motion.button>
 
-                  {/* Share Profile */}
-                  <motion.button
-                    whileTap={{ x: 2, y: 2 }}
-                    className="edz-btn-ghost"
-                    onClick={() => setShareOpen(true)}
-                    style={{ gap: 8 }}
-                  >
+                  <motion.button whileTap={{ x: 2, y: 2 }} className="edz-btn-ghost" onClick={() => setShareOpen(true)} style={{ gap: 8 }}>
                     <Share2 size={14} /> SHARE
                   </motion.button>
 
-                  {/* Hire Me toggle */}
                   {form.is_hiring_listed && (
                     <div style={{ display: "flex", alignItems: "center", gap: 10, border: "2px solid #111", padding: "8px 14px", background: "#f0ede8" }}>
                       <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: TOKEN.muted }}>HIRE ME</span>
@@ -1126,7 +1183,7 @@ export default function MyProfilePage() {
               </div>
             </motion.div>
 
-            {/* ── STATS GRID */}
+            {/* STATS GRID */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1158,10 +1215,10 @@ export default function MyProfilePage() {
               </div>
             </motion.div>
 
-            {/* ── SKILLS DISPLAY */}
+            {/* SKILLS DISPLAY */}
             <SkillsDisplay skillIds={form.skills} />
 
-            {/* ── RADAR STATUS */}
+            {/* RADAR STATUS */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1214,7 +1271,7 @@ export default function MyProfilePage() {
               )}
             </motion.div>
 
-            {/* ── SUBMISSIONS */}
+            {/* SUBMISSIONS */}
             <div style={{ maxWidth: 720, margin: "40px auto 0", padding: "0 0 40px" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "3px solid #111", paddingBottom: 12, marginBottom: 20, paddingLeft: 4, paddingRight: 4 }}>
                 <div className="edz-heading" style={{ fontSize: "clamp(14px, 3vw, 18px)" }}>MY SUBMISSIONS</div>
@@ -1238,7 +1295,7 @@ export default function MyProfilePage() {
           </main>
         </div>
 
-        {/* ── CROPPER MODAL */}
+        {/* CROPPER MODAL */}
         <AnimatePresence>
           {cropImage && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -1257,14 +1314,14 @@ export default function MyProfilePage() {
           )}
         </AnimatePresence>
 
-        {/* ── IMAGE CONFIRM */}
+        {/* IMAGE CONFIRM */}
         <AnimatePresence>
           {confirmImage && (
             <ImageConfirmModal previewUrl={confirmImage} onConfirm={handleConfirmUpload} onCancel={() => { setConfirmImage(null); setCroppedBlob(null); }} />
           )}
         </AnimatePresence>
 
-        {/* ── EDIT PROFILE MODAL */}
+        {/* EDIT PROFILE MODAL */}
         <AnimatePresence>
           {editOpen && (
             <EditProfileModal
@@ -1277,14 +1334,14 @@ export default function MyProfilePage() {
           )}
         </AnimatePresence>
 
-        {/* ── SHARE MODAL */}
+        {/* SHARE MODAL */}
         <AnimatePresence>
           {shareOpen && (
             <ShareModal userId={userId} username={form.username} onClose={() => setShareOpen(false)} />
           )}
         </AnimatePresence>
 
-        {/* ── POST MODAL */}
+        {/* POST MODAL */}
         <AnimatePresence>
           {selectedPost && (
             <>

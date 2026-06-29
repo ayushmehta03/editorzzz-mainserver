@@ -64,6 +64,7 @@ type User struct{
 
 	IsEmailVerified bool `bson:"is_email_verified" json:"is_email_verified"`
 	IsPhoneVerified bool `bson:"is_phone_verified" json:"is_phone_verified"`
+	IsBlueTickP bool `bson:"is_verified" json:"is_verified"`
 
 	//otp check and method
 
