@@ -22,6 +22,21 @@ import {
   addSuggestion,
 } from "@/lib/api";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
+import tick from "../../public/blue.png";
+
+const CARD_STYLE = `
+  @keyframes tick-shimmer {
+    0%   { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
+    40%  { filter: brightness(1.4) drop-shadow(0 0 7px #4fa3ffcc); }
+    100% { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
+  }
+  .postcard-tick-img {
+    animation: tick-shimmer 3s ease-in-out infinite;
+    display: block;
+    object-fit: contain;
+  }
+`;
 
 const formatTimeAgo = (dateString: string) => {
   if (!dateString) return "";
@@ -48,6 +63,39 @@ const imageSrc = (img: string) => {
   return `${baseUrl}${img.startsWith("/") ? img : `/${img}`}`;
 };
 
+// ─────────────────────────────────────────────────────────────
+// VERIFIED TICK
+// ─────────────────────────────────────────────────────────────
+function VerifiedTick() {
+  return (
+    <motion.span
+      initial={{ scale: 0, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 380, damping: 18 }}
+      whileHover={{ scale: 1.2 }}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        flexShrink: 0,
+        verticalAlign: "middle",
+        position: "relative",
+        width: 16,
+        height: 16,
+        marginLeft: 4,
+      }}
+    >
+      <Image
+        src={tick}
+        alt="Verified"
+        fill
+        sizes="16px"
+        className="postcard-tick-img"
+        style={{ objectFit: "contain" }}
+      />
+    </motion.span>
+  );
+}
+
 interface PostCardProps {
   post: any;
 }
@@ -63,11 +111,10 @@ export default function PostCard({ post }: PostCardProps) {
   const [showHeart, setShowHeart] = useState(false);
   const [openSuggestions, setOpenSuggestions] = useState(false);
 
-const isVideo =
-  post.media_url.includes("/video/upload/") ||
-  /\.(mp4|webm|mov)$/i.test(post.media_url);
+  const isVideo =
+    post.media_url.includes("/video/upload/") ||
+    /\.(mp4|webm|mov)$/i.test(post.media_url);
 
-  
   async function handleLike(forceLike = false) {
     try {
       if (forceLike && liked) return;
@@ -108,8 +155,10 @@ const isVideo =
 
   return (
     <>
+      <style>{CARD_STYLE}</style>
+
       <article className="bg-[#fff] border-[3px] border-[#111111] w-full max-w-2xl mx-auto flex flex-col font-['Space_Mono',_monospace] text-[#111111] mb-8">
-        
+
         {/* Brutalist Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b-[3px] border-[#111111] bg-[#f0ede8]">
           <div className="flex items-center gap-3">
@@ -126,9 +175,11 @@ const isVideo =
 
             <button
               onClick={() => router.push(`/user/${post.user_id}`)}
-              className="font-bold text-sm uppercase tracking-widest hover:bg-[#111111] hover:text-[#f0ede8] px-1 transition-none"
+              className="font-bold text-sm uppercase tracking-widest hover:bg-[#111111] hover:text-[#f0ede8] px-1 transition-none flex items-center"
+              style={{ gap: 0 }}
             >
-              {post.username}
+              <span>{post.username}</span>
+              {post.is_verified && <VerifiedTick />}
             </button>
           </div>
 
@@ -140,7 +191,7 @@ const isVideo =
           </button>
         </div>
 
-        {/* Media Block — natural aspect ratio, capped height (Instagram style) */}
+        {/* Media Block */}
         <div
           ref={mediaRef}
           onDoubleClick={handleDoubleClick}
@@ -348,7 +399,7 @@ function SuggestionSection({
 
   return (
     <div className="flex flex-col h-full bg-[#f0ede8]">
-      
+
       {/* Modal Header */}
       <div className="flex items-center justify-between px-6 py-4 border-b-[3px] border-[#111111] bg-[#111111] text-[#f0ede8]">
         <h3 className="text-sm font-black tracking-[0.1em] uppercase">
