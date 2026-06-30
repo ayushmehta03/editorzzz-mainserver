@@ -25,167 +25,162 @@ type UpdateProfileInput struct {
 
 
 
-
 func GetUser(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
+    return func(c *gin.Context) {
 
-		userIdHex := c.Param("id")
-		profileUserID, err := primitive.ObjectIDFromHex(userIdHex)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user id"})
-			return
-		}
+        userIdHex := c.Param("id")
+        profileUserID, err := primitive.ObjectIDFromHex(userIdHex)
+        if err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user id"})
+            return
+        }
 
-		currentUserHex := c.GetString("user_id")
-		var currentUserID primitive.ObjectID
-		if currentUserHex != "" {
-			currentUserID, _ = primitive.ObjectIDFromHex(currentUserHex)
-		}
+        currentUserHex := c.GetString("user_id")
+        var currentUserID primitive.ObjectID
+        if currentUserHex != "" {
+            currentUserID, _ = primitive.ObjectIDFromHex(currentUserHex)
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
-		submissionCollection := database.OpenCollection("submissions", client)
+        editorCollection := database.OpenCollection("editors", client)
+        submissionCollection := database.OpenCollection("submissions", client)
 
-		var editor models.User
-		err = editorCollection.FindOne(ctx, bson.M{"_id": profileUserID}).Decode(&editor)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
-			return
-		}
+        var editor models.User
+        err = editorCollection.FindOne(ctx, bson.M{"_id": profileUserID}).Decode(&editor)
+        if err != nil {
+            c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+            return
+        }
 
-		pipeline := mongo.Pipeline{
+        pipeline := mongo.Pipeline{
+            {{"$match", bson.M{
+                "user_id":   profileUserID,
+                "is_judged": true,
+            }}},
+            {{"$sort", bson.M{"created_at": -1}}},
 
-			{{"$match", bson.M{"user_id": profileUserID,
-			    "is_judged": true,
-		}}},
-			{{"$sort", bson.M{"created_at": -1}}},
+            {{"$lookup", bson.M{
+                "from":         "editors",
+                "localField":   "user_id",
+                "foreignField": "_id",
+                "as":           "author",
+            }}},
 
-			{{"$lookup", bson.M{
-				"from":         "editors",
-				"localField":   "user_id",
-				"foreignField": "_id",
-				"as":           "author",
-			}}},
+            {{"$lookup", bson.M{
+                "from":         "likes",
+                "localField":   "_id",
+                "foreignField": "submission_id",
+                "as":           "likes",
+            }}},
 
-			{{"$lookup", bson.M{
-				"from":         "likes",
-				"localField":   "_id",
-				"foreignField": "submission_id",
-				"as":           "likes",
-			}}},
+            {{"$lookup", bson.M{
+                "from":         "suggestions",
+                "localField":   "_id",
+                "foreignField": "submission_id",
+                "as":           "suggestions",
+            }}},
 
-			{{"$lookup", bson.M{
-				"from":         "suggestions",
-				"localField":   "_id",
-				"foreignField": "submission_id",
-				"as":           "suggestions",
-			}}},
+            {{"$lookup", bson.M{
+                "from":         "tournaments",
+                "localField":   "tournament_id",
+                "foreignField": "_id",
+                "as":           "tournament",
+            }}},
 
-			{{"$lookup", bson.M{
-				"from":         "tournaments",
-				"localField":   "tournament_id",
-				"foreignField": "_id",
-				"as":           "tournament",
-			}}},
+            {{"$addFields", bson.M{
+                "user_id": bson.M{
+                    "$arrayElemAt": bson.A{"$author._id", 0},
+                },
 
-			{{"$addFields", bson.M{
+                "username": bson.M{
+                    "$arrayElemAt": bson.A{"$author.username", 0},
+                },
 
-				"user_id": bson.M{
-					"$arrayElemAt": bson.A{"$author._id", 0},
-				},
+                "profile_pic": bson.M{
+                    "$arrayElemAt": bson.A{"$author.profile_image", 0},
+                },
 
-				"username": bson.M{
-					"$arrayElemAt": bson.A{"$author.username", 0},
-				},
+                "like_count": bson.M{
+                    "$size": "$likes",
+                },
 
-				"profile_pic": bson.M{
-					"$arrayElemAt": bson.A{"$author.profile_image", 0},
-				},
+                "suggestion_count": bson.M{
+                    "$size": "$suggestions",
+                },
 
-				"like_count": bson.M{
-					"$size": "$likes",
-				},
+                // FIXED: Changed from "$likes.user_id" to "$likes.userId" to match your models.Like struct keys
+                "liked": bson.M{
+                    "$in": bson.A{currentUserID, "$likes.userId"},
+                },
 
-				"suggestion_count": bson.M{
-					"$size": "$suggestions",
-				},
+                "tournament_title": bson.M{
+                    "$arrayElemAt": bson.A{"$tournament.title", 0},
+                },
 
-				"liked": bson.M{
-					"$in": bson.A{currentUserID, "$likes.user_id"},
-				},
+                "tournament_number": bson.M{
+                    "$arrayElemAt": bson.A{"$tournament.number", 0},
+                },
+            }}},
 
-				"tournament_title": bson.M{
-					"$arrayElemAt": bson.A{"$tournament.title", 0},
-				},
+            {{"$project", bson.M{
+                "_id":               1,
+                "media_url":         1,
+                "media_type":        1,
+                "user_id":           1,
+                "username":          1,
+                "profile_pic":       1,
+                "tournament_id":     1,
+                "tournament_title":  1,
+                "tournament_number": 1,
+                "like_count":        1,
+                "suggestion_count":  1,
+                "liked":             1,
+                "created_at":        1,
+            }}},
+        }
 
-				"tournament_number": bson.M{
-					"$arrayElemAt": bson.A{"$tournament.number", 0},
-				},
-			}}},
+        cursor, err := submissionCollection.Aggregate(ctx, pipeline)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Error fetching posts"})
+            return
+        }
 
-			{{"$project", bson.M{
-				"_id":               1,
-				"media_url":         1,
-				"media_type":        1,
-				"user_id":           1,
-				"username":          1,
-				"profile_pic":       1,
-				"tournament_id":     1,
-				"tournament_title":  1,
-				"tournament_number": 1,
-				"like_count":        1,
-				"suggestion_count":  1,
-				"liked":             1,
-				"created_at":        1,
-			}}},
-		}
+        var posts []bson.M
+        if err = cursor.All(ctx, &posts); err != nil {
+            posts = []bson.M{}
+        }
 
-		cursor, err := submissionCollection.Aggregate(ctx, pipeline)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Error fetching posts"})
-			return
-		}
+        for _, post := range posts {
+            if id, ok := post["_id"].(primitive.ObjectID); ok {
+                post["_id"] = id.Hex()
+            }
+            if uid, ok := post["user_id"].(primitive.ObjectID); ok {
+                post["user_id"] = uid.Hex()
+            }
+            if tid, ok := post["tournament_id"].(primitive.ObjectID); ok {
+                post["tournament_id"] = tid.Hex()
+            }
+        }
 
-		var posts []bson.M
-		if err = cursor.All(ctx, &posts); err != nil {
-			posts = []bson.M{}
-		}
-
-		for _, post := range posts {
-
-			if id, ok := post["_id"].(primitive.ObjectID); ok {
-				post["_id"] = id.Hex()
-			}
-
-			if uid, ok := post["user_id"].(primitive.ObjectID); ok {
-				post["user_id"] = uid.Hex()
-			}
-
-			if tid, ok := post["tournament_id"].(primitive.ObjectID); ok {
-				post["tournament_id"] = tid.Hex()
-			}
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"user": gin.H{
-				"id":                  editor.ID.Hex(),
-				"name":                editor.FullName,
-				"username":            editor.UserName,
-				"skills":				editor.Skills,
-				"profile_image":       editor.ProfileImage,
-				"bio":                 editor.Bio,
-                "total_score":editor.TotalScore,
-				"is_verified":editor.IsBlueTickP,
-				
-				"is_hiring_listed":    editor.IsHiringListed,
-				"show_on_hiring_page": editor.ShowOnHiringPage,
-				"employment_status":   editor.EmploymentStatus,
-			},
-			"posts": posts,
-		})
-	}
+        c.JSON(http.StatusOK, gin.H{
+            "user": gin.H{
+                "id":                  editor.ID.Hex(),
+                "name":                editor.FullName,
+                "username":            editor.UserName,
+                "skills":              editor.Skills,
+                "profile_image":       editor.ProfileImage,
+                "bio":                 editor.Bio,
+                "total_score":         editor.TotalScore,
+                "is_verified":         editor.IsBlueTickP,
+                "is_hiring_listed":    editor.IsHiringListed,
+                "show_on_hiring_page": editor.ShowOnHiringPage,
+                "employment_status":   editor.EmploymentStatus,
+            },
+            "posts": posts,
+        })
+    }
 }
 
 func GetMe(client *mongo.Client) gin.HandlerFunc {
