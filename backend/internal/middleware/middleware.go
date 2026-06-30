@@ -6,6 +6,7 @@ import (
 
 	"github.com/ayushmehta03/editorz-userRepo/backend/internal/utils"
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 
@@ -55,5 +56,41 @@ func AuthMiddleWare()gin.HandlerFunc{
 		c.Next()
 
 
+	}
+}
+
+
+
+func OptionalAuth(jwtSecret string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
+		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
+			c.Next()
+			return
+		}
+
+		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+
+		token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
+			return []byte(jwtSecret), nil
+		})
+		if err != nil || !token.Valid {
+			// Invalid/expired token — don't fail, just proceed anonymously.
+			c.Next()
+			return
+		}
+
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok {
+			c.Next()
+			return
+		}
+
+		// Adjust claim key to match whatever RequireAuth uses (e.g. "user_id", "sub", "id")
+		if uid, ok := claims["user_id"].(string); ok && uid != "" {
+			c.Set("user_id", uid)
+		}
+
+		c.Next()
 	}
 }

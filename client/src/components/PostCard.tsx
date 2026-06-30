@@ -24,6 +24,11 @@ import {
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
+interface PostCardProps {
+  post: any;
+  onLikeChange?: (postId: string, liked: boolean, likeCount: number) => void;
+}
+
 const CARD_STYLE = `
   @keyframes tick-shimmer {
     0%   { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
@@ -83,11 +88,7 @@ function VerifiedTick() {
   );
 }
 
-interface PostCardProps {
-  post: any;
-}
-
-export default function PostCard({ post }: PostCardProps) {
+export default function PostCard({ post, onLikeChange }: PostCardProps) {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
@@ -103,6 +104,13 @@ export default function PostCard({ post }: PostCardProps) {
     return width && height ? width / height : null;
   });
 
+  // Keep local state in sync if the parent updates this post's
+  // liked/like_count from elsewhere (e.g. liked via the grid card).
+  useEffect(() => {
+    setLiked(post.liked || false);
+    setLikes(post.like_count || 0);
+  }, [post._id, post.liked, post.like_count]);
+
   const mediaUrl = post.media_url || "";
   const isVideo =
     mediaUrl.includes("/video/upload/") || /\.(mp4|webm|mov)$/i.test(mediaUrl);
@@ -114,12 +122,18 @@ export default function PostCard({ post }: PostCardProps) {
     ? "h-full w-full bg-[#111111] object-contain"
     : "h-auto max-h-[72vh] w-full object-contain";
 
+  // FIXED: no more nested setState-inside-updater. Compute the new
+  // count as a plain value, then call setLiked / setLikes / onLikeChange
+  // as separate sibling statements inside the event handler.
   async function handleLike(forceLike = false) {
     try {
       if (forceLike && liked) return;
       const res = await toggleLike(post._id);
+      const newCount = Math.max(0, likes + (res.liked ? 1 : -1));
+
       setLiked(res.liked);
-      setLikes((prev: number) => Math.max(0, prev + (res.liked ? 1 : -1)));
+      setLikes(newCount);
+      onLikeChange?.(post._id, res.liked, newCount);
     } catch {}
   }
 

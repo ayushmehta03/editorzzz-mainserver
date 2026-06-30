@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, type MouseEvent } from "react";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { getUserById } from "@/lib/api";
+import { getUserById, getMe, toggleLike } from "@/lib/api";
 import { EDITING_TOOLS } from "@/lib/tools";
 import tick from "../../../../public/blue.png";
 
@@ -400,12 +400,31 @@ function EmptyState() {
 
 // ─────────────────────────────────────────────────────────────
 // GRID ITEM
+// Like button only does anything for logged-in users (onLikeChange
+// optional). Logged-out visitors still see counts but tapping the
+// heart is a no-op (no API call), so the route stays public-safe.
 // ─────────────────────────────────────────────────────────────
-function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
+function GridItem({
+  post,
+  onClick,
+  isLoggedIn,
+  onLikeChange,
+}: {
+  post: any;
+  onClick: () => void;
+  isLoggedIn: boolean;
+  onLikeChange?: (postId: string, liked: boolean, likeCount: number) => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [likedPreview, setLikedPreview] = useState(false);
-  
-  // RESTORED: Robust video URL check mapping all common extensions and Cloudinary URLs
+  const [liked, setLiked] = useState(!!post.liked);
+  const [likeCount, setLikeCount] = useState(post.like_count || 0);
+  const [pulsing, setPulsing] = useState(false);
+
+  useEffect(() => {
+    setLiked(!!post.liked);
+    setLikeCount(post.like_count || 0);
+  }, [post.liked, post.like_count]);
+
   const isVideo =
     post.media_url?.includes("/video/upload/") ||
     /\.(mp4|webm|mov|m4v)$/i.test(post.media_url || "");
@@ -415,7 +434,6 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
     const video = videoRef.current;
     if (!video) return;
 
-    // RESTORED: IntersectionObserver to play/pause video when scrolling in/out of view
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) video.play().catch(() => {});
@@ -423,15 +441,41 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
       },
       { threshold: 0.6 }
     );
-    
+
     observer.observe(video);
     return () => observer.disconnect();
   }, [isVideo]);
 
-  const handleLikePreview = (event: MouseEvent<HTMLButtonElement>) => {
+  const handleLikeClick = async (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    setLikedPreview(true);
-    setTimeout(() => setLikedPreview(false), 520);
+
+    // Logged-out visitors get a harmless pulse animation, no API call.
+    if (!isLoggedIn) {
+      setPulsing(true);
+      setTimeout(() => setPulsing(false), 520);
+      return;
+    }
+
+    const prevLiked = liked;
+    const prevCount = likeCount;
+    const nextLiked = !prevLiked;
+    const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+
+    setLiked(nextLiked);
+    setLikeCount(nextCount);
+    setPulsing(true);
+    setTimeout(() => setPulsing(false), 280);
+
+    try {
+      const res = await toggleLike(post._id);
+      const finalCount = Math.max(0, prevCount + (res.liked ? 1 : -1));
+      setLiked(res.liked);
+      setLikeCount(finalCount);
+      onLikeChange?.(post._id, res.liked, finalCount);
+    } catch {
+      setLiked(prevLiked);
+      setLikeCount(prevCount);
+    }
   };
 
   return (
@@ -478,9 +522,9 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
       >
         <motion.button
           type="button"
-          onClick={handleLikePreview}
+          onClick={handleLikeClick}
           whileTap={{ scale: 0.86 }}
-          animate={likedPreview ? { scale: [1, 1.22, 1] } : { scale: 1 }}
+          animate={pulsing ? { scale: [1, 1.22, 1] } : { scale: 1 }}
           transition={{ duration: 0.28 }}
           style={{
             display: "flex",
@@ -495,14 +539,14 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
             padding: 0,
             pointerEvents: "auto",
           }}
-          aria-label="Like preview"
+          aria-label={isLoggedIn ? (liked ? "Unlike" : "Like") : "Like preview"}
         >
           <Heart
             size={14}
-            fill={likedPreview ? "#fff" : "none"}
-            style={{ filter: likedPreview ? "drop-shadow(0 0 8px rgba(255,255,255,0.9))" : "none" }}
+            fill={liked ? "#fff" : "none"}
+            style={{ filter: pulsing ? "drop-shadow(0 0 8px rgba(255,255,255,0.9))" : "none" }}
           />
-          {post.like_count || 0}
+          {likeCount}
         </motion.button>
         <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <MessageCircle size={14} /> {post.suggestion_count || 0}
@@ -514,6 +558,13 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
 
 // ─────────────────────────────────────────────────────────────
 // MAIN PAGE
+// Works for both logged-out visitors and logged-in users:
+//  - getUserById() always runs (public profile data).
+//  - getMe() is attempted separately and silently fails for
+//    logged-out visitors (isLoggedIn -> false), so the rest of
+//    the page renders exactly as before for anonymous traffic.
+//  - When logged in, the navbar gets the real user, and posts can
+//    show "liked" state / real like toggling.
 // ─────────────────────────────────────────────────────────────
 export default function ProfilePage() {
   const { id } = useParams();
@@ -525,8 +576,14 @@ export default function ProfilePage() {
   const [selectedPost, setSelectedPost] = useState<any>(null);
   const [shareOpen, setShareOpen] = useState(false);
 
+  // Optional auth — never blocks the public profile from loading.
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isOwnProfile, setIsOwnProfile] = useState(false);
+
   useEffect(() => {
     if (!id) return;
+
     async function fetchUser() {
       try {
         const res = await getUserById(id as string);
@@ -538,8 +595,37 @@ export default function ProfilePage() {
         setLoading(false);
       }
     }
+
+    async function fetchMe() {
+      try {
+        const me = await getMe();
+        const meData = me?.user || me;
+        if (meData) {
+          setCurrentUser(meData);
+          setIsLoggedIn(true);
+          const myId = meData?._id || meData?.id;
+          if (myId && String(myId) === String(id)) {
+            setIsOwnProfile(true);
+          }
+        }
+      } catch {
+        // Not logged in — totally fine, page stays public.
+        setIsLoggedIn(false);
+      }
+    }
+
     fetchUser();
+    fetchMe();
   }, [id]);
+
+  const handlePostLikeChange = (postId: string, liked: boolean, likeCount: number) => {
+    setPosts((prev) =>
+      prev.map((p) => (p._id === postId ? { ...p, liked, like_count: likeCount } : p))
+    );
+    setSelectedPost((prev: any) =>
+      prev && prev._id === postId ? { ...prev, liked, like_count: likeCount } : prev
+    );
+  };
 
   const totalLikes = posts.reduce((s, p) => s + (p.like_count || 0), 0);
   const totalScore = user?.total_score ?? 0;
@@ -555,7 +641,7 @@ export default function ProfilePage() {
         <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
         <div className="lg:ml-72 flex flex-col min-h-screen">
-          <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={null} />
+          <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={isLoggedIn ? currentUser : null} />
 
           {/* Aggressive Infinite Ticker */}
           <div className="edz-ticker">
@@ -597,7 +683,7 @@ export default function ProfilePage() {
                     </div>
 
                     {/* Status Block */}
-                    <div style={{ display: "flex", gap: 8 }}>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {user?.employment_status === "WORKING" ? (
                         <div className="edz-badge" style={{ width: "100%", justifyContent: "center" }}>
                           <BriefcaseBusiness size={12} /> WORKING
@@ -607,6 +693,12 @@ export default function ProfilePage() {
                           AVAILABLE FOR HIRE
                         </div>
                       ) : null}
+
+                      {isOwnProfile && (
+                        <div className="edz-badge" style={{ width: "100%", justifyContent: "center", background: TOKEN.accent, color: TOKEN.fg }}>
+                          THIS IS YOU
+                        </div>
+                      )}
                     </div>
 
                     {/* Bio Block */}
@@ -717,8 +809,12 @@ export default function ProfilePage() {
                         {posts.map((post, i) => (
                           <motion.div key={post._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} style={{ aspectRatio: "4/5", border: "2px solid #111", borderRadius: 8, overflow: "hidden", background: "#000" }}>
                             
-                            {/* Abstracted to perfectly handle IntersectionObserver and proper tag detection */}
-                            <GridItem post={post} onClick={() => setSelectedPost(post)} />
+                            <GridItem
+                              post={post}
+                              onClick={() => setSelectedPost(post)}
+                              isLoggedIn={isLoggedIn}
+                              onLikeChange={handlePostLikeChange}
+                            />
                             
                           </motion.div>
                         ))}
@@ -780,7 +876,7 @@ export default function ProfilePage() {
                 </button>
                 <div style={{ position: "relative", width: "100%", maxWidth: 620, maxHeight: "calc(100dvh - 72px)", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", pointerEvents: "auto" }}>
                   <div style={{ overflow: "visible", background: "transparent" }}>
-                    <PostCard post={selectedPost} />
+                    <PostCard post={selectedPost} onLikeChange={isLoggedIn ? handlePostLikeChange : undefined} />
                   </div>
                 </div>
               </motion.div>

@@ -21,6 +21,9 @@ func ProtectedRoutes(router *gin.Engine,client *mongo.Client){
 	p.GET("/submissions/:id/suggestions", controllers.GetSuggestions(client)) 
 	p.POST("/submissions/:id/view", controllers.TrackView(client))
 
+
+
+
 	p.GET("/me", controllers.GetMe(client))
 	p.PUT("/profile/update", controllers.UpdateProfile(client))
   p.GET("/profile/posts", controllers.GetMyPosts(client))
