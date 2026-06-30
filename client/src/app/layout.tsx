@@ -1,18 +1,17 @@
-import "./globals.css";
+ import "./globals.css";
 import { Toaster } from "sonner";
 import PlausibleProvider from "@/components/PlausibleProvider";
 import Script from "next/script";
-
 export default function RootLayout({
-  children,
+children,
 }: {
-  children: React.ReactNode;
+children: React.ReactNode;
 }) {
-  return (
-    <html lang="en">
-      <head>
-        <Script id="meta-pixel" strategy="afterInteractive">
-          {`
+return (
+<html lang="en">
+<head>
+<Script id="meta-pixel" strategy="afterInteractive">
+{`
             !function(f,b,e,v,n,t,s)
             {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
             n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -24,22 +23,22 @@ export default function RootLayout({
             fbq('init', '27012055361810084');
             fbq('track', 'PageView');
           `}
-        </Script>
-        <noscript>
-          <img
-            height="1"
-            width="1"
-            style={{ display: "none" }}
-            src="https://www.facebook.com/tr?id=27012055361810084&ev=PageView&noscript=1"
-            alt=""
-          />
-        </noscript>
-      </head>
-      <body className="antialiased">
-        <PlausibleProvider />
-        {children}
-        <Toaster richColors position="top-right" />
-      </body>
-    </html>
+</Script>
+<noscript>
+<img
+height="1"
+width="1"
+style={{ display: "none" }}
+src="https://www.facebook.com/tr?id=27012055361810084&ev=PageView&noscript=1"
+alt=""
+/>
+</noscript>
+</head>
+<body className="antialiased">
+<PlausibleProvider />
+{children}
+<Toaster richColors position="top-right" />
+</body>
+</html>
   );
 }
