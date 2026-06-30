@@ -238,121 +238,124 @@ func GetCurrentUser(c *gin.Context) {
 	})
 }
 
-
 func Forgetpassword(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		var req struct {
-			Identifier string `json:"identifier" binding:"required"`
-		}
+    return func(c *gin.Context) {
+        var req struct {
+            Identifier string `json:"identifier" binding:"required"` // Username or Phone
+        }
 
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
-			return
-		}
+        if err := c.ShouldBindJSON(&req); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
+            return
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
-		
-		filter := bson.M{
-			"$or": []bson.M{
-				{"email": req.Identifier},
-				{"username": req.Identifier},
-			},
-		}
+        editorCollection := database.OpenCollection("editors", client)
+        
+        // Look up by username OR phone number
+        filter := bson.M{
+            "$or": []bson.M{
+                {"username": req.Identifier},
+                {"phone": req.Identifier},
+            },
+        }
 
-		var user models.User
-		err := editorCollection.FindOne(ctx, filter).Decode(&user)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "No account found"})
-			return
-		}
+        var user models.User
+        err := editorCollection.FindOne(ctx, filter).Decode(&user)
+        if err != nil {
+            c.JSON(http.StatusNotFound, gin.H{"error": "No account found"})
+            return
+        }
 
-		
+        // Clean phone string and trigger Message Central OTP
+        phone := strings.TrimSpace(user.Phone)
+        verificationID, err := utils.MessageCentralSendOTP(phone)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send phone OTP"})
+            return
+        }
 
-		
+        // Save only the external verification ID to track this transaction
+        update := bson.M{
+            "$set": bson.M{
+                "verification_id": verificationID,
+                "updated_at":      time.Now(),
+            },
+        }
 
+        _, err = editorCollection.UpdateOne(ctx, bson.M{"_id": user.ID}, update)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to initiate password reset"})
+            return
+        }
 
-		c.JSON(http.StatusOK, gin.H{
-			"message": "OTP sent to your email",
-		})
-	}
+        c.JSON(http.StatusOK, gin.H{
+            "message": "OTP sent to your registered phone number",
+        })
+    }
 }
 
 func ResetPassword(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		var req struct {
-			Identifier  string `json:"identifier" binding:"required"`
-			OTP         string `json:"otp" binding:"required"`
-			NewPassword string `json:"new_password" binding:"required"`
-		}
+    return func(c *gin.Context) {
+        var req struct {
+            Identifier  string `json:"identifier" binding:"required"` // Username or Phone
+            NewPassword string `json:"new_password" binding:"required"`
+        }
 
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
-			return
-		}
+        if err := c.ShouldBindJSON(&req); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
+            return
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
+        editorCollection := database.OpenCollection("editors", client)
 
-		var user models.User
-		filter := bson.M{
-			"$or": []bson.M{
-				{"email": req.Identifier},
-				{"username": req.Identifier},
-			},
-		}
+        filter := bson.M{
+            "$or": []bson.M{
+                {"username": req.Identifier},
+                {"phone": req.Identifier},
+            },
+        }
 
-		err := editorCollection.FindOne(ctx, filter).Decode(&user)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
-			return
-		}
+        var user models.User
+        err := editorCollection.FindOne(ctx, filter).Decode(&user)
+        if err != nil {
+            c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+            return
+        }
 
-		if user.OtpHash == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "No active OTP request found"})
-			return
-		}
+       
 
-		if time.Now().UTC().After(user.OtpExpiry) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "OTP expired"})
-			return
-		}
+        hashedPassword, err := utils.HashPassword(req.NewPassword)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process password"})
+            return
+        }
 
-		if err := bcrypt.CompareHashAndPassword([]byte(user.OtpHash), []byte(req.OTP)); err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid OTP"})
-			return
-		}
+        update := bson.M{
+            "$set": bson.M{
+                "passwordHash": hashedPassword,
+                "updated_at":   time.Now(),
+            },
+            "$unset": bson.M{
+                "verification_id": "", 
+            },
+        }
 
-		hashedPassword, err := utils.HashPassword(req.NewPassword)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process password"})
-			return
-		}
+        _, err = editorCollection.UpdateOne(ctx, bson.M{"_id": user.ID}, update)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reset password"})
+            return
+        }
 
-		update := bson.M{
-			"$set": bson.M{
-				"password": hashedPassword, 
-			},
-			"$unset": bson.M{
-				"otpHash":   "",
-				"otpExpiry": "",
-			},
-		}
-
-		_, err = editorCollection.UpdateOne(ctx, filter, update)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reset password"})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"message": "Password reset successful",
-		})
-	}
+        c.JSON(http.StatusOK, gin.H{
+            "message": "Password reset successful",
+        })
+    }
 }
 
 

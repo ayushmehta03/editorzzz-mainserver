@@ -95,7 +95,7 @@ func VerifyPhoneOTP(client *mongo.Client) gin.HandlerFunc {
 
 		// generate auth token for the user after successful phone verification
 
-		token,err:=utils.GenerateToken(user.ID.Hex(),user.Email,user.Role)
+		token,err:=utils.GenerateToken(user.ID.Hex(),user.UserName,user.Role)
 		if err!=nil{
 			c.JSON(http.StatusInternalServerError,gin.H{"error":"Token generation failed"})
 			return 
