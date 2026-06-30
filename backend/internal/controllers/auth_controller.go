@@ -350,46 +350,6 @@ func ResetPassword(client *mongo.Client) gin.HandlerFunc {
 }
 
 
-func CheckEmailCooldown(redisClient *redis.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		email := c.Query("email")
-		if email == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Email parameter is required"})
-			return
-		}
-
-		ctx := context.Background()
-		keyBase := fmt.Sprintf("otp:email:%s", email)
-		
-		blockKey := fmt.Sprintf("%s:block", keyBase)
-		cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
-
-		blocked, err := redisClient.Exists(ctx, blockKey).Result()
-		if err == nil && blocked == 1 {
-			ttl, _ := redisClient.TTL(ctx, blockKey).Result()
-			c.JSON(http.StatusOK, gin.H{
-				"cooldown": int(ttl.Seconds()),
-				"blocked":  true,
-			})
-			return
-		}
-
-		coolDownExist, err := redisClient.Exists(ctx, cooldownKey).Result()
-		if err == nil && coolDownExist == 1 {
-			ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
-			c.JSON(http.StatusOK, gin.H{
-				"cooldown": int(ttl.Seconds()),
-				"blocked":  false,
-			})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"cooldown": 30,
-			"blocked":  false,
-		})
-	}
-}
 
 func CheckPhoneCooldown(redisClient *redis.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
