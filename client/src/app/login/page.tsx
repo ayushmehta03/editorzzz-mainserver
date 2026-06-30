@@ -39,17 +39,13 @@ export default function LoginPage() {
       }
 
       if (!res.ok) {
-        if (res.status === 403) {
-          if (data.redirect === "/verify-email") {
-            router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
-            return; // Stop execution, leave loading=true while routing
-          }
+       
 
           if (data.redirect === "/verify-phone") {
             router.push(`/verify-phone?userId=${encodeURIComponent(data.id)}`);
             return; // Stop execution, leave loading=true while routing
           }
-        }
+        
 
         throw new Error(data?.error || data?.message || "LOGIN FAILED");
       }

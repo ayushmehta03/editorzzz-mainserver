@@ -103,10 +103,9 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		// send EMAIL otp (plain otp, async)
 
 		c.JSON(http.StatusCreated, gin.H{
-			"message": "Account registered successfully. Please verify your email.",
+			"message": "Account registered successfully. Please verify your phone.",
 		})
 	}
 }
