@@ -154,16 +154,8 @@ func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
         }
 
 
-    _, err = editorCollection.UpdateOne(
-        ctx,
-        bson.M{"_id": user.ID},
-        bson.M{
-            "$set": bson.M{
-                "otpHash":   otpHash,
-                "otpExpiry": time.Now().Add(10 * time.Minute),
-            },
-        },
-    )
+    
+        
 
     if err != nil {
         c.JSON(http.StatusInternalServerError, gin.H{
@@ -271,23 +263,10 @@ func Forgetpassword(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		otp := utils.GenerateOtp()
-		otpHash, _ := utils.HashPassword(otp)
+		
 
-		update := bson.M{
-			"$set": bson.M{
-				"otpHash":   otpHash,
-				"otpExpiry": time.Now().UTC().Add(10 * time.Minute),
-			},
-		}
+		
 
-		_, err = editorCollection.UpdateOne(ctx, filter, update)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate OTP"})
-			return
-		}
-
-		go utils.SendOTPEmail(user.Email, otp)
 
 		c.JSON(http.StatusOK, gin.H{
 			"message": "OTP sent to your email",
