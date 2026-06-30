@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trophy, Mail, Lock } from "lucide-react";
+import { Trophy, Mail, Lock, User2 } from "lucide-react";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:1100";
 
@@ -87,18 +87,18 @@ export default function LoginPage() {
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
             <label className="block text-[10px] font-bold text-[#111111] uppercase tracking-widest mb-2">
-              Email or Username
+              Phone or Username
             </label>
             <div className="relative">
               <div className="absolute left-0 top-0 bottom-0 w-12 flex items-center justify-center border-r-[3px] border-[#111111] bg-[#f0ede8] z-10">
-                <Mail size={18} strokeWidth={3} />
+                <User2 size={18} strokeWidth={3} />
               </div>
               <input
                 type="text"
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="EDITOR@EXAMPLE.COM"
+                placeholder="abcdfgh or 987654...."
                 className="w-full bg-[#fff] border-[3px] border-[#111111] py-3 pl-16 pr-4 text-sm font-['Space_Mono',_monospace] font-bold focus:bg-[#fafac8] focus:outline-none transition-none rounded-none placeholder:text-[#888888]"
               />
             </div>

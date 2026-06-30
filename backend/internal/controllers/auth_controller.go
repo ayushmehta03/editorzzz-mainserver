@@ -117,7 +117,6 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
     }
 }
 
-
 func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
     editorCollection := database.OpenCollection("editors", client)
 
@@ -135,11 +134,30 @@ func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
         ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
         defer cancel()
 
+        inputIdentifier := strings.TrimSpace(req.Identifier)
+        
+       
+        formattedPhone := inputIdentifier
+        isNumeric := true
+        for _, r := range inputIdentifier {
+            if r < '0' || r > '1' { // simple digit checking
+                if r < '0' || r > '9' {
+                    isNumeric = false
+                    break
+                }
+            }
+        }
+        
+        if isNumeric && len(inputIdentifier) == 10 {
+            formattedPhone = "+91" + inputIdentifier
+        }
+
         var user models.User
         filter := bson.M{
             "$or": []bson.M{
-                {"username": req.Identifier},
-                {"phone":    req.Identifier},
+                {"username": inputIdentifier},
+                {"phone":    inputIdentifier},
+                {"phone":    formattedPhone},
             },
         }
 
@@ -197,7 +215,6 @@ func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
         })
     }
 }
-
 func Logout() gin.HandlerFunc {
     return func(c *gin.Context) {
         c.JSON(http.StatusOK, gin.H{
