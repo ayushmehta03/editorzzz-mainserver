@@ -23,8 +23,6 @@ type UpdateProfileInput struct {
     EmploymentStatus string `json:"employmentStatus"`
 }
 
-
-
 func GetUser(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
 
@@ -110,9 +108,9 @@ func GetUser(client *mongo.Client) gin.HandlerFunc {
                     "$size": "$suggestions",
                 },
 
-                // FIXED: Changed from "$likes.user_id" to "$likes.userId" to match your models.Like struct keys
+                // FIXED: correct field name is "user_id" (matches models.Like bson tag)
                 "liked": bson.M{
-                    "$in": bson.A{currentUserID, "$likes.userId"},
+                    "$in": bson.A{currentUserID, "$likes.user_id"},
                 },
 
                 "tournament_title": bson.M{
