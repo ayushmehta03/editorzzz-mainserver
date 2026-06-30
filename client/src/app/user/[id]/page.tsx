@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, type MouseEvent } from "react";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { getUserById } from "@/lib/api";
+import { getUserById, toggleLike } from "@/lib/api";
 import { EDITING_TOOLS } from "@/lib/tools";
 import tick from "../../../../public/blue.png";
 
@@ -400,12 +400,31 @@ function EmptyState() {
 
 // ─────────────────────────────────────────────────────────────
 // GRID ITEM
+// Now does a REAL like toggle: calls the API, reflects post.liked
+// on mount, and reports the change up to ProfilePage so the
+// stat totals and the modal stay in sync.
 // ─────────────────────────────────────────────────────────────
-function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
+function GridItem({
+  post,
+  onClick,
+  onLikeChange,
+}: {
+  post: any;
+  onClick: () => void;
+  onLikeChange: (postId: string, liked: boolean, likeCount: number) => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [likedPreview, setLikedPreview] = useState(false);
-  
-  // RESTORED: Robust video URL check mapping all common extensions and Cloudinary URLs
+  const [liked, setLiked] = useState(!!post.liked);
+  const [likeCount, setLikeCount] = useState(post.like_count || 0);
+  const [pulsing, setPulsing] = useState(false);
+
+  // Keep local state synced if the parent's post data changes
+  // (e.g. after a like in the modal updates the posts array).
+  useEffect(() => {
+    setLiked(!!post.liked);
+    setLikeCount(post.like_count || 0);
+  }, [post.liked, post.like_count]);
+
   const isVideo =
     post.media_url?.includes("/video/upload/") ||
     /\.(mp4|webm|mov|m4v)$/i.test(post.media_url || "");
@@ -415,7 +434,6 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
     const video = videoRef.current;
     if (!video) return;
 
-    // RESTORED: IntersectionObserver to play/pause video when scrolling in/out of view
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) video.play().catch(() => {});
@@ -423,15 +441,37 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
       },
       { threshold: 0.6 }
     );
-    
+
     observer.observe(video);
     return () => observer.disconnect();
   }, [isVideo]);
 
-  const handleLikePreview = (event: MouseEvent<HTMLButtonElement>) => {
+  const handleLikeClick = async (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    setLikedPreview(true);
-    setTimeout(() => setLikedPreview(false), 520);
+
+    const prevLiked = liked;
+    const prevCount = likeCount;
+
+    // optimistic update
+    const nextLiked = !prevLiked;
+    const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+    setLiked(nextLiked);
+    setLikeCount(nextCount);
+    setPulsing(true);
+    setTimeout(() => setPulsing(false), 280);
+
+    try {
+      const res = await toggleLike(post._id);
+      // reconcile with server response in case of race conditions
+      setLiked(res.liked);
+      const finalCount = Math.max(0, prevCount + (res.liked ? 1 : -1));
+      setLikeCount(finalCount);
+      onLikeChange(post._id, res.liked, finalCount);
+    } catch {
+      // revert on failure
+      setLiked(prevLiked);
+      setLikeCount(prevCount);
+    }
   };
 
   return (
@@ -459,7 +499,6 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
         />
       )}
 
-      {/* Gradient overlay mimicking hover from previous iterations */}
       <div
         style={{
           position: "absolute",
@@ -478,9 +517,9 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
       >
         <motion.button
           type="button"
-          onClick={handleLikePreview}
+          onClick={handleLikeClick}
           whileTap={{ scale: 0.86 }}
-          animate={likedPreview ? { scale: [1, 1.22, 1] } : { scale: 1 }}
+          animate={pulsing ? { scale: [1, 1.22, 1] } : { scale: 1 }}
           transition={{ duration: 0.28 }}
           style={{
             display: "flex",
@@ -495,14 +534,14 @@ function GridItem({ post, onClick }: { post: any; onClick: () => void }) {
             padding: 0,
             pointerEvents: "auto",
           }}
-          aria-label="Like preview"
+          aria-label={liked ? "Unlike" : "Like"}
         >
           <Heart
             size={14}
-            fill={likedPreview ? "#fff" : "none"}
-            style={{ filter: likedPreview ? "drop-shadow(0 0 8px rgba(255,255,255,0.9))" : "none" }}
+            fill={liked ? "#fff" : "none"}
+            style={{ filter: liked ? "drop-shadow(0 0 8px rgba(255,255,255,0.9))" : "none" }}
           />
-          {post.like_count || 0}
+          {likeCount}
         </motion.button>
         <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <MessageCircle size={14} /> {post.suggestion_count || 0}
@@ -540,6 +579,17 @@ export default function ProfilePage() {
     }
     fetchUser();
   }, [id]);
+
+  // Single source of truth for a like change, no matter whether it
+  // came from the grid card or from PostCard inside the modal.
+  const handlePostLikeChange = (postId: string, liked: boolean, likeCount: number) => {
+    setPosts((prev) =>
+      prev.map((p) => (p._id === postId ? { ...p, liked, like_count: likeCount } : p))
+    );
+    setSelectedPost((prev: any) =>
+      prev && prev._id === postId ? { ...prev, liked, like_count: likeCount } : prev
+    );
+  };
 
   const totalLikes = posts.reduce((s, p) => s + (p.like_count || 0), 0);
   const totalScore = user?.total_score ?? 0;
@@ -717,8 +767,11 @@ export default function ProfilePage() {
                         {posts.map((post, i) => (
                           <motion.div key={post._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} style={{ aspectRatio: "4/5", border: "2px solid #111", borderRadius: 8, overflow: "hidden", background: "#000" }}>
                             
-                            {/* Abstracted to perfectly handle IntersectionObserver and proper tag detection */}
-                            <GridItem post={post} onClick={() => setSelectedPost(post)} />
+                            <GridItem
+                              post={post}
+                              onClick={() => setSelectedPost(post)}
+                              onLikeChange={handlePostLikeChange}
+                            />
                             
                           </motion.div>
                         ))}
@@ -780,7 +833,7 @@ export default function ProfilePage() {
                 </button>
                 <div style={{ position: "relative", width: "100%", maxWidth: 620, maxHeight: "calc(100dvh - 72px)", overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", pointerEvents: "auto" }}>
                   <div style={{ overflow: "visible", background: "transparent" }}>
-                    <PostCard post={selectedPost} />
+                    <PostCard post={selectedPost} onLikeChange={handlePostLikeChange} />
                   </div>
                 </div>
               </motion.div>
