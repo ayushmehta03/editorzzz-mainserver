@@ -179,14 +179,14 @@ export function getSuggestions(
       },
     }
   );
+
 }
+
 export function getUserById(id: string) {
+  const token = getToken();
   return apiRequest(`/api/user/${id}`, {
     method: "GET",
-     headers: {
-        Authorization: `Bearer ${getToken()}`, 
-      },
-   
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
 }
 
