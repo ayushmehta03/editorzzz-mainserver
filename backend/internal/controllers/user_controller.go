@@ -397,47 +397,67 @@ func GetMyPosts(client *mongo.Client) gin.HandlerFunc {
 		}
 
 		pipeline := mongo.Pipeline{
-			{{"$match", bson.M{
-				"user_id":   userID,
-				"is_judged": true,
-			}}},
-			{{"$sort", bson.M{"created_at": -1}}},
-			{{"$lookup", bson.M{
-				"from":         "likes",
-				"localField":   "_id",
-				"foreignField": "submission_id",
-				"as":           "likes",
-			}}},
-			{{"$lookup", bson.M{
-				"from":         "suggestions",
-				"localField":   "_id",
-				"foreignField": "submission_id",
-				"as":           "suggestions",
-			}}},
-			{{"$lookup", bson.M{
-				"from":         "tournaments",
-				"localField":   "tournament_id",
-				"foreignField": "_id",
-				"as":           "tournament",
-			}}},
-			{{"$addFields", bson.M{
-				"like_count":        bson.M{"$size": "$likes"},
-				"suggestion_count":  bson.M{"$size": "$suggestions"},
-				"tournament_title":  bson.M{"$arrayElemAt": bson.A{"$tournament.title", 0}},
-				"tournament_number": bson.M{"$arrayElemAt": bson.A{"$tournament.number", 0}},
-			}}},
-			{{"$project", bson.M{
-				"_id":               1,
-				"media_url":         1,
-				"media_type":        1,
-				"tournament_id":     1,
-				"tournament_title":  1,
-				"tournament_number": 1,
-				"like_count":        1,
-				"suggestion_count":  1,
-				"created_at":        1,
-			}}},
-		}
+    {{"$match", bson.M{
+        "user_id":   userID,
+        "is_judged": true,
+    }}},
+    {{"$sort", bson.M{"created_at": -1}}},
+    {{"$lookup", bson.M{
+        "from":         "likes",
+        "localField":   "_id",
+        "foreignField": "submission_id",
+        "as":           "likes",
+    }}},
+    // NEW: separately check whether the current user liked it
+    {{"$lookup", bson.M{
+        "from": "likes",
+        "let":  bson.M{"submissionId": "$_id"},
+        "pipeline": mongo.Pipeline{
+            {{"$match", bson.M{
+                "$expr": bson.M{
+                    "$and": bson.A{
+                        bson.M{"$eq": bson.A{"$submission_id", "$$submissionId"}},
+                        bson.M{"$eq": bson.A{"$user_id", userID}},
+                    },
+                },
+            }}},
+        },
+        "as": "user_like",
+    }}},
+    {{"$lookup", bson.M{
+        "from":         "suggestions",
+        "localField":   "_id",
+        "foreignField": "submission_id",
+        "as":           "suggestions",
+    }}},
+    {{"$lookup", bson.M{
+        "from":         "tournaments",
+        "localField":   "tournament_id",
+        "foreignField": "_id",
+        "as":           "tournament",
+    }}},
+    {{"$addFields", bson.M{
+        "like_count":        bson.M{"$size": "$likes"},
+        "suggestion_count":  bson.M{"$size": "$suggestions"},
+        "tournament_title":  bson.M{"$arrayElemAt": bson.A{"$tournament.title", 0}},
+        "tournament_number": bson.M{"$arrayElemAt": bson.A{"$tournament.number", 0}},
+        "liked": bson.M{
+            "$gt": bson.A{bson.M{"$size": "$user_like"}, 0},
+        },
+    }}},
+    {{"$project", bson.M{
+        "_id":               1,
+        "media_url":         1,
+        "media_type":        1,
+        "tournament_id":     1,
+        "tournament_title":  1,
+        "tournament_number": 1,
+        "like_count":        1,
+        "suggestion_count":  1,
+        "liked":             1, 
+        "created_at":        1,
+    }}},
+}
 
 		cursor, err := submissionCollection.Aggregate(ctx, pipeline)
 		if err != nil {

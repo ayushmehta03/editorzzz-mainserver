@@ -15,6 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
+
 func GetFeed(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
         userIDHex := c.GetString("user_id")
