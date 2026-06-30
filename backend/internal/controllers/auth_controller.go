@@ -297,10 +297,12 @@ func Forgetpassword(client *mongo.Client) gin.HandlerFunc {
     }
 }
 
+
 func ResetPassword(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
         var req struct {
             Identifier  string `json:"identifier" binding:"required"` // Username or Phone
+            OTP         string `json:"otp" binding:"required"`        // Added OTP field back for verification
             NewPassword string `json:"new_password" binding:"required"`
         }
 
@@ -328,7 +330,15 @@ func ResetPassword(client *mongo.Client) gin.HandlerFunc {
             return
         }
 
-       
+        if user.VerificationID == "" {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "No active phone verification found"})
+            return
+        }
+
+        if err := utils.MessageCentralVerifyOTP(user.VerificationID, req.OTP); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid or expired OTP"})
+            return
+        }
 
         hashedPassword, err := utils.HashPassword(req.NewPassword)
         if err != nil {
@@ -357,9 +367,6 @@ func ResetPassword(client *mongo.Client) gin.HandlerFunc {
         })
     }
 }
-
-
-
 func CheckPhoneCooldown(redisClient *redis.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID := c.Query("user_id")
