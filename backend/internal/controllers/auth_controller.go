@@ -342,33 +342,52 @@ func ResetPassword(client *mongo.Client) gin.HandlerFunc {
         })
     }
 }
-func CheckPhoneCooldown(redisClient *redis.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		userID := c.Query("user_id")
-		if userID == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "User ID is required"})
-			return
-		}
+func CheckPhoneCooldown(redisClient *redis.Client, mongoClient *mongo.Client) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        userID := c.Query("user_id")
+        identifier := c.Query("identifier") 
 
-		ctx := context.Background()
-		keyBase := fmt.Sprintf("otp:phone:%s", userID)
-		
-		blockKey := fmt.Sprintf("%s:block", keyBase)
-		cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
+        ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+        defer cancel()
 
-		if blocked, _ := redisClient.Exists(ctx, blockKey).Result(); blocked == 1 {
-			ttl, _ := redisClient.TTL(ctx, blockKey).Result()
-			c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": true})
-			return
-		}
+        if userID == "" && identifier != "" {
+            editorCollection := database.OpenCollection("editors", mongoClient)
+            filter := bson.M{
+                "$or": []bson.M{
+                    {"username": identifier},
+                    {"phone":    identifier},
+                },
+            }
 
-		if exists, _ := redisClient.Exists(ctx, cooldownKey).Result(); exists == 1 {
-			ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
-			c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": false})
-			return
-		}
+            var user struct {
+                ID primitive.ObjectID `bson:"_id"`
+            }
+            if err := editorCollection.FindOne(ctx, filter).Decode(&user); err == nil {
+                userID = user.ID.Hex()
+            }
+        }
 
-		// 3. Mount fallback
-		c.JSON(http.StatusOK, gin.H{"cooldown": 30, "blocked": false})
-	}
+        if userID == "" {
+            c.JSON(http.StatusOK, gin.H{"cooldown": 0, "blocked": false})
+            return
+        }
+
+        keyBase := fmt.Sprintf("otp:phone:%s", userID)
+        blockKey := fmt.Sprintf("%s:block", keyBase)
+        cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
+
+        if blocked, _ := redisClient.Exists(ctx, blockKey).Result(); blocked == 1 {
+            ttl, _ := redisClient.TTL(ctx, blockKey).Result()
+            c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": true})
+            return
+        }
+
+        if exists, _ := redisClient.Exists(ctx, cooldownKey).Result(); exists == 1 {
+            ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
+            c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": false})
+            return
+        }
+
+        c.JSON(http.StatusOK, gin.H{"cooldown": 0, "blocked": false})
+    }
 }
