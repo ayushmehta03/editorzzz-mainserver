@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ForgotPassword } from "@/lib/api";
 import { toast, Toaster } from "sonner";
-import { ArrowLeft, Mail, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, User, KeyRound, ShieldCheck } from "lucide-react"; // Replaced Mail with User
 
 export default function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState("");
@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
 
     if (!identifier.trim()) {
-      toast.error("ENTER EMAIL OR USERNAME");
+      toast.error("ENTER PHONE OR USERNAME"); // Updated error text
       return;
     }
 
@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
       toast.success(res.message?.toUpperCase() || "OTP SENT SUCCESSFULLY");
 
       setTimeout(() => {
-        router.push(`/reset-password?identifier=${identifier}`);
+        router.push(`/reset-password?identifier=${encodeURIComponent(identifier)}`);
       }, 1000);
     } catch (err: any) {
       toast.error(err?.message?.toUpperCase() || "SOMETHING WENT WRONG");
@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
           Editorzzz
         </div>
         
-        <div className="w-[84px]" /> {/* Spacer to keep title centered */}
+        <div className="w-[84px]" />
       </nav>
 
       {/* Main Content Area */}
@@ -78,15 +78,15 @@ export default function ForgotPasswordPage() {
             {/* Input Field */}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-widest text-[#111111] mb-2">
-                Email or Username
+                Phone number or Username {/* Updated label text */}
               </label>
               <div className="relative flex items-center border-[3px] border-[#111111] bg-[#fff] focus-within:bg-[#fafac8]">
                 <div className="pl-4 flex items-center justify-center text-[#111111]">
-                  <Mail size={18} strokeWidth={3} />
+                  <User size={18} strokeWidth={3} /> {/* Replaced Mail icon with User icon */}
                 </div>
                 <input
                   type="text"
-                  placeholder="NAME@EMAIL.COM"
+                  placeholder="USERNAME OR 987654...." // Updated placeholder
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className="w-full py-4 px-4 bg-transparent outline-none font-['Space_Mono',_monospace] text-sm font-bold text-[#111111] placeholder:text-[#555555]"

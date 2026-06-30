@@ -301,8 +301,8 @@ func Forgetpassword(client *mongo.Client) gin.HandlerFunc {
 func ResetPassword(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
         var req struct {
-            Identifier  string `json:"identifier" binding:"required"` // Username or Phone
-            OTP         string `json:"otp" binding:"required"`        // Added OTP field back for verification
+            Identifier  string `json:"identifier" binding:"required"` 
+            OTP         string `json:"otp" binding:"required"`        
             NewPassword string `json:"new_password" binding:"required"`
         }
 
@@ -348,7 +348,7 @@ func ResetPassword(client *mongo.Client) gin.HandlerFunc {
 
         update := bson.M{
             "$set": bson.M{
-                "passwordHash": hashedPassword,
+                "password": hashedPassword,
                 "updated_at":   time.Now(),
             },
             "$unset": bson.M{
