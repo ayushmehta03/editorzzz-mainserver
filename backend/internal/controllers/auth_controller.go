@@ -89,7 +89,6 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 		otpHash, _ := utils.HashPassword(otp)
 
 		user.PasswordHash = hashedPassword
-		user.IsEmailVerified = false
 		user.IsPhoneVerified = false
 		user.ProfileImage = avatarURL
 		user.OtpHash = otpHash
@@ -105,7 +104,6 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 		}
 
 		// send EMAIL otp (plain otp, async)
-		go utils.SendOTPEmail(user.Email, otp)
 
 		c.JSON(http.StatusCreated, gin.H{
 			"message": "Account registered successfully. Please verify your email.",
@@ -154,16 +152,7 @@ func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
             c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid identifier or password"})
             return
         }
-if !user.IsEmailVerified {
 
-    otp := utils.GenerateOtp()
-    otpHash, err := utils.HashPassword(otp)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to generate email OTP",
-        })
-        return
-    }
 
     _, err = editorCollection.UpdateOne(
         ctx,
@@ -183,16 +172,9 @@ if !user.IsEmailVerified {
         return
     }
 
-    go utils.SendOTPEmail(user.Email, otp)
 
-    c.JSON(http.StatusForbidden, gin.H{
-        "error":    "Email not verified",
-        "redirect": "/verify-email",
-        "email":    user.Email,
-    })
+    
 
-    return
-}
 if !user.IsPhoneVerified {
 
     verificationId, err := utils.MessageCentralSendOTP(user.Phone)
