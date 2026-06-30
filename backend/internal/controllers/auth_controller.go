@@ -24,7 +24,6 @@ type UpdateProfileReq struct {
 	Bio       *string   `json:"bio"`
 	Skills    *[]string `json:"skills"`
 }
-
 func RegisterUser(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
 
@@ -45,7 +44,6 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
             return
         }
 
-        // 2. Hash password
         hashedPassword, err := utils.HashPassword(user.PasswordHash)
         if err != nil {
             c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal server error"})
@@ -57,17 +55,38 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 
         editorCollection := database.OpenCollection("editors", client)
 
-        // 3. Check for existing user by username only
-        filter := bson.M{"username": user.UserName}
-
-        count, err := editorCollection.CountDocuments(ctx, filter)
-        if err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing user"})
-            return
+        // FIXED: Clean and normalize the phone number input
+        cleanedPhone := strings.TrimSpace(user.Phone)
+        isNumeric := true
+        for _, r := range cleanedPhone {
+            if r < '0' || r > '9' {
+                isNumeric = false
+                break
+            }
+        }
+        
+        if isNumeric && len(cleanedPhone) == 10 {
+            cleanedPhone = "+91" + cleanedPhone
         }
 
-        if count > 0 {
-            c.JSON(http.StatusConflict, gin.H{"error": "Username already exists"})
+        filter := bson.M{
+            "$or": []bson.M{
+                {"username": user.UserName},
+                {"phone":    cleanedPhone},
+            },
+        }
+
+        var existingUser models.User
+        err = editorCollection.FindOne(ctx, filter).Decode(&existingUser)
+        if err == nil {
+            if existingUser.UserName == user.UserName {
+                c.JSON(http.StatusConflict, gin.H{"error": "Username already exists"})
+                return
+            }
+            c.JSON(http.StatusConflict, gin.H{"error": "Phone number already exists"})
+            return
+        } else if err != mongo.ErrNoDocuments {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing user"})
             return
         }
 
@@ -76,23 +95,20 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
             url.QueryEscape(user.UserName),
         )
 
-        phone := strings.TrimSpace(user.Phone)
-        verificationID, err := utils.MessageCentralSendOTP(phone)
+        verificationID, err := utils.MessageCentralSendOTP(cleanedPhone)
         if err != nil {
             c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send phone OTP"})
             return
         }
 
-        // 6. Generate fallback/internal OTP and hash it
         otp := utils.GenerateOtp()
         otpHash, _ := utils.HashPassword(otp)
 
-        // 7. Ensure a MongoDB ID is assigned
         if user.ID.IsZero() {
             user.ID = primitive.NewObjectID()
         }
 
-        // 8. Populate all user fields directly onto the struct
+        user.Phone = cleanedPhone 
         user.PasswordHash = hashedPassword
         user.IsPhoneVerified = false
         user.VerificationID = verificationID
@@ -104,7 +120,6 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
         user.CreatedAt = time.Now()
         user.UpdatedAt = time.Now()
 
-        // 9. Save to database
         if _, err := editorCollection.InsertOne(ctx, user); err != nil {
             c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to register user"})
             return
