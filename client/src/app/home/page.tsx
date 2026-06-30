@@ -60,7 +60,8 @@ function FeaturedPost({ post }: { post: { title: string; descreption: string; ba
       transition={{ duration: 0.35, ease: "easeOut" }}
       style={{
         marginBottom: "32px",
-        border: "3px solid #111111",
+        border: "2px solid #111111",
+        borderRadius: "10px",
         background: "#111111",
         overflow: "hidden",
       }}
@@ -71,7 +72,6 @@ function FeaturedPost({ post }: { post: { title: string; descreption: string; ba
           position: "relative",
           width: "100%",
           aspectRatio: "16 / 7",
-          borderBottom: "3px solid #111111",
           overflow: "hidden",
         }}
       >
@@ -98,8 +98,7 @@ function FeaturedPost({ post }: { post: { title: string; descreption: string; ba
             left: 0,
             background: "#fafac8",
             color: "#111111",
-            borderRight: "3px solid #111111",
-            borderBottom: "3px solid #111111",
+            borderBottomRightRadius: "8px",
             padding: "8px 14px",
             display: "flex",
             alignItems: "center",
@@ -121,7 +120,6 @@ function FeaturedPost({ post }: { post: { title: string; descreption: string; ba
           Featured
         </motion.div>
 
-        {/* Gradient overlay */}
         <div
           style={{
             position: "absolute",
@@ -220,7 +218,8 @@ export default function HomePage() {
         {user && <WelcomeToast name={user.name} />}
 
         {/* Sticky Tab Bar */}
-        <div className="sticky top-0 z-30 bg-[#f0ede8] border-b-[3px] border-[#111111] flex">
+        <div className="sticky top-0 z-30 bg-[#f0ede8]/95 px-4 py-3 backdrop-blur-sm">
+          <div className="mx-auto flex w-full max-w-[860px] rounded-[10px] border-2 border-[#111111] bg-[#fffdf8] p-1">
           {tabs.map((tab, i) => {
             const Icon = tab.icon;
             const active = mode === tab.key;
@@ -229,19 +228,18 @@ export default function HomePage() {
                 key={tab.key}
                 onClick={() => setMode(tab.key as any)}
                 className={`
-                  flex-1 flex items-center justify-center gap-2 py-4
+                  flex-1 flex items-center justify-center gap-2 rounded-[7px] py-3
                   font-['Space_Grotesk',sans-serif] font-black text-[13px] uppercase tracking-[0.08em]
-                  transition-none
-                  ${i < tabs.length - 1 ? "border-r-[3px] border-[#111111]" : ""}
+                  transition-colors
                   ${active ? "bg-[#111111] text-[#f0ede8]" : "bg-[#f0ede8] text-[#111111] hover:bg-[#fafac8]"}
                 `}
               >
                 <Icon size={15} strokeWidth={3} />
-                {tab.label}
+                <span className={i === 1 ? "hidden sm:inline" : ""}>{tab.label}</span>
                 {tab.key === "vote" && contests.length > 0 && (
                   <span
-                    className={`text-[9px] font-bold px-2 py-[2px] border-[1.5px] ${
-                      active ? "border-[#f0ede8] text-[#f0ede8]" : "border-[#111111] text-[#111111]"
+                    className={`rounded-[4px] text-[9px] font-bold px-2 py-[2px] ${
+                      active ? "bg-[#f0ede8] text-[#111111]" : "bg-[#111111] text-[#f0ede8]"
                     }`}
                   >
                     {contests.length} LIVE
@@ -250,9 +248,10 @@ export default function HomePage() {
               </button>
             );
           })}
+          </div>
         </div>
 
-        <main className="flex-1 px-6 lg:px-10 py-8 max-w-[860px] mx-auto w-full">
+        <main className="flex-1 px-4 sm:px-6 lg:px-10 py-8 max-w-[860px] mx-auto w-full">
           <AnimatePresence mode="wait">
 
             {/* ── FEED ── */}
@@ -264,12 +263,12 @@ export default function HomePage() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               >
-                <div className="border-b-[3px] border-[#111111] pb-4 mb-8 flex items-end justify-between">
+                <div className="mb-8 flex items-end justify-between gap-4">
                   <div>
                     <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">
                       What's happening
                     </p>
-                    <h2 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111]">
+                    <h2 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-normal text-[#111111]">
                       Featured Feed
                     </h2>
                   </div>
@@ -284,13 +283,13 @@ export default function HomePage() {
                 {!loading && featuredPost && <FeaturedPost post={featuredPost} />}
 
                 {loading ? (
-                  <div className="border-[3px] border-[#111111] p-10 text-center">
+                  <div className="rounded-[10px] border-2 border-[#111111] bg-[#fffdf8] p-10 text-center">
                     <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">
                       Loading feed...
                     </p>
                   </div>
                 ) : posts.length === 0 ? (
-                  <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
+                  <div className="rounded-[10px] border-2 border-[#111111] bg-[#fffdf8] p-10 text-center">
                     <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase tracking-tight text-[#111111]">
                       YOU'VE HIT THE END
                     </p>
@@ -317,11 +316,11 @@ export default function HomePage() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               >
-                <div className="border-b-[3px] border-[#111111] pb-4 mb-8">
+                <div className="mb-8">
                   <p className="font-['Space_Mono',monospace] text-[10px] font-bold uppercase tracking-[0.15em] text-[#555555] mb-1">
                     Community Choice Awards
                   </p>
-                  <h1 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-tight text-[#111111] flex items-center gap-3">
+                  <h1 className="text-3xl font-['Space_Grotesk',sans-serif] font-black uppercase tracking-normal text-[#111111] flex items-center gap-3">
                     <Trophy size={28} strokeWidth={3} />
                     Live Voting
                   </h1>
@@ -331,13 +330,13 @@ export default function HomePage() {
                 </div>
 
                 {loading ? (
-                  <div className="border-[3px] border-[#111111] p-10 text-center">
+                  <div className="rounded-[10px] border-2 border-[#111111] bg-[#fffdf8] p-10 text-center">
                     <p className="font-['Space_Mono',monospace] text-[11px] uppercase tracking-[0.15em] text-[#555555] animate-pulse">
                       Loading voting action ...
                     </p>
                   </div>
                 ) : !contests || contests.length === 0 ? (
-                  <div className="p-10 border-[3px] border-[#111111] bg-[#fff] text-center">
+                  <div className="rounded-[10px] border-2 border-[#111111] bg-[#fffdf8] p-10 text-center">
                     <Trophy size={32} strokeWidth={2} className="mx-auto mb-4 text-[#555555]" />
                     <p className="font-['Space_Grotesk',sans-serif] text-xl font-black uppercase text-[#111111]">
                       NO ACTIVE VOTING
@@ -347,29 +346,29 @@ export default function HomePage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {contests.map((contest) => (
                       <div
                         key={contest._id || contest.id}
-                        className="bg-[#fff] border-[3px] border-[#111111] relative flex flex-col"
+                        className="bg-[#fffdf8] border-2 border-[#111111] rounded-[10px] relative flex flex-col overflow-hidden"
                       >
-                        <div className="relative h-48 border-b-[3px] border-[#111111] bg-[#111111]">
+                        <div className="relative h-48 bg-[#111111]">
                           <img
                             src={contest.banner || "/fallback.jpg"}
                             alt={contest.title}
                             className="w-full h-full object-cover opacity-90"
                           />
-                          <div className="absolute top-0 left-0 bg-[#111111] text-[#f0ede8] border-r-[3px] border-b-[3px] border-[#111111] px-3 py-2 font-black text-xs">
+                          <div className="absolute top-3 left-3 rounded-[6px] bg-[#111111] text-[#f0ede8] px-3 py-2 font-black text-xs">
                             <ContestTimer endTime={contest.voting_end_time} />
                           </div>
-                          <div className="absolute bottom-0 right-0 bg-[#fafac8] text-[#111111] border-l-[3px] border-t-[3px] border-[#111111] px-4 py-2 text-sm font-['Space_Grotesk',sans-serif] font-black uppercase tracking-widest">
+                          <div className="absolute bottom-3 right-3 rounded-[6px] bg-[#fafac8] text-[#111111] px-4 py-2 text-sm font-['Space_Grotesk',sans-serif] font-black uppercase tracking-widest">
                             ₹{contest.prize_pool?.toLocaleString() || 0}
                           </div>
                         </div>
                         <div className="p-6 flex-1 flex flex-col">
                           <div className="mb-6">
                             <div className="flex items-center gap-2 mb-2">
-                              <span className="bg-[#111111] text-[#f0ede8] text-[10px] uppercase tracking-[0.1em] px-2 py-1 font-bold">
+                              <span className="rounded-[4px] bg-[#111111] text-[#f0ede8] text-[10px] uppercase tracking-[0.1em] px-2 py-1 font-bold">
                                 {contest.category || contest.type || "FRAME"}
                               </span>
                               {contest.number && (
@@ -379,7 +378,7 @@ export default function HomePage() {
                                 </span>
                               )}
                             </div>
-                            <h3 className="text-2xl font-['Space_Grotesk',sans-serif] font-black text-[#111111] uppercase leading-none mt-3">
+                            <h3 className="text-2xl font-['Space_Grotesk',sans-serif] font-black text-[#111111] uppercase leading-tight mt-3 tracking-normal">
                               {contest.title || "UNTITLED FRAME"}
                             </h3>
                           </div>
@@ -394,7 +393,7 @@ export default function HomePage() {
                                 )}% FULL
                               </span>
                             </div>
-                            <div className="w-full h-4 border-[2px] border-[#111111] bg-[#f0ede8]">
+                            <div className="w-full h-3 rounded-full bg-[#f0ede8] ring-1 ring-[#111111] overflow-hidden">
                               <motion.div
                                 initial={{ width: 0 }}
                                 animate={{
@@ -413,7 +412,7 @@ export default function HomePage() {
                               if (contest.slug || contest.id)
                                 window.location.href = `/contest/${contest.id}`;
                             }}
-                            className="mt-6 w-full py-4 text-sm font-['Space_Grotesk',sans-serif] font-black text-[#f0ede8] bg-[#111111] border-[3px] border-[#111111] uppercase tracking-[0.08em] hover:bg-[#f0ede8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] transition-none flex items-center justify-center gap-2"
+                            className="mt-6 w-full rounded-[7px] py-4 text-sm font-['Space_Grotesk',sans-serif] font-black text-[#f0ede8] bg-[#111111] uppercase tracking-[0.08em] hover:bg-[#fafac8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] transition-colors flex items-center justify-center gap-2"
                           >
                             Enter Frame <ChevronRight size={18} strokeWidth={3} />
                           </button>

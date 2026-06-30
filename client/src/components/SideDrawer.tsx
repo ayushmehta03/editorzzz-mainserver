@@ -1,8 +1,20 @@
 "use client";
 
-import { Home, Trophy, Layers, X, LogOut, HelpCircle, Radar, Send, MessageSquare, LogIn } from "lucide-react";
+import {
+  Home,
+  Trophy,
+  Layers,
+  X,
+  LogOut,
+  HelpCircle,
+  Radar,
+  Send,
+  MessageSquare,
+  LogIn,
+  type LucideIcon,
+} from "lucide-react";
 import { FaDiscord } from "react-icons/fa";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { getMe } from "@/lib/api";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,11 +24,19 @@ interface Props {
   onClose: () => void;
 }
 
+const navItems = [
+  { name: "Home", href: "/home", icon: Home },
+  { name: "Contests", href: "/contests", icon: Trophy },
+  { name: "My Contests", href: "/my-contests", icon: Layers },
+  { name: "Radar", href: "/radar", icon: Radar },
+];
+
 export default function AppDrawer({ open, onClose }: Props) {
   const [user, setUser] = useState<any>(null);
   const pathname = usePathname();
   const router = useRouter();
 
+  // Fetch User
   useEffect(() => {
     async function fetchUser() {
       try {
@@ -27,59 +47,65 @@ export default function AppDrawer({ open, onClose }: Props) {
     fetchUser();
   }, []);
 
+  // Lock background scroll when drawer is open
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [open]);
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     router.push("/login");
   };
 
-  const navItems = [
-    { name: "Home", href: "/home", icon: Home },
-    { name: "Contests", href: "/contests", icon: Trophy },
-    { name: "My Contests", href: "/my-contests", icon: Layers },
-    { name: "Radar", href: "/radar", icon: Radar },
-  ];
-
   return (
     <>
-      {/* Mobile Overlay */}
       {open && (
         <div
           onClick={onClose}
-          className="fixed inset-0 bg-[#111111]/80 z-40 lg:hidden cursor-pointer"
+          className="fixed inset-0 z-40 cursor-pointer bg-[#111111]/70 backdrop-blur-[2px] lg:hidden"
         />
       )}
 
       <aside
         className={`
-          fixed top-0 left-0 z-50 h-screen w-72 flex flex-col
-          bg-[#f0ede8] border-r-[3px] border-[#111111] text-[#111111]
-          transition-transform duration-200 ease-linear
+          fixed left-0 top-0 z-50 flex h-[100dvh] w-72 flex-col
+          border-r-2 border-[#111111] bg-[#f0ede8] text-[#111111]
+          transition-transform duration-200 ease-out
           ${open ? "translate-x-0" : "-translate-x-full"}
           lg:translate-x-0
         `}
       >
-        {/* Header */}
-        <div className="flex justify-between items-center p-5 border-b-[3px] border-[#111111] bg-[#111111] text-[#f0ede8]">
-          <h2 className="font-['Space_Grotesk',_sans-serif] font-black text-xl uppercase tracking-[0.08em]">
-            Editorzzz
-          </h2>
-          <button
-            onClick={onClose}
-            className="lg:hidden p-1 border-[2px] border-[#f0ede8] bg-[#111111] hover:bg-[#f0ede8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] transition-none"
-          >
-            <X size={20} strokeWidth={3} />
-          </button>
+        {/* Header - Shrinks to fit */}
+        <div className="shrink-0 px-5 pb-4 pt-5">
+          <div className="flex items-center justify-between">
+            <Link href="/home" onClick={onClose} className="group">
+              <p className="font-['Space_Grotesk',_sans-serif] text-2xl font-black uppercase leading-none tracking-normal">
+                Editorzzz
+              </p>
+            </Link>
+
+            <button
+              onClick={onClose}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[7px] bg-[#111111] text-[#f0ede8] hover:bg-[#fafac8] hover:text-[#111111] lg:hidden"
+              aria-label="Close menu"
+            >
+              <X size={19} strokeWidth={3} />
+            </button>
+          </div>
         </div>
 
-        {/* Navigation Content */}
-        <nav className="flex-1 p-5 space-y-8 overflow-y-auto">
-
-          {/* CORE BLOCK */}
-          <div>
-            <span className="block mb-4 text-[10px] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.1em] text-[#555555]">
-              Core
-            </span>
-            <div className="space-y-3">
+        {/* Scrollable Nav Area */}
+        <nav className="flex-1 space-y-7 overflow-y-auto px-4 pb-4">
+          <section>
+            <SectionLabel>Navigate</SectionLabel>
+            <div className="rounded-[10px] bg-[#fffdf8] p-1 ring-1 ring-[#111111]">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
@@ -90,42 +116,34 @@ export default function AppDrawer({ open, onClose }: Props) {
                     href={item.href}
                     onClick={onClose}
                     className={`
-                      group flex items-center gap-3 p-3 border-[2px] border-[#111111] transition-none
-                      font-['Space_Mono',_monospace] font-bold uppercase tracking-widest text-sm
-                      active:translate-x-[2px] active:translate-y-[2px]
+                      flex items-center gap-3 rounded-[8px] px-3 py-3
+                      font-['Space_Mono',_monospace] text-sm font-bold uppercase tracking-[0.08em]
+                      transition-colors
                       ${
                         active
                           ? "bg-[#111111] text-[#f0ede8]"
-                          : "bg-[#f0ede8] text-[#111111] hover:bg-[#fafac8]"
+                          : "text-[#111111] hover:bg-[#fafac8]"
                       }
                     `}
                   >
-                    <Icon size={20} strokeWidth={3} />
+                    <Icon size={19} strokeWidth={2.75} />
                     <span>{item.name}</span>
                   </Link>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          {/* IDENTITY BLOCK */}
           {user && (
-            <div className="pt-6 border-t-[3px] border-[#111111]">
-              <span className="block mb-4 text-[10px] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.1em] text-[#555555]">
-                Identity
-              </span>
+            <section>
+              <SectionLabel>Portfolio</SectionLabel>
               <Link
                 href="/profile"
                 onClick={onClose}
                 className={`
-                  group flex items-center gap-3 p-3 border-[2px] border-[#111111] transition-none
-                  font-['Space_Mono',_monospace] font-bold uppercase tracking-widest text-sm
-                  active:translate-x-[2px] active:translate-y-[2px]
-                  ${
-                    pathname === "/profile"
-                      ? "bg-[#111111] text-[#f0ede8]"
-                      : "bg-[#f0ede8] text-[#111111] hover:bg-[#fafac8]"
-                  }
+                  flex items-center gap-3 rounded-[10px] bg-[#fffdf8] p-3 ring-1 ring-[#111111]
+                  transition-colors hover:bg-[#fafac8]
+                  ${pathname === "/profile" ? "bg-[#111111] text-[#f0ede8] hover:bg-[#111111]" : ""}
                 `}
               >
                 <img
@@ -133,107 +151,135 @@ export default function AppDrawer({ open, onClose }: Props) {
                     user.profile_image ||
                     `https://ui-avatars.com/api/?name=${user.name}&background=111111&color=f0ede8&rounded=false&bold=true`
                   }
-                  className={`h-8 w-8 object-cover border-[2px] ${
-                    pathname === "/profile" ? "border-[#f0ede8]" : "border-[#111111]"
-                  }`}
+                  className="h-10 w-10 shrink-0 rounded-[7px] object-cover ring-1 ring-current"
                   alt="profile"
                 />
-                <span>Portfolio</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-['Space_Grotesk',_sans-serif] text-sm font-black uppercase tracking-normal">
+                    {user.name || "Portfolio"}
+                  </span>
+                  <span className="mt-0.5 block truncate font-['Space_Mono',_monospace] text-[10px] font-bold uppercase tracking-[0.12em] opacity-70">
+                    @{user.username || "profile"}
+                  </span>
+                </span>
               </Link>
-            </div>
+            </section>
           )}
 
-          {/* SYSTEM BLOCK */}
-          <div className="pt-6 border-t-[3px] border-[#111111]">
-            <span className="block mb-4 text-[10px] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.1em] text-[#555555]">
-              System
-            </span>
-            <div className="flex flex-col gap-2">
-              <Link
-                href="/faq"
-                onClick={onClose}
-                className={`
-                  group flex items-center gap-3 py-2 transition-none w-fit
-                  font-['Space_Mono',_monospace] font-bold uppercase tracking-widest text-sm
-                  ${
-                    pathname === "/faq"
-                      ? "text-[#111111] pl-3 border-l-[3px] border-[#111111] -ml-[3px]"
-                      : "text-[#555555] hover:text-[#111111] hover:translate-x-[4px]"
-                  }
-                `}
-              >
-                <HelpCircle size={18} strokeWidth={3} />
-                <span className={`border-b-[2px] ${pathname === "/faq" ? "border-[#111111]" : "border-transparent group-hover:border-[#111111]"}`}>
-                  FAQ
-                </span>
-              </Link>
+          <section>
+            <SectionLabel>System</SectionLabel>
+            <div className="space-y-1">
+              <SystemLink href="/faq" active={pathname === "/faq"} onClose={onClose} icon={HelpCircle}>
+                FAQ
+              </SystemLink>
 
-              {/* Telegram */}
-              <a
-                href="https://t.me/Graphic_Designing_Contests"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={onClose}
-                className="group flex items-center gap-3 py-2 transition-none w-fit font-['Space_Mono',_monospace] font-bold uppercase tracking-widest text-sm text-[#555555] hover:text-[#111111] hover:translate-x-[4px]"
-              >
-                <Send size={18} strokeWidth={3} />
-                <span className="border-b-[2px] border-transparent group-hover:border-[#111111]">
-                  Community
-                </span>
-              </a>
+              <ExternalLink href="https://t.me/Graphic_Designing_Contests" onClose={onClose} icon={Send}>
+                Community
+              </ExternalLink>
 
-              {/* Discord */}
               <a
                 href="https://discord.gg/dXyQ8nHfV"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onClose}
-                className="group flex items-center gap-3 py-2 transition-none w-fit font-['Space_Mono',_monospace] font-bold uppercase tracking-widest text-sm text-[#555555] hover:text-[#111111] hover:translate-x-[4px]"
+                className="flex items-center gap-3 rounded-[8px] px-3 py-2.5 font-['Space_Mono',_monospace] text-sm font-bold uppercase tracking-[0.08em] text-[#555555] transition-colors hover:bg-[#fffdf8] hover:text-[#111111]"
               >
                 <FaDiscord size={18} />
-                <span className="border-b-[2px] border-transparent group-hover:border-[#111111]">
-                  Discord
-                </span>
+                <span>Discord</span>
               </a>
 
-              {/* Contact Us */}
-              <a
-                href="https://wa.me/+919693666397?text=Hi"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={onClose}
-                className="group flex items-center gap-3 py-2 transition-none w-fit font-['Space_Mono',_monospace] font-bold uppercase tracking-widest text-sm text-[#555555] hover:text-[#111111] hover:translate-x-[4px]"
-              >
-                <MessageSquare size={18} strokeWidth={3} />
-                <span className="border-b-[2px] border-transparent group-hover:border-[#111111]">
-                  Contact Us
-                </span>
-              </a>
+              <ExternalLink href="https://wa.me/+919693666397?text=Hi" onClose={onClose} icon={MessageSquare}>
+                Contact Us
+              </ExternalLink>
             </div>
-          </div>
+          </section>
         </nav>
 
-<div className="p-5 border-t-[3px] border-[#111111] bg-[#f0ede8]">
-  {user ? (
-    <button
-      onClick={handleLogout}
-      className="w-full flex items-center justify-center gap-3 p-3 border-[2px] border-[#111111] bg-[#f0ede8] text-[#111111] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.08em] text-sm hover:bg-[#111111] hover:text-[#f0ede8] active:translate-x-[2px] active:translate-y-[2px] transition-none"
-    >
-      <LogOut size={18} strokeWidth={3} />
-      Logout
-    </button>
-  ) : (
-    <Link
-      href="/login"
-      onClick={onClose}
-      className="w-full flex items-center justify-center gap-3 p-3 border-[2px] border-[#111111] bg-[#111111] text-[#f0ede8] font-['Space_Mono',_monospace] font-bold uppercase tracking-[0.08em] text-sm hover:bg-[#fafac8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] transition-none text-center"
-    >
-      <LogIn size={18} strokeWidth={3} />
-      Login
-    </Link>
-  )}
-</div>
+        {/* Pinned Bottom Area */}
+        <div className="shrink-0 border-t-2 border-[#111111] bg-[#f0ede8] p-4">
+          {user ? (
+            <button
+              onClick={handleLogout}
+              className="flex w-full items-center justify-center gap-3 rounded-[9px] bg-[#111111] p-3 font-['Space_Mono',_monospace] text-sm font-bold uppercase tracking-[0.08em] text-[#f0ede8] transition-colors hover:bg-[#fafac8] hover:text-[#111111]"
+            >
+              <LogOut size={18} strokeWidth={2.75} />
+              Logout
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              onClick={onClose}
+              className="flex w-full items-center justify-center gap-3 rounded-[9px] bg-[#111111] p-3 text-center font-['Space_Mono',_monospace] text-sm font-bold uppercase tracking-[0.08em] text-[#f0ede8] transition-colors hover:bg-[#fafac8] hover:text-[#111111]"
+            >
+              <LogIn size={18} strokeWidth={2.75} />
+              Login
+            </Link>
+          )}
+        </div>
       </aside>
     </>
+  );
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-2 px-1 font-['Space_Mono',_monospace] text-[10px] font-bold uppercase tracking-[0.14em] text-[#555555]">
+      {children}
+    </p>
+  );
+}
+
+function SystemLink({
+  href,
+  active,
+  onClose,
+  icon: Icon,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  onClose: () => void;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onClose}
+      className={`
+        flex items-center gap-3 rounded-[8px] px-3 py-2.5
+        font-['Space_Mono',_monospace] text-sm font-bold uppercase tracking-[0.08em]
+        transition-colors
+        ${active ? "bg-[#111111] text-[#f0ede8]" : "text-[#555555] hover:bg-[#fffdf8] hover:text-[#111111]"}
+      `}
+    >
+      <Icon size={18} strokeWidth={2.75} />
+      <span>{children}</span>
+    </Link>
+  );
+}
+
+function ExternalLink({
+  href,
+  onClose,
+  icon: Icon,
+  children,
+}: {
+  href: string;
+  onClose: () => void;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onClose}
+      className="flex items-center gap-3 rounded-[8px] px-3 py-2.5 font-['Space_Mono',_monospace] text-sm font-bold uppercase tracking-[0.08em] text-[#555555] transition-colors hover:bg-[#fffdf8] hover:text-[#111111]"
+    >
+      <Icon size={18} strokeWidth={2.75} />
+      <span>{children}</span>
+    </a>
   );
 }
