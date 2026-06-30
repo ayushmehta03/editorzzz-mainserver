@@ -183,6 +183,9 @@ export function getSuggestions(
 export function getUserById(id: string) {
   return apiRequest(`/api/user/${id}`, {
     method: "GET",
+     headers: {
+        Authorization: `Bearer ${getToken()}`, 
+      },
    
   });
 }
