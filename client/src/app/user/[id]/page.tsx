@@ -742,7 +742,6 @@ export default function ProfilePage() {
           )}
         </AnimatePresence>
 
-        {/* ── POST MODAL ────────────────────────────────── */}
         <AnimatePresence>
           {selectedPost && (
             <>
