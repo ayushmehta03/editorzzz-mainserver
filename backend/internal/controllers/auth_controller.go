@@ -106,6 +106,7 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
 
 		c.JSON(http.StatusCreated, gin.H{
 			"message": "Account registered successfully. Please verify your phone.",
+			"id":user.ID.Hex(),
 		})
 	}
 }
@@ -203,7 +204,7 @@ if !user.IsPhoneVerified {
 
 		
 
-        token, err := utils.GenerateToken(user.ID.Hex(), user.Email, user.Role)
+        token, err := utils.GenerateToken(user.ID.Hex(), user.UserName, user.Role)
         if err != nil {
             c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate session"})
             return
