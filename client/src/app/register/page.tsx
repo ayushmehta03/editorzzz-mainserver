@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { registerUser } from "@/lib/api";
 import Link from "next/link";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -41,7 +41,6 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-[#f0ede8] flex items-center justify-center p-6 font-['Space_Mono',_monospace] text-[#111111]">
-      <Toaster richColors position="top-center" />
 
       <div className="w-full max-w-md bg-[#f0ede8] border-[3px] border-[#111111]">
         

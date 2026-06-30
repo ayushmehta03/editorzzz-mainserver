@@ -3,7 +3,7 @@
 import { useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ResetPassword } from "@/lib/api";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Lock, Eye, EyeOff, ArrowLeft, ShieldCheck } from "lucide-react";
 
 function ResetPasswordForm() {
@@ -157,7 +157,6 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f0ede8] text-[#111111] font-['Space_Mono',_monospace]">
-      <Toaster richColors position="top-center" />
       
       {/* Brutalist Navbar */}
       <nav className="w-full flex justify-between items-center px-6 py-4 border-b-[3px] border-[#111111] bg-[#f0ede8] sticky top-0 z-50">
