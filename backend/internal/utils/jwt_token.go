@@ -13,14 +13,14 @@ import (
 
 type JWTClaims struct{
 	UserID string `json:"user_id"`
-	Email string `json:"email"`
+	Username string `json:"username"`
 	Role string `json:"role"`
 	jwt.RegisteredClaims
 }
 
 // generate the jwt token for authorization header 
 
-func GenerateToken(userId,email,role string)(string,error){
+func GenerateToken(userId,username,role string)(string,error){
 
 
 	// refrence for generating token 
@@ -33,7 +33,7 @@ func GenerateToken(userId,email,role string)(string,error){
 
 	claims:=JWTClaims{
 		UserID: userId,
-		Email: email,
+		Username: username,
 		Role: role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24*time.Hour)),

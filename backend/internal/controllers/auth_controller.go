@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/ayushmehta03/editorz-userRepo/backend/internal/database"
@@ -14,8 +15,8 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 
-	//	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -24,103 +25,105 @@ type UpdateProfileReq struct {
 	Skills    *[]string `json:"skills"`
 }
 
-
-// register user api
 func RegisterUser(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
+    return func(c *gin.Context) {
 
-		var user models.User
+        var user models.User
 
-		if err := c.ShouldBindJSON(&user); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input data"})
-			return
-		}
+        // 1. Bind and validate input data
+        if err := c.ShouldBindJSON(&user); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input data"})
+            return
+        }
 
-		validate := validator.New()
-		if err := validate.Struct(user); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "Validation failed",
-				"details": err.Error(),
-			})
-			return
-		}
+        validate := validator.New()
+        if err := validate.Struct(user); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{
+                "error":   "Validation failed",
+                "details": err.Error(),
+            })
+            return
+        }
 
-		hashedPassword, err := utils.HashPassword(user.PasswordHash)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal server error"})
-			return
-		}
+        // 2. Hash password
+        hashedPassword, err := utils.HashPassword(user.PasswordHash)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal server error"})
+            return
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
+        editorCollection := database.OpenCollection("editors", client)
 
-		filter := bson.M{
-			"$or": []bson.M{
-				{"email": user.Email},
-				{"username": user.UserName},
-			},
-		}
+        // 3. Check for existing user by username only
+        filter := bson.M{"username": user.UserName}
 
-		count, err := editorCollection.CountDocuments(ctx, filter)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing user"})
-			return
-		}
+        count, err := editorCollection.CountDocuments(ctx, filter)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing user"})
+            return
+        }
 
-		if count > 0 {
-			c.JSON(http.StatusConflict, gin.H{"error": "User already exists"})
-			return
-		}
+        if count > 0 {
+            c.JSON(http.StatusConflict, gin.H{"error": "Username already exists"})
+            return
+        }
 
-		seed := user.UserName
-		if seed == "" {
-			seed = user.Email
-		}
+        avatarURL := fmt.Sprintf(
+            "https://api.dicebear.com/7.x/initials/svg?seed=%s",
+            url.QueryEscape(user.UserName),
+        )
 
-		avatarURL := fmt.Sprintf(
-			"https://api.dicebear.com/7.x/initials/svg?seed=%s",
-			url.QueryEscape(seed),
-		)
+        phone := strings.TrimSpace(user.Phone)
+        verificationID, err := utils.MessageCentralSendOTP(phone)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send phone OTP"})
+            return
+        }
 
-		// generate OTP for phone email verification and hash it before saving to database, set expiry time for otp as 10 minutes from now
-		otp := utils.GenerateOtp()
-		otpHash, _ := utils.HashPassword(otp)
+        // 6. Generate fallback/internal OTP and hash it
+        otp := utils.GenerateOtp()
+        otpHash, _ := utils.HashPassword(otp)
 
-		user.PasswordHash = hashedPassword
-		user.IsEmailVerified = false
-		user.IsPhoneVerified = false
-		user.ProfileImage = avatarURL
-		user.OtpHash = otpHash
-		user.OtpExpiry = time.Now().Add(10 * time.Minute)
-		user.Role = "editor"
-		user.CreatedAt = time.Now()
-		user.Ban=false
-		user.UpdatedAt = time.Now()
+        // 7. Ensure a MongoDB ID is assigned
+        if user.ID.IsZero() {
+            user.ID = primitive.NewObjectID()
+        }
 
-		if _, err := editorCollection.InsertOne(ctx, user); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to register user"})
-			return
-		}
+        // 8. Populate all user fields directly onto the struct
+        user.PasswordHash = hashedPassword
+        user.IsPhoneVerified = false
+        user.VerificationID = verificationID
+        user.ProfileImage = avatarURL
+        user.OtpHash = otpHash
+        user.OtpExpiry = time.Now().Add(10 * time.Minute)
+        user.Role = "editor"
+        user.Ban = false
+        user.CreatedAt = time.Now()
+        user.UpdatedAt = time.Now()
 
-		// send EMAIL otp (plain otp, async)
-		go utils.SendOTPEmail(user.Email, otp)
+        // 9. Save to database
+        if _, err := editorCollection.InsertOne(ctx, user); err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to register user"})
+            return
+        }
 
-		c.JSON(http.StatusCreated, gin.H{
-			"message": "Account registered successfully. Please verify your email.",
-		})
-	}
+        c.JSON(http.StatusCreated, gin.H{
+            "message": "Account registered successfully. Please verify your phone.",
+            "id":      user.ID.Hex(),
+        })
+    }
 }
 
-// login via email or username + password
 
 func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
     editorCollection := database.OpenCollection("editors", client)
 
     return func(c *gin.Context) {
         var req struct {
-            Identifier string `json:"identifier" binding:"required"`
+            Identifier string `json:"identifier" binding:"required"` // Username or Phone
             Password   string `json:"password" binding:"required"`
         }
 
@@ -135,102 +138,54 @@ func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
         var user models.User
         filter := bson.M{
             "$or": []bson.M{
-                {"email": req.Identifier},
                 {"username": req.Identifier},
+                {"phone":    req.Identifier},
             },
         }
 
         err := editorCollection.FindOne(ctx, filter).Decode(&user)
-        
-		
-       
         if err != nil {
             c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid identifier or password"})
             return
         }
 
         if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
-
             c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid identifier or password"})
             return
         }
-if !user.IsEmailVerified {
 
-    otp := utils.GenerateOtp()
-    otpHash, err := utils.HashPassword(otp)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to generate email OTP",
-        })
-        return
-    }
+        if !user.IsPhoneVerified {
+            phone := strings.TrimSpace(user.Phone)
+            verificationID, err := utils.MessageCentralSendOTP(phone)
+            if err != nil {
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send phone OTP"})
+                return
+            }
 
-    _, err = editorCollection.UpdateOne(
-        ctx,
-        bson.M{"_id": user.ID},
-        bson.M{
-            "$set": bson.M{
-                "otpHash":   otpHash,
-                "otpExpiry": time.Now().Add(10 * time.Minute),
-            },
-        },
-    )
+            _, err = editorCollection.UpdateOne(
+                ctx,
+                bson.M{"_id": user.ID},
+                bson.M{
+                    "$set": bson.M{
+                        "verification_id": verificationID,
+                        "updated_at":      time.Now(),
+                    },
+                },
+            )
+            if err != nil {
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to store verification session"})
+                return
+            }
 
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to save email OTP",
-        })
-        return
-    }
+            c.JSON(http.StatusForbidden, gin.H{
+                "error":    "Phone verification required",
+                "redirect": "/verify-phone",
+                "id":       user.ID.Hex(), 
+            })
+            return
+        }
 
-    go utils.SendOTPEmail(user.Email, otp)
-
-    c.JSON(http.StatusForbidden, gin.H{
-        "error":    "Email not verified",
-        "redirect": "/verify-email",
-        "email":    user.Email,
-    })
-
-    return
-}
-if !user.IsPhoneVerified {
-
-    verificationId, err := utils.MessageCentralSendOTP(user.Phone)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to send phone OTP",
-        })
-        return
-    }
-
-    _, err = editorCollection.UpdateOne(
-        ctx,
-        bson.M{"_id": user.ID},
-        bson.M{
-            "$set": bson.M{
-                "phoneVerificationId": verificationId,
-            },
-        },
-    )
-
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to store verification session",
-        })
-        return
-    }
-
-    c.JSON(http.StatusForbidden, gin.H{
-        "error":    "Phone verification required",
-        "redirect": "/verify-phone",
-        "id": user.ID.Hex(),
-    })
-    return
-}
-
-		
-
-        token, err := utils.GenerateToken(user.ID.Hex(), user.Email, user.Role)
+        token, err := utils.GenerateToken(user.ID.Hex(), user.UserName, user.Role)
         if err != nil {
             c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate session"})
             return
@@ -258,270 +213,181 @@ func GetCurrentUser(c *gin.Context) {
 	})
 }
 
- /*func AddInfo(client *mongo.Client)gin.HandlerFunc{
-	return func(c *gin.Context){
-
-	 userIdHex:=c.GetString("user_id")
-	 if userIdHex==""{
-		c.JSON(http.StatusUnauthorized,gin.H{"error":"Unauthorized"})
-		return 
-	 }
-
-	 userId,err:=primitive.ObjectIDFromHex(userIdHex)
-
-	 if err!=nil{
-		c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid user id"})
-		return 
-	 }
-
-	 var req UpdateProfileReq
-
-	 if err:=c.ShouldBindJSON(&req);err!=nil{
-		c.JSON(http.StatusBadRequest,gin.H{
-			"message":"Invalid input data",
-		})
-		return 
-	 }
-
-	 updateFields := bson.M{}
-
-		if req.Bio != nil {
-			updateFields["bio"] = *req.Bio
-		}
-
-		if req.Skills != nil {
-			updateFields["skills"] = *req.Skills
-		}
-
-		
-
-		if len(updateFields) == 0 {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"message": "No fields provided for update",
-			})
-			return
-		}
-
-	 ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second)
-
-	 defer cancel()
-
-	 editorCollection:=database.OpenCollection("editors",client)
-
-	 _,err=editorCollection.UpdateOne(ctx,bson.M{"_id":userId},bson.M{"$set":updateFields})
-
-    if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"message": "Failed to update profile",
-			})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"message": "Profile updated successfully",
-		})
-
-	}
-} */
-
 func Forgetpassword(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		var req struct {
-			Identifier string `json:"identifier" binding:"required"`
-		}
+    return func(c *gin.Context) {
+        var req struct {
+            Identifier string `json:"identifier" binding:"required"` // Username or Phone
+        }
 
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
-			return
-		}
+        if err := c.ShouldBindJSON(&req); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
+            return
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
-		
-		filter := bson.M{
-			"$or": []bson.M{
-				{"email": req.Identifier},
-				{"username": req.Identifier},
-			},
-		}
+        editorCollection := database.OpenCollection("editors", client)
+        
+        // Look up by username OR phone number
+        filter := bson.M{
+            "$or": []bson.M{
+                {"username": req.Identifier},
+                {"phone": req.Identifier},
+            },
+        }
 
-		var user models.User
-		err := editorCollection.FindOne(ctx, filter).Decode(&user)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "No account found"})
-			return
-		}
+        var user models.User
+        err := editorCollection.FindOne(ctx, filter).Decode(&user)
+        if err != nil {
+            c.JSON(http.StatusNotFound, gin.H{"error": "No account found"})
+            return
+        }
 
-		otp := utils.GenerateOtp()
-		otpHash, _ := utils.HashPassword(otp)
+        // Clean phone string and trigger Message Central OTP
+        phone := strings.TrimSpace(user.Phone)
+        verificationID, err := utils.MessageCentralSendOTP(phone)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send phone OTP"})
+            return
+        }
 
-		update := bson.M{
-			"$set": bson.M{
-				"otpHash":   otpHash,
-				"otpExpiry": time.Now().UTC().Add(10 * time.Minute),
-			},
-		}
+        // Save only the external verification ID to track this transaction
+        update := bson.M{
+            "$set": bson.M{
+                "verification_id": verificationID,
+                "updated_at":      time.Now(),
+            },
+        }
 
-		_, err = editorCollection.UpdateOne(ctx, filter, update)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate OTP"})
-			return
-		}
+        _, err = editorCollection.UpdateOne(ctx, bson.M{"_id": user.ID}, update)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to initiate password reset"})
+            return
+        }
 
-		go utils.SendOTPEmail(user.Email, otp)
-
-		c.JSON(http.StatusOK, gin.H{
-			"message": "OTP sent to your email",
-		})
-	}
+        c.JSON(http.StatusOK, gin.H{
+            "message": "OTP sent to your registered phone number",
+        })
+    }
 }
+
 
 func ResetPassword(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		var req struct {
-			Identifier  string `json:"identifier" binding:"required"`
-			OTP         string `json:"otp" binding:"required"`
-			NewPassword string `json:"new_password" binding:"required"`
-		}
+    return func(c *gin.Context) {
+        var req struct {
+            Identifier  string `json:"identifier" binding:"required"` 
+            OTP         string `json:"otp" binding:"required"`        
+            NewPassword string `json:"new_password" binding:"required"`
+        }
 
-		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
-			return
-		}
+        if err := c.ShouldBindJSON(&req); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
+            return
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
+        editorCollection := database.OpenCollection("editors", client)
 
-		var user models.User
-		filter := bson.M{
-			"$or": []bson.M{
-				{"email": req.Identifier},
-				{"username": req.Identifier},
-			},
-		}
+        filter := bson.M{
+            "$or": []bson.M{
+                {"username": req.Identifier},
+                {"phone": req.Identifier},
+            },
+        }
 
-		err := editorCollection.FindOne(ctx, filter).Decode(&user)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
-			return
-		}
+        var user models.User
+        err := editorCollection.FindOne(ctx, filter).Decode(&user)
+        if err != nil {
+            c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+            return
+        }
 
-		if user.OtpHash == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "No active OTP request found"})
-			return
-		}
+        if user.VerificationID == "" {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "No active phone verification found"})
+            return
+        }
 
-		if time.Now().UTC().After(user.OtpExpiry) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "OTP expired"})
-			return
-		}
+        if err := utils.MessageCentralVerifyOTP(user.VerificationID, req.OTP); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid or expired OTP"})
+            return
+        }
 
-		if err := bcrypt.CompareHashAndPassword([]byte(user.OtpHash), []byte(req.OTP)); err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid OTP"})
-			return
-		}
+        hashedPassword, err := utils.HashPassword(req.NewPassword)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process password"})
+            return
+        }
 
-		hashedPassword, err := utils.HashPassword(req.NewPassword)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to process password"})
-			return
-		}
+        update := bson.M{
+            "$set": bson.M{
+                "password": hashedPassword,
+                "updated_at":   time.Now(),
+            },
+            "$unset": bson.M{
+                "verification_id": "", 
+            },
+        }
 
-		update := bson.M{
-			"$set": bson.M{
-				"password": hashedPassword, 
-			},
-			"$unset": bson.M{
-				"otpHash":   "",
-				"otpExpiry": "",
-			},
-		}
+        _, err = editorCollection.UpdateOne(ctx, bson.M{"_id": user.ID}, update)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reset password"})
+            return
+        }
 
-		_, err = editorCollection.UpdateOne(ctx, filter, update)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reset password"})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"message": "Password reset successful",
-		})
-	}
+        c.JSON(http.StatusOK, gin.H{
+            "message": "Password reset successful",
+        })
+    }
 }
+func CheckPhoneCooldown(redisClient *redis.Client, mongoClient *mongo.Client) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        userID := c.Query("user_id")
+        identifier := c.Query("identifier") 
 
+        ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+        defer cancel()
 
-func CheckEmailCooldown(redisClient *redis.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		email := c.Query("email")
-		if email == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Email parameter is required"})
-			return
-		}
+        if userID == "" && identifier != "" {
+            editorCollection := database.OpenCollection("editors", mongoClient)
+            filter := bson.M{
+                "$or": []bson.M{
+                    {"username": identifier},
+                    {"phone":    identifier},
+                },
+            }
 
-		ctx := context.Background()
-		keyBase := fmt.Sprintf("otp:email:%s", email)
-		
-		blockKey := fmt.Sprintf("%s:block", keyBase)
-		cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
+            var user struct {
+                ID primitive.ObjectID `bson:"_id"`
+            }
+            if err := editorCollection.FindOne(ctx, filter).Decode(&user); err == nil {
+                userID = user.ID.Hex()
+            }
+        }
 
-		blocked, err := redisClient.Exists(ctx, blockKey).Result()
-		if err == nil && blocked == 1 {
-			ttl, _ := redisClient.TTL(ctx, blockKey).Result()
-			c.JSON(http.StatusOK, gin.H{
-				"cooldown": int(ttl.Seconds()),
-				"blocked":  true,
-			})
-			return
-		}
+        if userID == "" {
+            c.JSON(http.StatusOK, gin.H{"cooldown": 0, "blocked": false})
+            return
+        }
 
-		coolDownExist, err := redisClient.Exists(ctx, cooldownKey).Result()
-		if err == nil && coolDownExist == 1 {
-			ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
-			c.JSON(http.StatusOK, gin.H{
-				"cooldown": int(ttl.Seconds()),
-				"blocked":  false,
-			})
-			return
-		}
+        keyBase := fmt.Sprintf("otp:phone:%s", userID)
+        blockKey := fmt.Sprintf("%s:block", keyBase)
+        cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
 
-		c.JSON(http.StatusOK, gin.H{
-			"cooldown": 30,
-			"blocked":  false,
-		})
-	}
-}
+        if blocked, _ := redisClient.Exists(ctx, blockKey).Result(); blocked == 1 {
+            ttl, _ := redisClient.TTL(ctx, blockKey).Result()
+            c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": true})
+            return
+        }
 
-func CheckPhoneCooldown(redisClient *redis.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		userID := c.Query("user_id")
-		if userID == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "User ID is required"})
-			return
-		}
+        if exists, _ := redisClient.Exists(ctx, cooldownKey).Result(); exists == 1 {
+            ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
+            c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": false})
+            return
+        }
 
-		ctx := context.Background()
-		keyBase := fmt.Sprintf("otp:phone:%s", userID)
-		
-		blockKey := fmt.Sprintf("%s:block", keyBase)
-		cooldownKey := fmt.Sprintf("%s:cooldown", keyBase)
-
-		if blocked, _ := redisClient.Exists(ctx, blockKey).Result(); blocked == 1 {
-			ttl, _ := redisClient.TTL(ctx, blockKey).Result()
-			c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": true})
-			return
-		}
-
-		if exists, _ := redisClient.Exists(ctx, cooldownKey).Result(); exists == 1 {
-			ttl, _ := redisClient.TTL(ctx, cooldownKey).Result()
-			c.JSON(http.StatusOK, gin.H{"cooldown": int(ttl.Seconds()), "blocked": false})
-			return
-		}
-
-		// 3. Mount fallback
-		c.JSON(http.StatusOK, gin.H{"cooldown": 30, "blocked": false})
-	}
+        c.JSON(http.StatusOK, gin.H{"cooldown": 0, "blocked": false})
+    }
 }

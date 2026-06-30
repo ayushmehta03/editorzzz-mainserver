@@ -17,15 +17,12 @@ func AuthRoutes(router *gin.Engine,client*mongo.Client, redis *redis.Client){
 	auth:=router.Group("/api/auth")
 
 	auth.POST("/register",controllers.RegisterUser(client))
-	auth.POST("verify-email",services.VerifyOtpEmail(client))
 	auth.POST("/verify-phone",services.VerifyPhoneOTP(client))
 	auth.POST("/login",controllers.LoginWithPassword(client))
-	auth.POST("/resend-email-otp",controllers.ResendEmailOtp(client,redis))
       auth.POST("/resend-phone-otp",controllers.ResendPhoneOtp(client,redis))
 	auth.POST("/logout",controllers.Logout())
 	auth.POST("/forgot-password",controllers.Forgetpassword(client))
 	auth.POST("/reset-password",controllers.ResetPassword(client))
 	auth.GET("/me", middleware.AuthMiddleWare(), controllers.GetCurrentUser)
-	auth.GET("/email-cooldown",controllers.CheckEmailCooldown(redis))
-	auth.GET("/phone-cooldown", controllers.CheckPhoneCooldown(redis))
+	auth.GET("/phone-cooldown", controllers.CheckPhoneCooldown(redis,client))
 }

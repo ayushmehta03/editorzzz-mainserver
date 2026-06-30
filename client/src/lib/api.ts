@@ -49,15 +49,9 @@ export function updateinfo(data: any) {
 }
 
 
- export function verifyemail(data:any){
-    return apiRequest("/api/auth/verify-email",{
-        method:"POST",
-        body:JSON.stringify(data)
-    })
-
   
 
-    }
+    
       export function verifyPhone(data:any){
         return apiRequest("/api/auth/verify-phone",{
                     method:"POST",
@@ -69,12 +63,6 @@ export function updateinfo(data: any) {
 }
 
 
- export function resendEmailOtp(data: any) {
-  return apiRequest("/api/auth/resend-email-otp", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
-}
 
 
 
@@ -115,21 +103,18 @@ export function ResetPassword(data:any){
   });
 }
 
-export function checkEmailCooldown(data: { email: string }) {
-  const queryString = new URLSearchParams({ email: data.email }).toString();
+export function checkPhoneCooldown(data: { user_id?: string; identifier?: string }) {
+  const params: Record<string, string> = {};
   
-  return apiRequest(`/api/auth/email-cooldown?${queryString}`, {
-    method: "GET",
-  });
-}
+  if (data.user_id) params.user_id = data.user_id;
+  if (data.identifier) params.identifier = data.identifier;
 
-export function checkPhoneCooldown(data: { user_id: string }) {
-  const queryString = new URLSearchParams({ user_id: data.user_id }).toString();
+  const queryString = new URLSearchParams(params).toString();
+  
   return apiRequest(`/api/auth/phone-cooldown?${queryString}`, {
     method: "GET",
   });
 }
-
 
 
 export function getFeed(page: number = 1, limit: number = 10) {
