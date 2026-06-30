@@ -64,6 +64,15 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
             }}},
             {{Key: "$unwind", Value: "$user"}},
 
+            // FIX part A: Get ALL likes for global count tracking
+            {{Key: "$lookup", Value: bson.D{
+                {Key: "from", Value: "likes"},
+                {Key: "localField", Value: "_id"},
+                {Key: "foreignField", Value: "submission_id"},
+                {Key: "as", Value: "all_likes"},
+            }}},
+
+            // FIX part B: Separately check if CURRENT user liked it
             {{Key: "$lookup", Value: bson.D{
                 {Key: "from", Value: "likes"},
                 {Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
@@ -81,7 +90,6 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
             }}},
 
             // 5. Join for Recent Suggestions (Limit 2 for PostCard preview)
-            // FIXED: Fetching live profile_image from 'editors' instead of stale denormalized field
             {{Key: "$lookup", Value: bson.D{
                 {Key: "from", Value: "suggestions"},
                 {Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
@@ -120,7 +128,8 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
             }}},
 
             {{Key: "$addFields", Value: bson.D{
-                {Key: "like_count", Value: bson.D{{Key: "$size", Value: "$user_like"}}}, 
+                // FIX part C: Use the global array size for total count
+                {Key: "like_count", Value: bson.D{{Key: "$size", Value: "$all_likes"}}}, 
                 {Key: "suggestion_count", Value: bson.D{{Key: "$size", Value: "$all_suggestions"}}},
                 {Key: "liked", Value: bson.D{
                     {Key: "$gt", Value: bson.A{bson.D{{Key: "$size", Value: "$user_like"}}, 0}},

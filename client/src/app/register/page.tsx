@@ -11,7 +11,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const [form, setForm] = useState({ name: "", username: "", email: "", phone: "", password: "" });
+  const [form, setForm] = useState({ name: "", username: "",  phone: "", password: "" });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -88,18 +88,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="text-[10px] font-bold uppercase tracking-widest text-[#111111]">Email</label>
-            <input 
-              className="w-full bg-[#fff] border-[3px] border-[#111111] p-3 text-sm font-bold outline-none focus:bg-[#fafac8] transition-none placeholder:text-[#888]" 
-              type="email" 
-              name="email" 
-              placeholder="YOU@EMAIL.COM" 
-              value={form.email} 
-              onChange={handleChange} 
-              required 
-            />
-          </div>
+          
 
           <div className="flex flex-col gap-2">
             <label className="text-[10px] font-bold uppercase tracking-widest text-[#111111]">Phone</label>
