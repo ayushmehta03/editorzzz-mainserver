@@ -25,7 +25,6 @@ type UpdateProfileReq struct {
 	Skills    *[]string `json:"skills"`
 }
 
-// RegisterUser api (Username & Phone only)
 func RegisterUser(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
 
@@ -117,14 +116,14 @@ func RegisterUser(client *mongo.Client) gin.HandlerFunc {
         })
     }
 }
-// login via email or username + password
+
 
 func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
     editorCollection := database.OpenCollection("editors", client)
 
     return func(c *gin.Context) {
         var req struct {
-            Identifier string `json:"identifier" binding:"required"`
+            Identifier string `json:"identifier" binding:"required"` // Username or Phone
             Password   string `json:"password" binding:"required"`
         }
 
@@ -139,76 +138,52 @@ func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
         var user models.User
         filter := bson.M{
             "$or": []bson.M{
-                {"email": req.Identifier},
                 {"username": req.Identifier},
+                {"phone":    req.Identifier},
             },
         }
 
         err := editorCollection.FindOne(ctx, filter).Decode(&user)
-        
-		
-       
         if err != nil {
             c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid identifier or password"})
             return
         }
 
         if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
-
             c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid identifier or password"})
             return
         }
 
+        if !user.IsPhoneVerified {
+            phone := strings.TrimSpace(user.Phone)
+            verificationID, err := utils.MessageCentralSendOTP(phone)
+            if err != nil {
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send phone OTP"})
+                return
+            }
 
-    
-        
+            _, err = editorCollection.UpdateOne(
+                ctx,
+                bson.M{"_id": user.ID},
+                bson.M{
+                    "$set": bson.M{
+                        "verification_id": verificationID,
+                        "updated_at":      time.Now(),
+                    },
+                },
+            )
+            if err != nil {
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to store verification session"})
+                return
+            }
 
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to save email OTP",
-        })
-        return
-    }
-
-
-    
-
-if !user.IsPhoneVerified {
-
-    verificationId, err := utils.MessageCentralSendOTP(user.Phone)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to send phone OTP",
-        })
-        return
-    }
-
-    _, err = editorCollection.UpdateOne(
-        ctx,
-        bson.M{"_id": user.ID},
-        bson.M{
-            "$set": bson.M{
-                "phoneVerificationId": verificationId,
-            },
-        },
-    )
-
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{
-            "error": "Failed to store verification session",
-        })
-        return
-    }
-
-    c.JSON(http.StatusForbidden, gin.H{
-        "error":    "Phone verification required",
-        "redirect": "/verify-phone",
-        "id": user.ID.Hex(),
-    })
-    return
-}
-
-		
+            c.JSON(http.StatusForbidden, gin.H{
+                "error":    "Phone verification required",
+                "redirect": "/verify-phone",
+                "id":       user.ID.Hex(), 
+            })
+            return
+        }
 
         token, err := utils.GenerateToken(user.ID.Hex(), user.UserName, user.Role)
         if err != nil {
