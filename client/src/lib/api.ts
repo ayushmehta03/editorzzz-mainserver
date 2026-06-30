@@ -103,14 +103,18 @@ export function ResetPassword(data:any){
   });
 }
 
+export function checkPhoneCooldown(data: { user_id?: string; identifier?: string }) {
+  const params: Record<string, string> = {};
+  
+  if (data.user_id) params.user_id = data.user_id;
+  if (data.identifier) params.identifier = data.identifier;
 
-export function checkPhoneCooldown(data: { user_id: string }) {
-  const queryString = new URLSearchParams({ user_id: data.user_id }).toString();
+  const queryString = new URLSearchParams(params).toString();
+  
   return apiRequest(`/api/auth/phone-cooldown?${queryString}`, {
     method: "GET",
   });
 }
-
 
 
 export function getFeed(page: number = 1, limit: number = 10) {
