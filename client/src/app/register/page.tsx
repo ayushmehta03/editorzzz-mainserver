@@ -20,8 +20,18 @@ export default function RegisterPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      await registerUser({ ...form, phone: `+91${form.phone}` });
-      router.push(`/verify-email?email=${encodeURIComponent(form.email)}`);
+      const res = await registerUser({ ...form, phone: `+91${form.phone}` });
+      
+      const userId = res?.id;
+
+      if (!userId) {
+        throw new Error("No user ID returned from server");
+      }
+
+      toast.success("ACCOUNT CREATED! PLEASE VERIFY YOUR PHONE");
+
+      router.push(`/verify-phone?userId=${encodeURIComponent(userId)}`);
+      
     } catch (err: any) {
       toast.error(err.message?.toUpperCase() || "REGISTRATION FAILED");
     } finally {
