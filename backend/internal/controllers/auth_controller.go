@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/ayushmehta03/editorz-userRepo/backend/internal/database"
@@ -14,8 +15,8 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 
-	//	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -24,93 +25,98 @@ type UpdateProfileReq struct {
 	Skills    *[]string `json:"skills"`
 }
 
-
-// register user api
+// RegisterUser api (Username & Phone only)
 func RegisterUser(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
+    return func(c *gin.Context) {
 
-		var user models.User
+        var user models.User
 
-		if err := c.ShouldBindJSON(&user); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input data"})
-			return
-		}
+        // 1. Bind and validate input data
+        if err := c.ShouldBindJSON(&user); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input data"})
+            return
+        }
 
-		validate := validator.New()
-		if err := validate.Struct(user); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "Validation failed",
-				"details": err.Error(),
-			})
-			return
-		}
+        validate := validator.New()
+        if err := validate.Struct(user); err != nil {
+            c.JSON(http.StatusBadRequest, gin.H{
+                "error":   "Validation failed",
+                "details": err.Error(),
+            })
+            return
+        }
 
-		hashedPassword, err := utils.HashPassword(user.PasswordHash)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal server error"})
-			return
-		}
+        // 2. Hash password
+        hashedPassword, err := utils.HashPassword(user.PasswordHash)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal server error"})
+            return
+        }
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
+        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
 
-		editorCollection := database.OpenCollection("editors", client)
+        editorCollection := database.OpenCollection("editors", client)
 
-		filter := bson.M{
-			"$or": []bson.M{
-				{"email": user.Email},
-				{"username": user.UserName},
-			},
-		}
+        // 3. Check for existing user by username only
+        filter := bson.M{"username": user.UserName}
 
-		count, err := editorCollection.CountDocuments(ctx, filter)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing user"})
-			return
-		}
+        count, err := editorCollection.CountDocuments(ctx, filter)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to check existing user"})
+            return
+        }
 
-		if count > 0 {
-			c.JSON(http.StatusConflict, gin.H{"error": "User already exists"})
-			return
-		}
+        if count > 0 {
+            c.JSON(http.StatusConflict, gin.H{"error": "Username already exists"})
+            return
+        }
 
-		seed := user.UserName
-		if seed == "" {
-			seed = user.Email
-		}
+        avatarURL := fmt.Sprintf(
+            "https://api.dicebear.com/7.x/initials/svg?seed=%s",
+            url.QueryEscape(user.UserName),
+        )
 
-		avatarURL := fmt.Sprintf(
-			"https://api.dicebear.com/7.x/initials/svg?seed=%s",
-			url.QueryEscape(seed),
-		)
+        phone := strings.TrimSpace(user.Phone)
+        verificationID, err := utils.MessageCentralSendOTP(phone)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send phone OTP"})
+            return
+        }
 
-		// generate OTP for phone email verification and hash it before saving to database, set expiry time for otp as 10 minutes from now
-		otp := utils.GenerateOtp()
-		otpHash, _ := utils.HashPassword(otp)
+        // 6. Generate fallback/internal OTP and hash it
+        otp := utils.GenerateOtp()
+        otpHash, _ := utils.HashPassword(otp)
 
-		user.PasswordHash = hashedPassword
-		user.IsPhoneVerified = false
-		user.ProfileImage = avatarURL
-		user.OtpHash = otpHash
-		user.OtpExpiry = time.Now().Add(10 * time.Minute)
-		user.Role = "editor"
-		user.CreatedAt = time.Now()
-		user.Ban=false
-		user.UpdatedAt = time.Now()
+        // 7. Ensure a MongoDB ID is assigned
+        if user.ID.IsZero() {
+            user.ID = primitive.NewObjectID()
+        }
 
-		if _, err := editorCollection.InsertOne(ctx, user); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to register user"})
-			return
-		}
+        // 8. Populate all user fields directly onto the struct
+        user.PasswordHash = hashedPassword
+        user.IsPhoneVerified = false
+        user.VerificationID = verificationID
+        user.ProfileImage = avatarURL
+        user.OtpHash = otpHash
+        user.OtpExpiry = time.Now().Add(10 * time.Minute)
+        user.Role = "editor"
+        user.Ban = false
+        user.CreatedAt = time.Now()
+        user.UpdatedAt = time.Now()
 
+        // 9. Save to database
+        if _, err := editorCollection.InsertOne(ctx, user); err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to register user"})
+            return
+        }
 
-		c.JSON(http.StatusCreated, gin.H{
-			"message": "Account registered successfully. Please verify your phone.",
-			"id":user.ID.Hex(),
-		})
-	}
+        c.JSON(http.StatusCreated, gin.H{
+            "message": "Account registered successfully. Please verify your phone.",
+            "id":      user.ID.Hex(),
+        })
+    }
 }
-
 // login via email or username + password
 
 func LoginWithPassword(client *mongo.Client) gin.HandlerFunc {
