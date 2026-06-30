@@ -709,7 +709,6 @@ export default function ContestPage() {
         }
       `}</style>
 
-      <Toaster richColors position="top-center" />
 
       <div className="ez-page">
         <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />

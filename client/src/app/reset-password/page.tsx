@@ -3,7 +3,7 @@
 import { useState, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ResetPassword } from "@/lib/api";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Lock, Eye, EyeOff, ArrowLeft, ShieldCheck } from "lucide-react";
 
 function ResetPasswordForm() {

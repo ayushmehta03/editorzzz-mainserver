@@ -210,7 +210,6 @@ export default function HomePage() {
 
   return (
     <div className="flex min-h-screen bg-[#f0ede8] text-[#111111] font-['Space_Mono',monospace]">
-      <Toaster richColors position="top-center" />
       <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       <div className="flex flex-1 flex-col lg:ml-72">

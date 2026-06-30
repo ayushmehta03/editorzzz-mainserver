@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { registerUser } from "@/lib/api";
 import Link from "next/link";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 
