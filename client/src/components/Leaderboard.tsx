@@ -17,41 +17,47 @@ const GLOBAL_STYLE = `
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0;
     color: #111;
   }
   .edz-lb-row {
-    border: 2px solid transparent;
-    transition: border-color 0.15s, background 0.15s;
+    border: 1px solid rgba(17,17,17,0.18);
+    border-radius: 10px;
+    background: #fffdf8;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s;
     cursor: default;
   }
   .edz-lb-row:hover {
     border-color: #111;
-    background: #fff;
+    background: #fafac8;
+    transform: translateY(-1px);
   }
   .edz-lb-row-gold {
     border: 2px solid #111;
+    border-radius: 10px;
     background: #fafac8;
   }
   .edz-lb-row-silver {
-    border: 2px solid #ccc;
+    border: 1px solid rgba(17,17,17,0.26);
+    border-radius: 10px;
     background: #f7f7f5;
   }
   .edz-lb-row-bronze {
-    border: 2px solid #c8a87a;
+    border: 1px solid rgba(200,168,122,0.8);
+    border-radius: 10px;
     background: #fdf6ee;
   }
 
   .edz-remark-btn {
     background: none;
-    border: 1.5px solid #888;
-    border-radius: 0;
+    border: none;
+    border-radius: 999px;
     font-family: 'Space Mono', monospace;
     font-size: 9px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: #888;
-    padding: 3px 8px;
+    padding: 5px 9px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -59,20 +65,18 @@ const GLOBAL_STYLE = `
     transition: border-color 0.12s, color 0.12s, background 0.12s;
   }
   .edz-remark-btn:hover {
-    border-color: #111;
     color: #111;
     background: #fafac8;
   }
   .edz-remark-btn-open {
-    border-color: #111;
     color: #111;
     background: #fafac8;
   }
 
   .edz-remark-box {
-    background: #fff;
-    border-left: 3px solid #111;
-    padding: 10px 14px;
+    background: rgba(255,255,255,0.72);
+    border-radius: 8px;
+    padding: 12px 14px;
     margin-top: 8px;
     font-family: 'Space Mono', monospace;
     font-size: 11px;
@@ -99,15 +103,15 @@ const GLOBAL_STYLE = `
     cursor: pointer;
     text-decoration: none;
     outline: none;
-    border-radius: 0;
+    border-radius: 8px;
   }
   .edz-user-link:focus-visible {
     outline: 2px solid #111;
     outline-offset: 2px;
   }
   .edz-user-link:hover .edz-avatar-wrap {
-    outline: 2px solid #111;
-    outline-offset: 1px;
+    outline: 1px solid #111;
+    outline-offset: 2px;
   }
   .edz-user-link:hover .edz-username-text {
     text-decoration: underline;
@@ -191,15 +195,15 @@ export default function Leaderboard({ leaderboard }: any) {
         style={{
           background: "#f0ede8",
           border: "2px solid #111",
-          borderRadius: 0,
+          borderRadius: 12,
           padding: "0",
           maxWidth: 680,
           width: "100%",
+          overflow: "hidden",
         }}
       >
         <div
           style={{
-            borderBottom: "3px solid #111",
             padding: "20px 24px 18px",
             display: "flex",
             alignItems: "flex-end",
@@ -235,10 +239,11 @@ export default function Leaderboard({ leaderboard }: any) {
 
           <div
             style={{
-              border: "2px solid #111",
+              border: "1px solid #111",
+              borderRadius: 9,
               padding: "8px 16px",
               textAlign: "right",
-              background: "#fff",
+              background: "#fffdf8",
             }}
           >
             <div
@@ -266,8 +271,7 @@ export default function Leaderboard({ leaderboard }: any) {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "10px 24px",
-            borderBottom: "1.5px solid #ccc",
+            padding: "8px 24px 10px",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
@@ -311,7 +315,7 @@ export default function Leaderboard({ leaderboard }: any) {
 
         {/* ── ROWS ────────────────────────────────────────── */}
         <div
-          style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 4 }}
+          style={{ padding: "8px 14px 16px", display: "flex", flexDirection: "column", gap: 8 }}
         >
           {leaderboard.length === 0 ? (
             <motion.div
@@ -320,7 +324,9 @@ export default function Leaderboard({ leaderboard }: any) {
               style={{
                 padding: "48px 24px",
                 textAlign: "center",
-                border: "2px dashed #ccc",
+                border: "2px dashed #b8b4ad",
+                borderRadius: 10,
+                background: "#fffdf8",
               }}
             >
               <div
@@ -352,7 +358,7 @@ export default function Leaderboard({ leaderboard }: any) {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.04, duration: 0.25 }}
                   className={getRankStyles(user.rank)}
-                  style={{ padding: "12px 14px" }}
+                  style={{ padding: "13px 14px" }}
                 >
                   {/* Main row */}
                   <div
@@ -400,7 +406,8 @@ export default function Leaderboard({ leaderboard }: any) {
                           style={{
                             width: 38,
                             height: 38,
-                            border: user.rank === 1 ? "3px solid #b8860b" : "2px solid #111",
+                            border: user.rank === 1 ? "2px solid #b8860b" : "1px solid #111",
+                            borderRadius: 8,
                             overflow: "hidden",
                             flexShrink: 0,
                             position: "relative",
@@ -424,6 +431,7 @@ export default function Leaderboard({ leaderboard }: any) {
                                 top: -1,
                                 right: -1,
                                 background: "#b8860b",
+                                borderBottomLeftRadius: 6,
                                 width: 12,
                                 height: 12,
                                 display: "flex",

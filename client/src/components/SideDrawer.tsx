@@ -11,6 +11,7 @@ import {
   Send,
   MessageSquare,
   LogIn,
+  Info,
   type LucideIcon,
 } from "lucide-react";
 import { FaDiscord } from "react-icons/fa";
@@ -169,6 +170,10 @@ export default function AppDrawer({ open, onClose }: Props) {
           <section>
             <SectionLabel>System</SectionLabel>
             <div className="space-y-1">
+              <SystemLink href="/aboutus" active={pathname === "/aboutus"} onClose={onClose} icon={Info}>
+                About Us
+              </SystemLink>
+
               <SystemLink href="/faq" active={pathname === "/faq"} onClose={onClose} icon={HelpCircle}>
                 FAQ
               </SystemLink>

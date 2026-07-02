@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
   Clock,
-  ExternalLink,
   Lock,
   Trophy,
   Scale,
@@ -23,7 +22,6 @@ import {
 import TopNavbar from "@/components/Navbar";
 import AppDrawer from "@/components/SideDrawer";
 import EditorzzzLoader from "@/components/EditorzzzLoader";
-import { MdExplore } from "react-icons/md";
 import { CiViewTimeline } from "react-icons/ci";
 
 function Countdown({ endTime }: { endTime: string }) {
@@ -298,7 +296,6 @@ export default function BrowseContestsPage() {
           padding: 10px 0;
           overflow: hidden;
           white-space: nowrap;
-          border-bottom: 3px solid #111;
           width: 100%;
         }
         .ez-ticker-track {
@@ -312,61 +309,90 @@ export default function BrowseContestsPage() {
 
         /* ── Header ── */
         .ez-header {
-          padding: 24px 24px 0;
+          padding: 32px 24px 0;
+        }
+        .ez-header-top {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 18px;
+          margin-bottom: 20px;
+        }
+        .ez-eyebrow {
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.15em;
+          color: #555;
+          margin-bottom: 6px;
         }
         .ez-page-title {
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
           font-size: 32px;
           text-transform: uppercase;
-          letter-spacing: 0.02em;
+          letter-spacing: 0;
           color: #111;
-          margin-bottom: 24px;
+          margin-bottom: 0;
+        }
+        .ez-count-pill {
+          flex-shrink: 0;
+          border-radius: 999px;
+          background: #111;
+          color: #f0ede8;
+          padding: 8px 12px;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.1em;
         }
 
         /* ── Tab switcher ── */
         .ez-tabs {
           display: flex;
-          border: 3px solid #111;
-          border-bottom: none;
-          width: fit-content;
+          width: 100%;
+          max-width: 360px;
+          border: 2px solid #111;
+          border-radius: 10px;
+          background: #fffdf8;
+          padding: 4px;
         }
         .ez-tab {
-          padding: 14px 28px;
+          flex: 1;
+          padding: 12px 18px;
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
           font-size: 12px;
           text-transform: uppercase;
           letter-spacing: 0.08em;
-          background: #f0ede8;
+          background: transparent;
           color: #555;
           border: none;
+          border-radius: 7px;
           cursor: pointer;
-          border-right: 3px solid #111;
-          transition: none;
+          transition: background 0.15s, color 0.15s;
         }
-        .ez-tab:last-child { border-right: none; }
         .ez-tab--active {
           background: #111;
           color: #f0ede8;
         }
         .ez-tab:not(.ez-tab--active):hover {
-          background: #fff;
+          background: #fafac8;
           color: #111;
         }
 
         /* ── Main content ── */
         .ez-content {
-          padding: 0 24px 60px 24px;
+          padding: 28px 24px 60px 24px;
         }
 
         /* ── Grid ── */
         .ez-grid {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 3px; 
-          background: #111;
-          border: 3px solid #111;
+          gap: 18px;
         }
         @media (min-width: 640px) {
           .ez-grid { grid-template-columns: 1fr 1fr; }
@@ -374,10 +400,12 @@ export default function BrowseContestsPage() {
 
         /* ── Card ── */
         .ez-card {
-          background: #f0ede8;
+          background: #fffdf8;
           overflow: hidden;
           display: flex;
           flex-direction: column;
+          border: 2px solid #111;
+          border-radius: 12px;
         }
 
         /* ── Card banner ── */
@@ -385,7 +413,6 @@ export default function BrowseContestsPage() {
           position: relative;
           aspect-ratio: 16/9;
           overflow: hidden;
-          border-bottom: 3px solid #111;
           background: #111;
         }
         .ez-card-img {
@@ -403,8 +430,7 @@ export default function BrowseContestsPage() {
           right: 0;
           background: #fafac8;
           color: #111;
-          border-left: 3px solid #111;
-          border-bottom: 3px solid #111;
+          border-bottom-left-radius: 8px;
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
           font-size: 13px;
@@ -419,8 +445,7 @@ export default function BrowseContestsPage() {
           left: 0;
           background: #111;
           color: #f0ede8;
-          border-right: 3px solid #111;
-          border-bottom: 3px solid #111;
+          border-bottom-right-radius: 8px;
           font-family: 'Space Mono', monospace;
           font-size: 10px;
           text-transform: uppercase;
@@ -446,7 +471,8 @@ export default function BrowseContestsPage() {
         .ez-label-badge, .ez-category-badge {
           background: #f0ede8;
           color: #111;
-          border: 2px solid #111;
+          border: 1px solid #111;
+          border-radius: 999px;
           font-family: 'Space Mono', monospace;
           font-size: 9px;
           text-transform: uppercase;
@@ -470,12 +496,14 @@ export default function BrowseContestsPage() {
           font-weight: 900;
           font-size: 20px;
           text-transform: uppercase;
-          letter-spacing: 0.02em;
+          letter-spacing: 0;
           color: #111;
           margin-bottom: 16px;
-          white-space: nowrap;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
           overflow: hidden;
-          text-overflow: ellipsis;
+          line-height: 1.05;
         }
         .ez-card-meta {
           display: flex;
@@ -505,8 +533,8 @@ export default function BrowseContestsPage() {
           text-transform: uppercase;
           letter-spacing: 0.08em;
           color: #111;
-          border: 2px solid #111;
-          background: #fff;
+          border-radius: 999px;
+          background: #f0ede8;
           padding: 6px 10px;
         }
 
@@ -521,7 +549,7 @@ export default function BrowseContestsPage() {
           text-transform: uppercase;
           letter-spacing: 0.08em;
           color: #111;
-          border: 2px solid #111;
+          border-radius: 999px;
           background: #e8e4de;
           padding: 6px 10px;
         }
@@ -529,11 +557,12 @@ export default function BrowseContestsPage() {
         /* Progress */
         .ez-progress-track {
           width: 100%;
-          height: 8px;
-          background: #fff;
-          border: 2px solid #111;
+          height: 9px;
+          background: #f0ede8;
+          border-radius: 999px;
           margin-bottom: 6px;
           overflow: hidden;
+          box-shadow: inset 0 0 0 1px #111;
         }
         .ez-progress-fill {
           height: 100%;
@@ -551,10 +580,11 @@ export default function BrowseContestsPage() {
         /* Card button */
         .ez-card-btn {
           width: 100%;
-          padding: 16px;
+          padding: 15px 16px;
           background: #111;
           color: #f0ede8;
-          border: 3px solid #111;
+          border: none;
+          border-radius: 8px;
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
           font-size: 14px;
@@ -565,18 +595,17 @@ export default function BrowseContestsPage() {
           justify-content: center;
           gap: 10px;
           cursor: pointer;
-          transition: none;
+          transition: background 0.15s, color 0.15s;
           margin-top: auto;
         }
         .ez-card-btn:hover {
-          background: #f0ede8;
+          background: #fafac8;
           color: #111;
         }
         .ez-card-btn:active { transform: translate(2px, 2px); }
         .ez-card-btn--disabled {
           background: #e8e4de;
           color: #888;
-          border-color: #888;
           cursor: not-allowed;
         }
         .ez-card-btn--disabled:hover {
@@ -586,7 +615,8 @@ export default function BrowseContestsPage() {
 
         /* ── Empty state ── */
         .ez-empty {
-          border: 3px solid #111;
+          border: 2px solid #111;
+          border-radius: 12px;
           padding: 64px 24px;
           display: flex;
           flex-direction: column;
@@ -611,6 +641,18 @@ export default function BrowseContestsPage() {
           text-transform: uppercase;
           letter-spacing: 0.06em;
         }
+        @media (max-width: 560px) {
+          .ez-header-top {
+            display: block;
+          }
+          .ez-count-pill {
+            display: inline-flex;
+            margin-top: 14px;
+          }
+          .ez-tabs {
+            max-width: none;
+          }
+        }
       `}</style>
 
       <div className="ez-page">
@@ -632,13 +674,23 @@ export default function BrowseContestsPage() {
           <div className="ez-container">
             {/* Header + Tabs */}
             <header className="ez-header">
-              <motion.h1
-                initial={{ opacity: 0, x: -16 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="ez-page-title"
-              >
-                Tournaments
-              </motion.h1>
+              <div className="ez-header-top">
+                <div>
+                  <p className="ez-eyebrow">Compete. Prove. Get discovered.</p>
+                  <motion.h1
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="ez-page-title"
+                  >
+                    Tournaments
+                  </motion.h1>
+                </div>
+                {!loading && (
+                  <div className="ez-count-pill">
+                    {active.length} live / {upcoming.length} upcoming
+                  </div>
+                )}
+              </div>
               <div className="ez-tabs">
                 {(["live", "upcoming"] as const).map((type) => (
                   <button

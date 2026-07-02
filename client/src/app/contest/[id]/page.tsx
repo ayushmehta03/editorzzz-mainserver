@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation"; 
 import { motion, AnimatePresence } from "framer-motion";
 import { toast, Toaster } from "sonner";
@@ -42,7 +42,7 @@ const TournamentJudging   = "judging";
 const TournamentVoting    = "voting";
 
 function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; icon: React.ReactNode; cls: string }> = {
+  const map: Record<string, { label: string; icon: ReactNode; cls: string }> = {
     [TournamentActive]: {
       label: "● ACTIVE",
       icon: <Zap size={12} strokeWidth={3} />,
@@ -228,6 +228,10 @@ export default function ContestPage() {
       : "TBA";
 
   const descriptionLong = tournament.description && tournament.description.length > 200;
+  const capacityPercent = Math.min(
+    ((tournament.current_count || 0) / (tournament.max_participants || 1)) * 100,
+    100
+  );
 
   return (
     <>
@@ -237,7 +241,11 @@ export default function ContestPage() {
         /* ── Base ── */
         .ez-page {
           min-height: 100vh;
-          background: #f0ede8;
+          background:
+            linear-gradient(rgba(17,17,17,0.035) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(17,17,17,0.035) 1px, transparent 1px),
+            #f0ede8;
+          background-size: 34px 34px;
           font-family: 'Space Mono', monospace;
           color: #111111;
           overflow-x: hidden;
@@ -252,7 +260,7 @@ export default function ContestPage() {
         }
         .ez-main { padding-bottom: 120px; width: 100%; }
         .ez-inner {
-          max-width: 860px;
+          max-width: 960px;
           margin: 0 auto;
           padding: 24px;
           width: 100%;
@@ -270,7 +278,8 @@ export default function ContestPage() {
         }
         .ez-overlay-card {
           background: #f0ede8;
-          border: 3px solid #111;
+          border: 2px solid #111;
+          border-radius: 14px;
           padding: 48px;
           display: flex;
           flex-direction: column;
@@ -280,7 +289,8 @@ export default function ContestPage() {
         .ez-overlay-icon {
           width: 80px;
           height: 80px;
-          border: 3px solid #111;
+          border: 2px solid #111;
+          border-radius: 16px;
           background: #fafac8;
           display: flex;
           align-items: center;
@@ -291,7 +301,7 @@ export default function ContestPage() {
           font-weight: 900;
           font-size: 32px;
           text-transform: uppercase;
-          letter-spacing: 0.04em;
+          letter-spacing: 0;
           color: #111;
         }
         .ez-overlay-sub {
@@ -303,22 +313,44 @@ export default function ContestPage() {
           background: #111;
           color: #f0ede8;
           padding: 4px 12px;
+          border-radius: 999px;
         }
 
         /* ── Banner ── */
         .ez-banner {
-          border: 3px solid #111;
-          display: flex;
-          flex-direction: column;
+          border: 2px solid #111;
+          border-radius: 16px;
+          display: grid;
           background: #111;
+          overflow: hidden;
+          position: relative;
+        }
+        @media (min-width: 820px) {
+          .ez-banner {
+            grid-template-columns: minmax(0, 1fr) minmax(300px, 0.78fr);
+          }
         }
         .ez-banner-img-wrap {
           position: relative;
           width: 100%;
-          height: 200px;
-          border-bottom: 3px solid #111;
+          height: 230px;
+          background: #111;
         }
-        @media (min-width: 640px) { .ez-banner-img-wrap { height: 280px; } }
+        .ez-banner-img-wrap::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(180deg, rgba(17,17,17,0.04), rgba(17,17,17,0.42));
+          pointer-events: none;
+        }
+        @media (min-width: 640px) { .ez-banner-img-wrap { height: 330px; } }
+        @media (min-width: 820px) {
+          .ez-banner-img-wrap {
+            height: auto;
+            min-height: 430px;
+            order: 2;
+          }
+        }
         .ez-banner-img-wrap img {
           width: 100%;
           height: 100%;
@@ -327,14 +359,56 @@ export default function ContestPage() {
           opacity: 0.9;
         }
         .ez-banner-content {
+          position: relative;
+          isolation: isolate;
           padding: 24px;
-          background: #111;
+          background:
+            radial-gradient(circle at 12% 14%, rgba(250,250,200,0.14), transparent 28%),
+            linear-gradient(135deg, #111 0%, #111 58%, #191919 58%, #191919 100%);
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          overflow: hidden;
+        }
+        @media (min-width: 820px) {
+          .ez-banner-content {
+            min-height: 430px;
+            padding: 32px;
+          }
+        }
+        .ez-banner-content::after {
+          content: "FRAME";
+          position: absolute;
+          right: -18px;
+          bottom: -18px;
+          z-index: -1;
+          font-family: 'Space Grotesk', sans-serif;
+          font-size: clamp(72px, 12vw, 150px);
+          font-weight: 900;
+          line-height: 0.8;
+          color: rgba(240,237,232,0.045);
+          letter-spacing: 0;
+          pointer-events: none;
+        }
+        .ez-dossier-tag {
+          width: fit-content;
+          margin-bottom: 18px;
+          border-radius: 999px;
+          background: rgba(240,237,232,0.12);
+          color: #fafac8;
+          padding: 8px 12px;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.16em;
         }
         .ez-badges { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
         .ez-badge {
           background: #f0ede8;
           color: #111;
-          border: 2px solid #111;
+          border: none;
+          border-radius: 999px;
           font-family: 'Space Mono', monospace;
           font-size: 10px;
           text-transform: uppercase;
@@ -352,15 +426,15 @@ export default function ContestPage() {
           font-weight: 900;
           font-size: 28px;
           color: #f0ede8;
-          line-height: 1.1;
+          line-height: 0.98;
           text-transform: uppercase;
-          letter-spacing: 0.02em;
+          letter-spacing: 0;
         }
-        @media (min-width: 640px) { .ez-banner-title { font-size: 40px; } }
+        @media (min-width: 640px) { .ez-banner-title { font-size: 46px; } }
         .ez-banner-meta {
           display: flex;
           flex-wrap: wrap;
-          gap: 24px;
+          gap: 10px;
           margin-top: 16px;
         }
         .ez-meta-item {
@@ -373,18 +447,46 @@ export default function ContestPage() {
           text-transform: uppercase;
           letter-spacing: 0.08em;
           color: #f0ede8;
-          border: 2px solid #f0ede8;
-          padding: 6px 12px;
+          background: rgba(240,237,232,0.12);
+          border-radius: 999px;
+          padding: 8px 12px;
+        }
+        .ez-hero-meter {
+          margin-top: 22px;
+          max-width: 420px;
+        }
+        .ez-hero-meter-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 14px;
+          margin-bottom: 8px;
+          color: #b7b3ac;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+        }
+        .ez-hero-meter-track {
+          height: 10px;
+          border-radius: 999px;
+          background: rgba(240,237,232,0.18);
+          overflow: hidden;
+        }
+        .ez-hero-meter-fill {
+          height: 100%;
+          border-radius: inherit;
+          background: #fafac8;
         }
 
         /* ── Stat Cards ── */
         .ez-stats {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 3px;
-          background: #111;
-          border: 3px solid #111;
+          gap: 12px;
           margin-top: 24px;
+          position: relative;
         }
         @media (min-width: 640px) {
           .ez-stats { grid-template-columns: 1fr 1fr 1fr; }
@@ -393,16 +495,32 @@ export default function ContestPage() {
           .ez-stats { grid-template-columns: repeat(5, 1fr); }
         }
         .ez-stat {
-          padding: 20px;
+          padding: 18px;
           display: flex;
           align-items: center;
           gap: 16px;
-          background: #f0ede8;
+          background: #fffdf8;
+          border: 1px solid rgba(17,17,17,0.35);
+          border-radius: 12px;
+          position: relative;
+          overflow: hidden;
         }
+        .ez-stat::after {
+          content: "";
+          position: absolute;
+          right: -18px;
+          bottom: -18px;
+          width: 58px;
+          height: 58px;
+          border-radius: 50%;
+          background: rgba(250,250,200,0.72);
+          z-index: 0;
+        }
+        .ez-stat > * { position: relative; z-index: 1; }
         .ez-stat-icon {
           width: 48px;
           height: 48px;
-          border: 3px solid #111;
+          border-radius: 12px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -423,24 +541,41 @@ export default function ContestPage() {
           font-weight: 900;
           font-size: 16px;
           text-transform: uppercase;
-          letter-spacing: 0.04em;
+          letter-spacing: 0;
           color: #111;
         }
 
         /* ── Sections ── */
         .ez-section {
           margin-top: 32px;
-          border: 3px solid #111;
-          background: #f0ede8;
+          border: 2px solid #111;
+          border-radius: 0 18px 18px 18px;
+          background: #fffdf8;
+          overflow: hidden;
+          position: relative;
+        }
+        .ez-section::before {
+          content: "BRIEF";
+          position: absolute;
+          top: 0;
+          right: 18px;
+          transform: translateY(-50%);
+          background: #fafac8;
+          color: #111;
+          border-radius: 999px;
+          padding: 5px 10px;
+          font-family: 'Space Mono', monospace;
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: 0.14em;
         }
         .ez-section-header {
           display: flex;
           align-items: center;
           gap: 10px;
           padding: 16px 20px;
-          border-bottom: 3px solid #111;
-          background: #111;
-          color: #f0ede8;
+          background: #fffdf8;
+          color: #111;
         }
         .ez-section-title {
           font-family: 'Space Grotesk', sans-serif;
@@ -478,7 +613,8 @@ export default function ContestPage() {
         .ez-see-more-btn {
           margin-top: 14px;
           background: none;
-          border: 2px solid #111;
+          border: none;
+          border-radius: 999px;
           font-family: 'Space Mono', monospace;
           font-weight: 700;
           font-size: 11px;
@@ -492,8 +628,8 @@ export default function ContestPage() {
           gap: 6px;
         }
         .ez-see-more-btn:hover {
-          background: #111;
-          color: #f0ede8;
+          background: #fafac8;
+          color: #111;
         }
 
         /* ── Submit block ── */
@@ -507,7 +643,9 @@ export default function ContestPage() {
           padding: 24px;
           background: #111;
           color: #f0ede8;
-          border: 3px solid #111;
+          border-radius: 14px;
+          position: relative;
+          overflow: hidden;
           text-decoration: none;
           margin-top: 32px;
         }
@@ -515,11 +653,25 @@ export default function ContestPage() {
           background: #fafac8;
           color: #111;
         }
+        .ez-assets::after {
+          content: "FILES";
+          position: absolute;
+          right: 18px;
+          top: 50%;
+          transform: translateY(-50%);
+          font-family: 'Space Grotesk', sans-serif;
+          font-weight: 900;
+          font-size: 48px;
+          color: rgba(240,237,232,0.08);
+          pointer-events: none;
+        }
+        .ez-assets:hover::after { color: rgba(17,17,17,0.06); }
         .ez-assets:active { transform: translate(2px, 2px); }
         .ez-assets-icon {
           width: 48px;
           height: 48px;
-          border: 3px solid currentColor;
+          border-radius: 12px;
+          background: rgba(240,237,232,0.12);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -548,8 +700,10 @@ export default function ContestPage() {
         /* ── Vote iframe section ── */
         .ez-vote-wrap {
           margin-top: 32px;
-          border: 3px solid #111;
-          background: #f0ede8;
+          border: 2px solid #111;
+          border-radius: 14px;
+          background: #fffdf8;
+          overflow: hidden;
         }
         .ez-vote-header {
           display: flex;
@@ -557,7 +711,6 @@ export default function ContestPage() {
           justify-content: space-between;
           gap: 10px;
           padding: 16px 20px;
-          border-bottom: 3px solid #111;
           background: #111;
           color: #f0ede8;
           flex-wrap: wrap;
@@ -584,12 +737,11 @@ export default function ContestPage() {
           text-transform: uppercase;
           letter-spacing: 0.1em;
           padding: 5px 10px;
-          border: 2px solid #fafac8;
+          border-radius: 999px;
         }
         .ez-vote-pill-open {
           background: #fafac8;
           color: #111;
-          border-color: #fafac8;
         }
         .ez-vote-live-dot {
           width: 6px;
@@ -604,7 +756,6 @@ export default function ContestPage() {
           height: 600px;
           background: #fff;
           overflow: hidden;
-          border-bottom: 3px solid #111;
         }
         @media (min-width: 640px) {
           .ez-vote-frame-outer { height: 700px; }
@@ -649,7 +800,7 @@ export default function ContestPage() {
           left: 0;
           right: 0;
           background: #f0ede8;
-          border-top: 3px solid #111;
+          border-top: 1px solid rgba(17,17,17,0.35);
           z-index: 50;
           padding: 16px 24px;
         }
@@ -665,7 +816,8 @@ export default function ContestPage() {
           padding: 18px 24px;
           background: #111;
           color: #f0ede8;
-          border: 3px solid #111;
+          border: none;
+          border-radius: 12px;
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
           font-size: 16px;
@@ -676,10 +828,10 @@ export default function ContestPage() {
           justify-content: center;
           gap: 12px;
           cursor: pointer;
-          transition: none;
+          transition: background 0.15s, color 0.15s;
         }
         .ez-cta-btn:hover {
-          background: #f0ede8;
+          background: #fafac8;
           color: #111;
         }
         .ez-cta-btn:active { transform: translate(2px, 2px); }
@@ -696,7 +848,6 @@ export default function ContestPage() {
           padding: 10px 0;
           overflow: hidden;
           white-space: nowrap;
-          border-bottom: 3px solid #111;
           width: 100%;
         }
         .ez-ticker-track {
@@ -756,6 +907,7 @@ export default function ContestPage() {
                   <img src={tournament.banner || "/fallback.jpg"} alt="banner" />
                 </div>
                 <div className="ez-banner-content">
+                  <div className="ez-dossier-tag">Contest Dossier</div>
                   <div className="ez-badges">
                     <StatusBadge status={tournament.status} />
                     {tournament.label && (
@@ -772,7 +924,21 @@ export default function ContestPage() {
                       <Clock size={16} strokeWidth={3} />
                       {tournament.status === TournamentCompleted
                         ? `ENDED ${new Date(tournament.end_time).toLocaleDateString()}`
-                        : timeLeft}
+                      : timeLeft}
+                    </div>
+                  </div>
+                  <div className="ez-hero-meter">
+                    <div className="ez-hero-meter-top">
+                      <span>Entry pressure</span>
+                      <span>{Math.round(capacityPercent)}% filled</span>
+                    </div>
+                    <div className="ez-hero-meter-track">
+                      <motion.div
+                        className="ez-hero-meter-fill"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${capacityPercent}%` }}
+                        transition={{ duration: 0.7, ease: "easeOut" }}
+                      />
                     </div>
                   </div>
                 </div>
