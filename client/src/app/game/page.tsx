@@ -1,8 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import TopNavbar from "@/components/Navbar";
+import AppDrawer from "@/components/SideDrawer";
+import { getMe } from "@/lib/api";
 
 export default function DodgeTheLowballPage() {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    async function loadUser() {
+      try {
+        const me = await getMe();
+        setUser(me.user || me);
+      } catch {}
+    }
+    loadUser();
+  }, []);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const flashRef = useRef<HTMLDivElement>(null);
@@ -15,11 +31,15 @@ export default function DodgeTheLowballPage() {
   const overMsgRef = useRef<HTMLParagraphElement>(null);
   const startBtnRef = useRef<HTMLButtonElement>(null);
   const retryBtnRef = useRef<HTMLButtonElement>(null);
+  const dragZoneRef = useRef<HTMLDivElement>(null);
+  const dragKnobRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
+    if (!canvasRef.current || !frameRef.current) return;
+
+    const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d")!;
-    const frame = frameRef.current!;
+    const frame = frameRef.current;
     const flashEl = flashRef.current!;
     const scoreEl = scoreRef.current!;
     const streakEl = streakRef.current!;
@@ -30,15 +50,22 @@ export default function DodgeTheLowballPage() {
     const overMsgEl = overMsgRef.current!;
     const startBtn = startBtnRef.current!;
     const retryBtn = retryBtnRef.current!;
+    const dragZone = dragZoneRef.current;
+    const dragKnob = dragKnobRef.current;
 
-    const ASPECT = 812 / 440;
+    const ASPECT_DESKTOP = 812 / 440;
+    const ASPECT_MOBILE = 0.72;
     let W = 812,
       H = 440,
       DPR = 1;
 
+    function getAspect() {
+      return frame.clientWidth <= 640 ? ASPECT_MOBILE : ASPECT_DESKTOP;
+    }
+
     function sizeCanvas() {
       const cssW = frame.clientWidth;
-      const cssH = Math.round(cssW / ASPECT);
+      const cssH = Math.round(cssW / getAspect());
       DPR = Math.min(window.devicePixelRatio || 1, 2.5);
 
       W = cssW;
@@ -73,11 +100,19 @@ export default function DodgeTheLowballPage() {
       lastLevel = 0;
     const keys: Record<string, boolean> = {};
 
+    // 2 Positive Types
+    const POSITIVE_TYPES = [
+      { label: "FAIR OFFER", color: "#fafac8" },
+      { label: "WIN CONTEST", color: "#fafac8" },
+    ];
+
+    // 5 Negative Types
     const NEGATIVE_TYPES = [
-      { label: "LOWBALL", sub: "₹200 GIG", color: "#111111" },
-      { label: "SCAMMER", sub: "FAKE BRIEF", color: "#8a1f1f" },
-      { label: "GHOSTED", sub: "NO REPLY", color: "#555555" },
-      { label: "EXPOSURE", sub: '"GREAT PORTFOLIO PIECE"', color: "#3a3a3a" },
+      { label: "LOWBALL", color: "#111111" },
+      { label: "SCAMMER", color: "#8a1f1f" },
+      { label: "GHOSTED", color: "#555555" },
+      { label: "EXPOSURE", color: "#3a3a3a" },
+      { label: "SCOPE CREEP", color: "#2b2b2b" },
     ];
 
     function resetState() {
@@ -122,16 +157,20 @@ export default function DodgeTheLowballPage() {
     function spawnItem() {
       const isFair = Math.random() < 0.42;
       const scale = 0.8 + Math.random() * 0.6;
-      const baseW = W * 0.12,
-        baseH = baseW * 0.34;
+      const baseW = W * 0.13,
+        baseH = baseW * 0.75;
       const w = Math.round(baseW * scale),
         h = Math.round(baseH * scale);
       const x = Math.random() * (W - w);
       const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+
       let type = null;
-      if (!isFair) {
+      if (isFair) {
+        type = POSITIVE_TYPES[Math.floor(Math.random() * POSITIVE_TYPES.length)];
+      } else {
         type = NEGATIVE_TYPES[Math.floor(Math.random() * NEGATIVE_TYPES.length)];
       }
+
       items.push({
         x,
         y: -h,
@@ -166,6 +205,133 @@ export default function DodgeTheLowballPage() {
       frame.classList.add("ez-shake");
     }
 
+    function getItemPolygon(it: any): { x: number; y: number }[] | null {
+      const cx = it.x + it.w / 2;
+      const cy = it.y + it.h / 2;
+      switch (it.shape) {
+        case "triangle":
+          return [
+            { x: cx, y: it.y },
+            { x: it.x + it.w, y: it.y + it.h },
+            { x: it.x, y: it.y + it.h },
+          ];
+        case "diamond":
+          return [
+            { x: cx, y: it.y },
+            { x: it.x + it.w, y: cy },
+            { x: cx, y: it.y + it.h },
+            { x: it.x, y: cy },
+          ];
+        case "circle":
+          return null;
+        default:
+          return [
+            { x: it.x, y: it.y },
+            { x: it.x + it.w, y: it.y },
+            { x: it.x + it.w, y: it.y + it.h },
+            { x: it.x, y: it.y + it.h },
+          ];
+      }
+    }
+
+    function polygonsIntersectSAT(
+      polyA: { x: number; y: number }[],
+      polyB: { x: number; y: number }[]
+    ): boolean {
+      const polys = [polyA, polyB];
+      for (const poly of polys) {
+        for (let i = 0; i < poly.length; i++) {
+          const p1 = poly[i];
+          const p2 = poly[(i + 1) % poly.length];
+          const axisX = -(p2.y - p1.y);
+          const axisY = p2.x - p1.x;
+
+          let minA = Infinity,
+            maxA = -Infinity;
+          for (const p of polyA) {
+            const proj = p.x * axisX + p.y * axisY;
+            minA = Math.min(minA, proj);
+            maxA = Math.max(maxA, proj);
+          }
+          let minB = Infinity,
+            maxB = -Infinity;
+          for (const p of polyB) {
+            const proj = p.x * axisX + p.y * axisY;
+            minB = Math.min(minB, proj);
+            maxB = Math.max(maxB, proj);
+          }
+          if (maxA < minB || maxB < minA) return false;
+        }
+      }
+      return true;
+    }
+
+    function circleIntersectsRect(
+      cx: number,
+      cy: number,
+      r: number,
+      rx: number,
+      ry: number,
+      rw: number,
+      rh: number
+    ): boolean {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return dx * dx + dy * dy <= r * r;
+    }
+
+    function itemHitsPlayer(it: any): boolean {
+      const playerPoly = [
+        { x: player.x, y: player.y },
+        { x: player.x + playerW, y: player.y },
+        { x: player.x + playerW, y: player.y + playerH },
+        { x: player.x, y: player.y + playerH },
+      ];
+      if (it.shape === "circle") {
+        const r = Math.min(it.w, it.h) / 2;
+        const cx = it.x + it.w / 2;
+        const cy = it.y + it.h / 2;
+        return circleIntersectsRect(cx, cy, r, player.x, player.y, playerW, playerH);
+      }
+      const itemPoly = getItemPolygon(it)!;
+      return polygonsIntersectSAT(playerPoly, itemPoly);
+    }
+
+    let audioCtx: AudioContext | null = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = (window.AudioContext || (window as any).webkitAudioContext);
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+    function beep(freq: number, duration: number, type: OscillatorType = "sine", vol = 0.12) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+    function playCatchSound() {
+      beep(720, 0.09, "square", 0.1);
+      setTimeout(() => beep(980, 0.08, "square", 0.08), 40);
+    }
+    function playHitSound() {
+      beep(160, 0.22, "sawtooth", 0.14);
+    }
+    function playGameOverSound() {
+      beep(320, 0.15, "sawtooth", 0.12);
+      setTimeout(() => beep(220, 0.15, "sawtooth", 0.12), 130);
+      setTimeout(() => beep(140, 0.28, "sawtooth", 0.12), 260);
+    }
     function update() {
       if (keys["ArrowLeft"] || keys["a"]) player.x -= 7.5;
       if (keys["ArrowRight"] || keys["d"]) player.x += 7.5;
@@ -182,11 +348,7 @@ export default function DodgeTheLowballPage() {
         const it = items[i];
         it.y += it.speed;
 
-        const hit =
-          it.y + it.h > player.y &&
-          it.y < player.y + playerH &&
-          it.x + it.w > player.x &&
-          it.x < player.x + playerW;
+        const hit = itemHitsPlayer(it);
 
         if (hit) {
           items.splice(i, 1);
@@ -197,6 +359,7 @@ export default function DodgeTheLowballPage() {
             spawnParticles(it.x + it.w / 2, it.y, "#fafac8", 14);
             pulseStat(scoreEl);
             pulseStat(streakEl);
+            playCatchSound();
             if (Math.floor(score / 5) > lastLevel) {
               lastLevel = Math.floor(score / 5);
               triggerLevelFlash();
@@ -206,7 +369,9 @@ export default function DodgeTheLowballPage() {
             lives--;
             spawnParticles(it.x + it.w / 2, it.y, it.type.color, 18);
             triggerShake();
+            playHitSound();
             if (lives <= 0) {
+              playGameOverSound();
               endGame();
               return;
             }
@@ -267,7 +432,7 @@ export default function DodgeTheLowballPage() {
         const s = it.scale || 1;
         const cx = it.x + it.w / 2;
         const cy = it.y + it.h / 2;
-        const fillColor = it.fair ? "#fafac8" : it.type.color;
+        const fillColor = it.type.color;
         const textColor = it.fair ? "#111" : "#f0ede8";
 
         ctx.fillStyle = fillColor;
@@ -310,19 +475,10 @@ export default function DodgeTheLowballPage() {
           }
         }
 
-        ctx.fillStyle = textColor;
-        ctx.textAlign = "center";
-        if (it.fair) {
-          ctx.font = "bold " + Math.max(9, Math.round(11 * s)) + 'px "Space Grotesk", sans-serif';
-          ctx.fillText("FAIR", cx, cy + 3 * s);
-        } else {
-          ctx.font = "bold " + Math.max(8, Math.round(9.5 * s)) + 'px "Space Grotesk", sans-serif';
-          ctx.fillText(it.type.label, cx, cy + 3 * s);
-        }
-
         ctx.fillStyle = "#111";
-        ctx.font = Math.max(7.5, Math.round(8.5 * s)) + 'px "Space Mono", monospace';
-        ctx.fillText(it.fair ? "FAIR OFFER" : it.type.sub, cx, it.y + it.h + 11 * s);
+        ctx.textAlign = "center";
+        ctx.font = "bold " + Math.max(8.5, Math.round(9.5 * s)) + 'px "Space Mono", monospace';
+        ctx.fillText(it.type.label, cx, it.y + it.h + 13 * s);
       });
 
       particles.forEach((p) => {
@@ -343,6 +499,7 @@ export default function DodgeTheLowballPage() {
     }
 
     function startGame() {
+      ensureAudio();
       resetState();
       running = true;
       startOverlay.style.display = "none";
@@ -377,26 +534,89 @@ export default function DodgeTheLowballPage() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
 
-    let touchX: number | null = null;
-    function touchToCanvasX(clientX: number) {
-      const rect = canvas.getBoundingClientRect();
-      const scale = W / rect.width;
-      return (clientX - rect.left) * scale;
+    // One-thumb drag control. The anchor is wherever the touch begins (not a
+    // fixed button position), and the raw drag distance is amplified so a
+    // short, comfortable thumb movement covers the full play width.
+    const COMFORTABLE_DRAG_PX = 110;
+    const KNOB_TRAVEL_PX = 85;
+    let dragActive = false;
+    let dragAnchorClientX = 0;
+    let dragAnchorPlayerX = 0;
+
+    function setKnobOffset(px: number) {
+      if (!dragKnob) return;
+      const clamped = Math.max(-KNOB_TRAVEL_PX, Math.min(KNOB_TRAVEL_PX, px));
+      dragKnob.style.transform = `translateX(${clamped}px)`;
     }
-    function onTouchStart(e: TouchEvent) {
-      touchX = e.touches[0].clientX;
-      const cx = touchToCanvasX(e.touches[0].clientX);
-      player.x = Math.max(0, Math.min(W - playerW, cx - playerW / 2));
+
+    function dragStart(clientX: number) {
+      dragActive = true;
+      dragAnchorClientX = clientX;
+      dragAnchorPlayerX = player.x;
+      if (dragZone) dragZone.classList.add("ez-drag-active");
     }
-    function onTouchMove(e: TouchEvent) {
-      if (touchX === null) return;
-      const cx = touchToCanvasX(e.touches[0].clientX);
-      player.x = Math.max(0, Math.min(W - playerW, cx - playerW / 2));
-      touchX = e.touches[0].clientX;
+
+    function dragMove(clientX: number) {
+      if (!dragActive) return;
+      const range = Math.max(1, W - playerW);
+      const sensitivity = Math.max(1, range / COMFORTABLE_DRAG_PX);
+      const rawDelta = clientX - dragAnchorClientX;
+      player.x = Math.max(0, Math.min(range, dragAnchorPlayerX + rawDelta * sensitivity));
+      setKnobOffset(rawDelta);
+    }
+
+    function dragEnd() {
+      dragActive = false;
+      setKnobOffset(0);
+      if (dragZone) dragZone.classList.remove("ez-drag-active");
+    }
+
+    function onCanvasTouchStart(e: TouchEvent) {
+      dragStart(e.touches[0].clientX);
+    }
+    function onCanvasTouchMove(e: TouchEvent) {
+      dragMove(e.touches[0].clientX);
       e.preventDefault();
     }
-    canvas.addEventListener("touchstart", onTouchStart);
-    canvas.addEventListener("touchmove", onTouchMove, { passive: false });
+    function onCanvasTouchEnd() {
+      dragEnd();
+    }
+    canvas.addEventListener("touchstart", onCanvasTouchStart);
+    canvas.addEventListener("touchmove", onCanvasTouchMove, { passive: false });
+    canvas.addEventListener("touchend", onCanvasTouchEnd);
+    canvas.addEventListener("touchcancel", onCanvasTouchEnd);
+
+    function onZoneTouchStart(e: TouchEvent) {
+      dragStart(e.touches[0].clientX);
+      e.preventDefault();
+    }
+    function onZoneTouchMove(e: TouchEvent) {
+      dragMove(e.touches[0].clientX);
+      e.preventDefault();
+    }
+    function onZoneTouchEnd() {
+      dragEnd();
+    }
+    if (dragZone) {
+      dragZone.addEventListener("touchstart", onZoneTouchStart, { passive: false });
+      dragZone.addEventListener("touchmove", onZoneTouchMove, { passive: false });
+      dragZone.addEventListener("touchend", onZoneTouchEnd);
+      dragZone.addEventListener("touchcancel", onZoneTouchEnd);
+    }
+
+    function onDragMouseDown(e: MouseEvent) {
+      dragStart(e.clientX);
+    }
+    function onDragMouseMove(e: MouseEvent) {
+      dragMove(e.clientX);
+    }
+    function onDragMouseUp() {
+      dragEnd();
+    }
+    canvas.addEventListener("mousedown", onDragMouseDown);
+    if (dragZone) dragZone.addEventListener("mousedown", onDragMouseDown);
+    window.addEventListener("mousemove", onDragMouseMove);
+    window.addEventListener("mouseup", onDragMouseUp);
 
     function onResize() {
       if (!running) {
@@ -405,6 +625,7 @@ export default function DodgeTheLowballPage() {
       }
     }
     window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
 
     startBtn.addEventListener("click", startGame);
     retryBtn.addEventListener("click", startGame);
@@ -417,8 +638,22 @@ export default function DodgeTheLowballPage() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("resize", onResize);
-      canvas.removeEventListener("touchstart", onTouchStart);
-      canvas.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("orientationchange", onResize);
+      canvas.removeEventListener("touchstart", onCanvasTouchStart);
+      canvas.removeEventListener("touchmove", onCanvasTouchMove);
+      canvas.removeEventListener("touchend", onCanvasTouchEnd);
+      canvas.removeEventListener("touchcancel", onCanvasTouchEnd);
+      canvas.removeEventListener("mousedown", onDragMouseDown);
+      if (dragZone) {
+        dragZone.removeEventListener("touchstart", onZoneTouchStart);
+        dragZone.removeEventListener("touchmove", onZoneTouchMove);
+        dragZone.removeEventListener("touchend", onZoneTouchEnd);
+        dragZone.removeEventListener("touchcancel", onZoneTouchEnd);
+        dragZone.removeEventListener("mousedown", onDragMouseDown);
+      }
+      window.removeEventListener("mousemove", onDragMouseMove);
+      window.removeEventListener("mouseup", onDragMouseUp);
+      if (audioCtx) audioCtx.close();
       startBtn.removeEventListener("click", startGame);
       retryBtn.removeEventListener("click", startGame);
     };
@@ -426,6 +661,9 @@ export default function DodgeTheLowballPage() {
 
   return (
     <>
+      <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={user} />
+
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700;900&display=swap');
 
@@ -641,6 +879,25 @@ export default function DodgeTheLowballPage() {
           100% { opacity: 0; }
         }
 
+        .ez-landscape-hint {
+          display: none;
+        }
+        @media (max-width: 640px) and (orientation: portrait) {
+          .ez-landscape-hint {
+            display: block;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #888;
+            text-align: center;
+            margin-top: 8px;
+          }
+        }
+
+        .ez-drag-zone {
+          display: none;
+        }
+
         @media (max-width: 640px) {
           .ez-wrap { padding: 14px; }
           .ez-badge { font-size: 8px; padding: 6px 8px; }
@@ -652,6 +909,53 @@ export default function DodgeTheLowballPage() {
           .ez-btn { font-size: 11px; padding: 10px 16px; }
           .ez-legend { gap: 8px 12px; font-size: 9px; }
           .ez-controls-hint { font-size: 9px; }
+
+          .ez-drag-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            padding: 16px 12px;
+            border: 3px solid #111;
+            background: #fff;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+          }
+          .ez-drag-zone.ez-drag-active {
+            background: #fafac8;
+          }
+          .ez-drag-track {
+            position: relative;
+            width: 100%;
+            max-width: 200px;
+            height: 10px;
+            background: #f0ede8;
+            border: 2px solid #111;
+          }
+          .ez-drag-knob {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 26px;
+            height: 26px;
+            margin-left: -13px;
+            margin-top: -13px;
+            background: #111;
+            border: 2px solid #111;
+          }
+          .ez-drag-zone.ez-drag-active .ez-drag-knob {
+            background: #fafac8;
+          }
+          .ez-drag-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #555;
+            text-align: center;
+          }
         }
       `}</style>
 
@@ -689,7 +993,7 @@ export default function DodgeTheLowballPage() {
             <button className="ez-btn ez-btn-primary" ref={startBtnRef}>
               Start →
             </button>
-            <div className="ez-controls-hint">Arrow keys / A D to move · Tap left-right on mobile</div>
+            <div className="ez-controls-hint">Arrow keys / A D on desktop · Drag below on mobile</div>
           </div>
 
           <div className="ez-overlay" ref={overOverlayRef} style={{ display: "none" }}>
@@ -704,9 +1008,16 @@ export default function DodgeTheLowballPage() {
           </div>
         </div>
 
+        <div className="ez-drag-zone" ref={dragZoneRef} aria-label="Drag to move, one thumb control">
+          <div className="ez-drag-track">
+            <div className="ez-drag-knob" ref={dragKnobRef} />
+          </div>
+          <span className="ez-drag-label">Drag ↔ one thumb, full control</span>
+        </div>
+
         <div className="ez-legend">
           <div className="ez-legend-item">
-            <span className="ez-swatch" style={{ background: "#fafac8" }} /> Fair Offer (+1)
+            <span className="ez-swatch" style={{ background: "#fafac8" }} /> Good Offer/Win
           </div>
           <div className="ez-legend-item">
             <span className="ez-swatch" style={{ background: "#111" }} /> Lowball
@@ -715,10 +1026,13 @@ export default function DodgeTheLowballPage() {
             <span className="ez-swatch" style={{ background: "#8a1f1f" }} /> Scammer
           </div>
           <div className="ez-legend-item">
-            <span className="ez-swatch" style={{ background: "#555" }} /> Ghost Client
+            <span className="ez-swatch" style={{ background: "#555" }} /> Ghosted
           </div>
           <div className="ez-legend-item">
-            <span className="ez-swatch" style={{ background: "#3a3a3a" }} /> &quot;Exposure&quot; Deal
+            <span className="ez-swatch" style={{ background: "#3a3a3a" }} /> Exposure
+          </div>
+          <div className="ez-legend-item">
+            <span className="ez-swatch" style={{ background: "#2b2b2b" }} /> Scope Creep
           </div>
         </div>
       </div>

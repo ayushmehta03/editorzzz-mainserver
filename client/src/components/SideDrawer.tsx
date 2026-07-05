@@ -12,6 +12,7 @@ import {
   MessageSquare,
   LogIn,
   Info,
+  Gamepad2, // Added Gamepad2 icon for the game link
   type LucideIcon,
 } from "lucide-react";
 import { FaDiscord } from "react-icons/fa";
@@ -30,6 +31,7 @@ const navItems = [
   { name: "Contests", href: "/contests", icon: Trophy },
   { name: "My Contests", href: "/my-contests", icon: Layers },
   { name: "Radar", href: "/radar", icon: Radar },
+  { name: "Game", href: "/game", icon: Gamepad2 }, // Added Game route
 ];
 
 export default function AppDrawer({ open, onClose }: Props) {
@@ -57,7 +59,7 @@ export default function AppDrawer({ open, onClose }: Props) {
     }
     return () => {
       document.body.style.overflow = "unset";
-    };
+    }
   }, [open]);
 
   const handleLogout = () => {
