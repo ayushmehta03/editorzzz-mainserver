@@ -11,7 +11,9 @@ import {
   Scale,
   Vote,
   FolderOpen,
-  Sparkles
+  Sparkles,
+  CheckCircle2,
+  Timer
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -79,15 +81,15 @@ export default function BrowseContestsPage() {
 
       const now = Date.now();
 
+      // Active = truly live (started and not ended) + upcoming (not started yet)
       const activeFiltered = (activeRes.tournaments || []).filter((t: any) => {
-        const startTime = new Date(t.start_time).getTime();
         const endTime = new Date(t.end_time).getTime();
-        return startTime <= now && endTime > now;
+        return endTime > now;
       });
 
       const completedFiltered = (completedRes.tournaments || []).filter((t: any) => {
-        const startTime = new Date(t.start_time).getTime();
-        return startTime > now;
+        const endTime = new Date(t.end_time).getTime();
+        return endTime < now;
       });
 
       setActive(activeFiltered);
@@ -105,26 +107,16 @@ export default function BrowseContestsPage() {
         const me = await getMe();
         const userData = me.user || me;
         setUser(userData);
-      } catch{}
-       await fetchTournaments();
-
+      } catch {}
+      await fetchTournaments();
     }
     init();
     const interval = setInterval(fetchTournaments, 60000);
     return () => clearInterval(interval);
   }, []);
 
-  const handleAction = (t: any) => {
-    const startTime = new Date(t.start_time).getTime();
-    const now = Date.now();
-
-    if (startTime > now) {
-      toast.info("Registration hasn't started yet!", {
-        description: "Check back later to join this contest.",
-      });
-      return;
-    }
-
+  const handleAction = (t: any, isCompleted = false) => {
+    // Always allow navigation — both live and completed
     router.push(`/contest/${t.id}`);
   };
 
@@ -138,9 +130,13 @@ export default function BrowseContestsPage() {
     return { label: "Judge Based", icon: <Trophy size={12} strokeWidth={3} /> };
   };
 
-  const renderCards = (data: any[]) => {
-    if (loading)
-      return <EditorzzzLoader />;
+  const isUpcoming = (t: any) => {
+    const startTime = new Date(t.start_time).getTime();
+    return startTime > Date.now();
+  };
+
+  const renderCards = (data: any[], isCompleted = false) => {
+    if (loading) return <EditorzzzLoader />;
 
     if (!data.length)
       return (
@@ -157,23 +153,23 @@ export default function BrowseContestsPage() {
 
     return (
       <div className="ez-grid">
-
         {data.map((t) => {
           const percent = Math.min((t.current_count / t.max_participants) * 100, 100);
           const typeUI = getTypeUI(t.type);
+          const upcoming = !isCompleted && isUpcoming(t);
 
           return (
             <motion.div
               key={t.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="ez-card"
+              className={`ez-card ${isCompleted ? "ez-card--completed" : ""} ${upcoming ? "ez-card--upcoming" : ""}`}
             >
               {/* Banner */}
               <div className="ez-card-banner">
                 <img
                   src={t.banner || "/fallback.jpg"}
-                  className="ez-card-img"
+                  className={`ez-card-img ${isCompleted ? "ez-card-img--dimmed" : ""}`}
                   alt={t.title}
                 />
 
@@ -185,6 +181,37 @@ export default function BrowseContestsPage() {
                   {typeUI.icon}
                   {typeUI.label}
                 </div>
+
+                {/* COMPLETED overlay badge */}
+                {isCompleted && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.15, type: "spring", stiffness: 260, damping: 20 }}
+                    className="ez-completed-badge"
+                  >
+                    <motion.span
+                      animate={{ rotate: [0, 10, -10, 0] }}
+                      transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+                      style={{ display: "flex" }}
+                    >
+                      <CheckCircle2 size={14} strokeWidth={3} />
+                    </motion.span>
+                    COMPLETED
+                  </motion.div>
+                )}
+
+                {/* UPCOMING overlay badge */}
+                {upcoming && (
+                  <motion.div
+                    className="ez-upcoming-overlay-badge"
+                    animate={{ opacity: [1, 0.6, 1] }}
+                    transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                  >
+                    <Timer size={12} strokeWidth={3} />
+                    COMING SOON
+                  </motion.div>
+                )}
 
                 {/* Bottom badges */}
                 <div className="ez-card-bottom-badges">
@@ -212,19 +239,25 @@ export default function BrowseContestsPage() {
                     <Users size={14} strokeWidth={3} />
                     {t.current_count || 0} / {t.max_participants || 1}
                   </div>
-                  {tab === "live" ? (
-                    <Countdown endTime={t.end_time} />
-                  ) : (
-                    <div className="ez-upcoming-badge">
-                      <Lock size={12} strokeWidth={3} /> COMPLETED
+                  {isCompleted ? (
+                    <div className="ez-ended-pill">
+                      <Lock size={12} strokeWidth={3} />
+                      ENDED
                     </div>
+                  ) : upcoming ? (
+                    <div className="ez-soon-pill">
+                      <Timer size={12} strokeWidth={3} />
+                      SOON
+                    </div>
+                  ) : (
+                    <Countdown endTime={t.end_time} />
                   )}
                 </div>
 
                 {/* Progress bar */}
                 <div className="ez-progress-track">
                   <motion.div
-                    className="ez-progress-fill"
+                    className={`ez-progress-fill ${isCompleted ? "ez-progress-fill--completed" : ""}`}
                     initial={{ width: 0 }}
                     animate={{ width: `${percent}%` }}
                     transition={{ duration: 1.2, ease: "easeOut" }}
@@ -233,14 +266,24 @@ export default function BrowseContestsPage() {
                 <div className="ez-progress-label">{Math.round(percent)}% FILLED</div>
 
                 <button
-                  onClick={() => handleAction(t)}
-                  disabled={tab === "completed"}
-                  className={`ez-card-btn ${tab === "completed" ? "ez-card-btn--disabled" : ""}`}
+                  onClick={() => handleAction(t, isCompleted)}
+                  className={`ez-card-btn ${isCompleted ? "ez-card-btn--view" : upcoming ? "ez-card-btn--upcoming" : ""}`}
                 >
-                  {tab === "live" ? (
-                    <><CiViewTimeline size={16} strokeWidth={3} />See More</>
+                  {isCompleted ? (
+                    <>
+                      <CheckCircle2 size={16} strokeWidth={3} />
+                      VIEW RESULTS
+                    </>
+                  ) : upcoming ? (
+                    <>
+                      <Timer size={16} strokeWidth={3} />
+                      COMING SOON
+                    </>
                   ) : (
-                    "COMING SOON"
+                    <>
+                      <CiViewTimeline size={16} />
+                      See More
+                    </>
                   )}
                 </button>
               </div>
@@ -256,15 +299,12 @@ export default function BrowseContestsPage() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700;900&display=swap');
 
-        /* ── Base ── */
         .ez-page {
           min-height: 100vh;
           background: #f0ede8;
-          /* FIX: Removed 'display: flex' to prevent the 288px margin push overflow */
           font-family: 'Space Mono', monospace;
           color: #111;
-          /* FIX: Bulletproof horizontal scroll kill switch */
-          overflow-x: hidden; 
+          overflow-x: hidden;
         }
         .ez-main-wrap {
           display: flex;
@@ -272,10 +312,8 @@ export default function BrowseContestsPage() {
           min-height: 100vh;
         }
         @media (min-width: 1024px) {
-          .ez-main-wrap { margin-left: 288px; } /* Sidebar offset */
+          .ez-main-wrap { margin-left: 288px; }
         }
-        
-        /* Max-Width Container for Content */
         .ez-container {
           max-width: 860px;
           margin: 0 auto;
@@ -285,7 +323,7 @@ export default function BrowseContestsPage() {
           flex: 1;
         }
 
-        /* ── Ticker ── */
+        /* Ticker */
         .ez-ticker {
           background: #111;
           color: #f0ede8;
@@ -307,10 +345,8 @@ export default function BrowseContestsPage() {
           to { transform: translateX(-50%); }
         }
 
-        /* ── Header ── */
-        .ez-header {
-          padding: 32px 24px 0;
-        }
+        /* Header */
+        .ez-header { padding: 32px 24px 0; }
         .ez-header-top {
           display: flex;
           align-items: flex-end;
@@ -332,7 +368,6 @@ export default function BrowseContestsPage() {
           font-weight: 900;
           font-size: 32px;
           text-transform: uppercase;
-          letter-spacing: 0;
           color: #111;
           margin-bottom: 0;
         }
@@ -349,7 +384,7 @@ export default function BrowseContestsPage() {
           letter-spacing: 0.1em;
         }
 
-        /* ── Tab switcher ── */
+        /* Tabs */
         .ez-tabs {
           display: flex;
           width: 100%;
@@ -374,31 +409,19 @@ export default function BrowseContestsPage() {
           cursor: pointer;
           transition: background 0.15s, color 0.15s;
         }
-        .ez-tab--active {
-          background: #111;
-          color: #f0ede8;
-        }
-        .ez-tab:not(.ez-tab--active):hover {
-          background: #fafac8;
-          color: #111;
-        }
+        .ez-tab--active { background: #111; color: #f0ede8; }
+        .ez-tab:not(.ez-tab--active):hover { background: #fafac8; color: #111; }
 
-        /* ── Main content ── */
-        .ez-content {
-          padding: 28px 24px 60px 24px;
-        }
+        /* Content */
+        .ez-content { padding: 28px 24px 60px 24px; }
 
-        /* ── Grid ── */
-        .ez-grid {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 18px;
-        }
+        /* Grid */
+        .ez-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
         @media (min-width: 640px) {
           .ez-grid { grid-template-columns: 1fr 1fr; }
         }
 
-        /* ── Card ── */
+        /* Card */
         .ez-card {
           background: #fffdf8;
           overflow: hidden;
@@ -406,9 +429,17 @@ export default function BrowseContestsPage() {
           flex-direction: column;
           border: 2px solid #111;
           border-radius: 12px;
+          transition: transform 0.15s;
         }
+        .ez-card:hover { transform: translateY(-2px); }
+        .ez-card--completed {
+          border-color: #555;
+          opacity: 0.9;
+        }
+        .ez-card--completed:hover { opacity: 1; }
+        .ez-card--upcoming { border-style: dashed; }
 
-        /* ── Card banner ── */
+        /* Banner */
         .ez-card-banner {
           position: relative;
           aspect-ratio: 16/9;
@@ -422,12 +453,12 @@ export default function BrowseContestsPage() {
           display: block;
           opacity: 0.9;
         }
+        .ez-card-img--dimmed { opacity: 0.55; filter: grayscale(30%); }
 
-        /* Prize pill */
+        /* Prize */
         .ez-prize {
           position: absolute;
-          top: 0;
-          right: 0;
+          top: 0; right: 0;
           background: #fafac8;
           color: #111;
           border-bottom-left-radius: 8px;
@@ -441,8 +472,7 @@ export default function BrowseContestsPage() {
         /* Type badge */
         .ez-type-badge {
           position: absolute;
-          top: 0;
-          left: 0;
+          top: 0; left: 0;
           background: #111;
           color: #f0ede8;
           border-bottom-right-radius: 8px;
@@ -457,12 +487,54 @@ export default function BrowseContestsPage() {
           font-weight: 700;
         }
 
+        /* COMPLETED badge — centered on banner */
+        .ez-completed-badge {
+          position: absolute;
+          top: 50%; left: 50%;
+          transform: translate(-50%, -50%);
+          background: #111;
+          color: #fafac8;
+          border: 2px solid #fafac8;
+          border-radius: 999px;
+          font-family: 'Space Grotesk', sans-serif;
+          font-weight: 900;
+          font-size: 11px;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+          padding: 10px 18px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          white-space: nowrap;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+
+        /* COMING SOON badge — centered on banner */
+        .ez-upcoming-overlay-badge {
+          position: absolute;
+          top: 50%; left: 50%;
+          transform: translate(-50%, -50%);
+          background: #fafac8;
+          color: #111;
+          border: 2px solid #111;
+          border-radius: 999px;
+          font-family: 'Space Grotesk', sans-serif;
+          font-weight: 900;
+          font-size: 11px;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+          padding: 10px 18px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          white-space: nowrap;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
         /* Bottom badges */
         .ez-card-bottom-badges {
           position: absolute;
-          bottom: 12px;
-          left: 12px;
-          right: 12px;
+          bottom: 12px; left: 12px; right: 12px;
           display: flex;
           justify-content: space-between;
           align-items: flex-end;
@@ -484,7 +556,7 @@ export default function BrowseContestsPage() {
           font-weight: 700;
         }
 
-        /* ── Card body ── */
+        /* Card body */
         .ez-card-body {
           padding: 20px;
           display: flex;
@@ -496,7 +568,6 @@ export default function BrowseContestsPage() {
           font-weight: 900;
           font-size: 20px;
           text-transform: uppercase;
-          letter-spacing: 0;
           color: #111;
           margin-bottom: 16px;
           display: -webkit-box;
@@ -521,8 +592,6 @@ export default function BrowseContestsPage() {
           text-transform: uppercase;
           letter-spacing: 0.06em;
         }
-
-        /* Countdown */
         .ez-countdown {
           display: flex;
           align-items: center;
@@ -537,9 +606,21 @@ export default function BrowseContestsPage() {
           background: #f0ede8;
           padding: 6px 10px;
         }
-
-        /* Upcoming badge */
-        .ez-upcoming-badge {
+        .ez-ended-pill {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          color: #f0ede8;
+          border-radius: 999px;
+          background: #555;
+          padding: 6px 10px;
+        }
+        .ez-soon-pill {
           display: flex;
           align-items: center;
           gap: 6px;
@@ -550,7 +631,8 @@ export default function BrowseContestsPage() {
           letter-spacing: 0.08em;
           color: #111;
           border-radius: 999px;
-          background: #e8e4de;
+          background: #fafac8;
+          border: 1.5px solid #111;
           padding: 6px 10px;
         }
 
@@ -564,10 +646,8 @@ export default function BrowseContestsPage() {
           overflow: hidden;
           box-shadow: inset 0 0 0 1px #111;
         }
-        .ez-progress-fill {
-          height: 100%;
-          background: #111;
-        }
+        .ez-progress-fill { height: 100%; background: #111; }
+        .ez-progress-fill--completed { background: #888; }
         .ez-progress-label {
           font-size: 10px;
           font-weight: 700;
@@ -577,7 +657,7 @@ export default function BrowseContestsPage() {
           margin-bottom: 24px;
         }
 
-        /* Card button */
+        /* Buttons */
         .ez-card-btn {
           width: 100%;
           padding: 15px 16px;
@@ -598,22 +678,27 @@ export default function BrowseContestsPage() {
           transition: background 0.15s, color 0.15s;
           margin-top: auto;
         }
-        .ez-card-btn:hover {
+        .ez-card-btn:hover { background: #fafac8; color: #111; }
+        .ez-card-btn:active { transform: translate(2px, 2px); }
+
+        /* VIEW RESULTS — fafac8 bg */
+        .ez-card-btn--view {
           background: #fafac8;
           color: #111;
+          border: 2px solid #111;
         }
-        .ez-card-btn:active { transform: translate(2px, 2px); }
-        .ez-card-btn--disabled {
-          background: #e8e4de;
-          color: #888;
-          cursor: not-allowed;
-        }
-        .ez-card-btn--disabled:hover {
-          background: #e8e4de;
-          color: #888;
-        }
+        .ez-card-btn--view:hover { background: #111; color: #fafac8; }
 
-        /* ── Empty state ── */
+        /* COMING SOON — muted, not clickable-looking */
+        .ez-card-btn--upcoming {
+          background: #e8e4de;
+          color: #888;
+          cursor: default;
+          border: 2px dashed #888;
+        }
+        .ez-card-btn--upcoming:hover { background: #e8e4de; color: #888; }
+
+        /* Empty state */
         .ez-empty {
           border: 2px solid #111;
           border-radius: 12px;
@@ -641,17 +726,11 @@ export default function BrowseContestsPage() {
           text-transform: uppercase;
           letter-spacing: 0.06em;
         }
+
         @media (max-width: 560px) {
-          .ez-header-top {
-            display: block;
-          }
-          .ez-count-pill {
-            display: inline-flex;
-            margin-top: 14px;
-          }
-          .ez-tabs {
-            max-width: none;
-          }
+          .ez-header-top { display: block; }
+          .ez-count-pill { display: inline-flex; margin-top: 14px; }
+          .ez-tabs { max-width: none; }
         }
       `}</style>
 
@@ -714,7 +793,9 @@ export default function BrowseContestsPage() {
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.2 }}
                 >
-                  {tab === "live" ? renderCards(active) : renderCards(completed)}
+                  {tab === "live"
+                    ? renderCards(active, false)
+                    : renderCards(completed, true)}
                 </motion.div>
               </AnimatePresence>
             </main>
