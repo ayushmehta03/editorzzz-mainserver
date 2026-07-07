@@ -230,48 +230,44 @@ func SumbitDesign(client *mongo.Client) gin.HandlerFunc {
 	}
 }
 
-func GetActiveTournament(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
-		defer cancel()
 
-		collection := database.OpenCollection("tournaments", client)
+func GetActiveAndUpcomingTournaments(client *mongo.Client) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+        defer cancel()
 
-		now := time.Now().UTC()
+        collection := database.OpenCollection("tournaments", client)
 
-		filter := bson.M{
-			"start_time": bson.M{"$lte": now},
-			"end_time":   bson.M{"$gt": now}, 
-		}
+        now := time.Now().UTC()
 
-		opts := options.Find().SetSort(bson.D{{Key: "end_time", Value: 1}})
+        filter := bson.M{
+            "end_time": bson.M{"$gt": now}, 
+        }
 
-		cursor, err := collection.Find(ctx, filter, opts)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch active tournaments"})
-			return
-		}
-		defer cursor.Close(ctx)
+        opts := options.Find().SetSort(bson.D{{Key: "end_time", Value: 1}})
 
-		var tournaments []models.Tournament
-		if err = cursor.All(ctx, &tournaments); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode tournaments"})
-			return
-		}
+        cursor, err := collection.Find(ctx, filter, opts)
+        if err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch tournaments"})
+            return
+        }
+        defer cursor.Close(ctx)
 
-		if tournaments == nil {
-			tournaments = []models.Tournament{}
-		}
+        var tournaments []models.Tournament
+        if err = cursor.All(ctx, &tournaments); err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode tournaments"})
+            return
+        }
 
-		fmt.Println("NOW:", now)
+        if tournaments == nil {
+            tournaments = []models.Tournament{}
+        }
 
-
-
-		c.JSON(http.StatusOK, gin.H{
-			"tournaments": tournaments,
-			"server_time": now, 
-		})
-	}
+        c.JSON(http.StatusOK, gin.H{
+            "tournaments": tournaments,
+            "server_time": now, 
+        })
+    }
 }
 
 
