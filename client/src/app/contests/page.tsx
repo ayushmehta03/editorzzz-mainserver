@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import {
   getActiveTournaments,
+  getCompletedTournaments,
   getMe
 } from "@/lib/api";
 import TopNavbar from "@/components/Navbar";
@@ -73,6 +74,7 @@ export default function BrowseContestsPage() {
     try {
       const [activeRes, completedRes] = await Promise.all([
         getActiveTournaments(),
+        getCompletedTournaments()
       ]);
 
       const now = Date.now();
