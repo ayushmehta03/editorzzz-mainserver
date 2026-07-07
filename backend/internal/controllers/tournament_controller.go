@@ -271,6 +271,9 @@ func GetActiveAndUpcomingTournaments(client *mongo.Client) gin.HandlerFunc {
 }
 
 
+
+
+
 func GetLeaderboard(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
         tournamentID, err := primitive.ObjectIDFromHex(c.Param("id"))
