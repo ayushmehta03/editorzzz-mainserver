@@ -197,6 +197,13 @@ export function getActiveTournaments() {
   });
 }
 
+export function getCompletedTournaments(){
+  return apiRequest("/api/completed-tournaments", {
+    method: "GET",
+     
+  });
+}
+
 
 
 export function getTournamentById(id: string) {
