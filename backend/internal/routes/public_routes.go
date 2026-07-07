@@ -20,6 +20,7 @@ func PublicRoutes(client *mongo.Client, router *gin.Engine) {
 	p.Use(middleware.OptionalAuth(jwtSecret))
 	p.GET("/active-tournaments", controllers.GetActiveAndUpcomingTournaments(client))
 	p.GET("/user/:id", controllers.GetUser(client))
+	p.GET("/completed-tournaments",controllers.GetCompletedTournaments(client))
 	p.GET("/leaderboard/:id", controllers.GetLeaderboard(client))
 	p.GET("/vote/leaderboard/:id", controllers.GetVoteLeaderboard(client))
 	p.GET("/tournament/:id", controllers.GetTournamentByID(client))
