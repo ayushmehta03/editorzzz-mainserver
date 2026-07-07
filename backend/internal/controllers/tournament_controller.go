@@ -231,23 +231,23 @@ func SumbitDesign(client *mongo.Client) gin.HandlerFunc {
 }
 
 
-func GetCompletedTournamnets(client *mongo.Client)gin.HandlerFunc{
+	func GetCompletedTournaments(client *mongo.Client) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        
+        ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+        defer cancel()
 
-	return func(c*gin.Context){
-	ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second)
-	defer cancel()
+        collection := database.OpenCollection("tournaments", client)
 
-  collection := database.OpenCollection("tournaments", client)
+        now := time.Now().UTC()
 
-
-	        now := time.Now().UTC()
-
-		
         filter := bson.M{
             "end_time": bson.M{"$lt": now}, 
         }
 
-		cursor, err := collection.Find(ctx, filter, opts)
+        opts := options.Find().SetSort(bson.D{{Key: "end_time", Value: -1}})
+
+        cursor, err := collection.Find(ctx, filter, opts)
         if err != nil {
             c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch tournaments"})
             return
@@ -269,11 +269,7 @@ func GetCompletedTournamnets(client *mongo.Client)gin.HandlerFunc{
             "server_time": now, 
         })
     }
-
-
-
 }
-	
 
 
 
