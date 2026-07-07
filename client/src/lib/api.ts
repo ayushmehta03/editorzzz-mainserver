@@ -197,12 +197,6 @@ export function getActiveTournaments() {
   });
 }
 
-export function getUpcomingTournaments() {
-  return apiRequest("/api/upcoming-tournaments", {
-    method: "GET",
-
-  });
-}
 
 
 export function getTournamentById(id: string) {
