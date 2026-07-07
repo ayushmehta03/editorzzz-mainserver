@@ -16,7 +16,6 @@ import {
 import { toast } from "sonner";
 import {
   getActiveTournaments,
-  getUpcomingTournaments,
   getMe
 } from "@/lib/api";
 import TopNavbar from "@/components/Navbar";
@@ -72,9 +71,8 @@ export default function BrowseContestsPage() {
 
   const fetchTournaments = async () => {
     try {
-      const [activeRes, upcomingRes] = await Promise.all([
+      const [activeRes, completedRes] = await Promise.all([
         getActiveTournaments(),
-        getUpcomingTournaments(),
       ]);
 
       const now = Date.now();
@@ -85,13 +83,13 @@ export default function BrowseContestsPage() {
         return startTime <= now && endTime > now;
       });
 
-      const upcomingFiltered = (upcomingRes.tournaments || []).filter((t: any) => {
+      const completedFiltered = (completedRes.tournaments || []).filter((t: any) => {
         const startTime = new Date(t.start_time).getTime();
         return startTime > now;
       });
 
       setActive(activeFiltered);
-      setUpcoming(upcomingFiltered);
+      setCompleted(completedFiltered);
     } catch (err) {
       console.error("Tournament fetch error:", err);
     } finally {
