@@ -65,8 +65,8 @@ export default function BrowseContestsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [active, setActive] = useState<any[]>([]);
-  const [upcoming, setUpcoming] = useState<any[]>([]);
-  const [tab, setTab] = useState<"live" | "upcoming">("live");
+  const [completed, setCompleted] = useState<any[]>([]);
+  const [tab, setTab] = useState<"live" | "completed">("live");
   const [loading, setLoading] = useState(true);
 
   const fetchTournaments = async () => {
@@ -214,7 +214,7 @@ export default function BrowseContestsPage() {
                     <Countdown endTime={t.end_time} />
                   ) : (
                     <div className="ez-upcoming-badge">
-                      <Lock size={12} strokeWidth={3} /> UPCOMING
+                      <Lock size={12} strokeWidth={3} /> COMPLETED
                     </div>
                   )}
                 </div>
@@ -232,8 +232,8 @@ export default function BrowseContestsPage() {
 
                 <button
                   onClick={() => handleAction(t)}
-                  disabled={tab === "upcoming"}
-                  className={`ez-card-btn ${tab === "upcoming" ? "ez-card-btn--disabled" : ""}`}
+                  disabled={tab === "completed"}
+                  className={`ez-card-btn ${tab === "completed" ? "ez-card-btn--disabled" : ""}`}
                 >
                   {tab === "live" ? (
                     <><CiViewTimeline size={16} strokeWidth={3} />See More</>
@@ -685,12 +685,12 @@ export default function BrowseContestsPage() {
                 </div>
                 {!loading && (
                   <div className="ez-count-pill">
-                    {active.length} live / {upcoming.length} upcoming
+                    {active.length} live / {completed.length} completed
                   </div>
                 )}
               </div>
               <div className="ez-tabs">
-                {(["live", "upcoming"] as const).map((type) => (
+                {(["live", "completed"] as const).map((type) => (
                   <button
                     key={type}
                     onClick={() => setTab(type)}
@@ -712,7 +712,7 @@ export default function BrowseContestsPage() {
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.2 }}
                 >
-                  {tab === "live" ? renderCards(active) : renderCards(upcoming)}
+                  {tab === "live" ? renderCards(active) : renderCards(completed)}
                 </motion.div>
               </AnimatePresence>
             </main>
