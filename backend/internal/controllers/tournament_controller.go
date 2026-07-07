@@ -273,44 +273,6 @@ func GetActiveTournament(client *mongo.Client) gin.HandlerFunc {
 		})
 	}
 }
-func GetUpcomingTournaments(client *mongo.Client) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
-		defer cancel()
-
-		collection := database.OpenCollection("tournaments", client)
-
-		now := time.Now().UTC()
-
-		filter := bson.M{
-			"start_time": bson.M{"$gt": now},
-		}
-
-		opts := options.Find().SetSort(bson.D{{Key: "start_time", Value: 1}})
-
-		cursor, err := collection.Find(ctx, filter, opts)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch upcoming tournaments"})
-			return
-		}
-		defer cursor.Close(ctx)
-
-		var tournaments []models.Tournament
-		if err = cursor.All(ctx, &tournaments); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode tournaments"})
-			return
-		}
-
-		if tournaments == nil {
-			tournaments = []models.Tournament{}
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"tournaments": tournaments,
-			"server_time": now,
-		})
-	}
-}
 
 
 func GetLeaderboard(client *mongo.Client) gin.HandlerFunc {
