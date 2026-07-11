@@ -79,6 +79,7 @@ func MessageCentralSendOTP(mobile string) (string, error) {
 // message central otp verification for phone verification
 
 
+
 func MessageCentralVerifyOTP(verificationId, otp string) error {
 
 	authToken := os.Getenv("MESSAGE_CENTRAL_AUTH_TOKEN")
