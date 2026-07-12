@@ -126,6 +126,8 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 
 		suggestionCol := database.OpenCollection("suggestions", client)
 
+
+
 		opts := options.Find().
 			SetSort(bson.D{{Key: "created_at", Value: -1}}).
 			SetSkip(int64(skip)).
@@ -158,4 +160,26 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 		}
 	}
 
-	
+	func GetReply(client* mongo.Client)gin.HandlerFunc{
+		return func(c *gin.Context){
+			suggestionIdHex:=c.Param("id")
+
+			suggestionId,err:=primitive.ObjectIDFromHex(suggestionIdHex)
+
+
+			if err!=nil{
+				c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid suggestion id"})
+				return
+			}
+
+			replyCollection:=database.OpenCollection("suggestion_replies",client)
+
+
+			opts := options.Find().
+			SetSort(bson.D{{Key: "created_at", Value: -1}});
+
+			ctx,cancel:=
+
+		}
+	}
+
