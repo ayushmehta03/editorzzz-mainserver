@@ -178,7 +178,28 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 			opts := options.Find().
 			SetSort(bson.D{{Key: "created_at", Value: -1}});
 
-			ctx,cancel:=
+			ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second);
+
+			defer cancel()
+
+
+			cursor,err:=replyCollection.Find(ctx,bson.M{"suggestion_id":suggestionId},opts);
+
+
+			if err!=nil{
+				c.JSON(http.StatusInternalServerError,gin.H{"error":"unavle to fetch replies"})
+				return
+			}
+
+
+			var replies []models.Reply
+
+			if err:=cursor.All(ctx,&replies);err!=nil{
+				c.JSON(http.StatusInternalServerError,gin.H{"error":"decode error"})
+				return
+			}
+
+			c.JSON(http.StatusOK,gin.H{"replies":replies});
 
 		}
 	}
