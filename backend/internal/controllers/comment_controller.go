@@ -165,101 +165,110 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 
 		}
 	}
+func AddReply(client *mongo.Client) gin.HandlerFunc {
+	return func(c *gin.Context) {
 
-
-	func AddReply(client *mongo.Client)gin.HandlerFunc{
-		return func(c*gin.Context){
-			userIdHex:=c.GetString("user_id");
-			if userIdHex==""{
-				c.JSON(http.StatusUnauthorized,gin.H{"error":"login to reply to the suggestions"})
-			}
-			userId,err:=primitive.ObjectIDFromHex(userIdHex)
-
-			if err!=nil{
-				c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid user id"})
-				return
-			}
-
-			suggestionIdHex:=c.Param("id")
-
-			suggestionId,err:=primitive.ObjectIDFromHex(suggestionIdHex)
-
-
-			if err!=nil{
-				c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid suggestion id"})
-				return
-			}
-
-			var userReply AddSReplyReq
-
-			if err:=c.ShouldBindJSON(&userReply);err!=nil{
-				c.JSON(http.StatusBadRequest,gin.H{"error":"unable to reply to this suggestion"})
-				return;
-			}
-
-			editorCol:=database.OpenCollection("editors",client)
-			replyCollection:=database.OpenCollection("suggestion_replies",client)
-
-			ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second)
-
-			defer cancel();
-
-			var editor models.User
-
-		err=editorCol.FindOne(ctx,bson.M{"_id":userId}).Decode(&editor)
-
-		if err!=nil{
-			c.JSON(http.StatusNotFound,gin.H{"error":"User not fetched yet"})
-			return 
+		userIdHex := c.GetString("user_id")
+		if userIdHex == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Login to reply"})
+			return
 		}
 
-		reply:=models.Reply{
-			ID: primitive.NewObjectID(),
+		userId, err := primitive.ObjectIDFromHex(userIdHex)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user id"})
+			return
+		}
+
+		suggestionIdHex := c.Param("id")
+		suggestionId, err := primitive.ObjectIDFromHex(suggestionIdHex)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid suggestion id"})
+			return
+		}
+
+		var req AddSReplyReq
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+			return
+		}
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		editorCol := database.OpenCollection("editors", client)
+		suggestionCol := database.OpenCollection("suggestions", client)
+		replyCol := database.OpenCollection("suggestion_replies", client)
+
+		// Ensure suggestion exists
+		err = suggestionCol.FindOne(ctx, bson.M{
+			"_id": suggestionId,
+		}).Err()
+
+		if err == mongo.ErrNoDocuments {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Suggestion not found"})
+			return
+		}
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to verify suggestion"})
+			return
+		}
+
+		var editor models.User
+		err = editorCol.FindOne(ctx, bson.M{
+			"_id": userId,
+		}).Decode(&editor)
+
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+			return
+		}
+
+		reply := models.Reply{
+			ID:           primitive.NewObjectID(),
 			SuggestionID: suggestionId,
-			UserID: editor.ID,
-			UserName: editor.UserName,
+			UserID:       editor.ID,
+			UserName:     editor.UserName,
 			ProfileImage: editor.ProfileImage,
-			Text: userReply.Text,
-		   CreatedAt: time.Now(),
-
+			Text:         req.Text,
+			CreatedAt:    time.Now(),
 		}
 
-		_,err=replyCollection.InsertOne(ctx,reply);
-
-		if err!=nil{
-			c.JSON(http.StatusInternalServerError,gin.H{"error":"Unable to post your reply"})
-			return 
+		_, err = replyCol.InsertOne(ctx, reply)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Unable to post reply"})
+			return
 		}
 
-		
+		result, err := suggestionCol.UpdateOne(
+			ctx,
+			bson.M{
+				"_id": suggestionId,
+			},
+			bson.M{
+				"$inc": bson.M{
+					"reply_count": 1,
+				},
+			},
+		)
 
-   suggestionCollection := database.OpenCollection("suggestions", client)
-
-   _, err = suggestionCollection.UpdateOne(
-    ctx,
-    bson.M{"_id": suggestionId},
-    bson.M{
-        "$inc": bson.M{
-            "reply_count": 1,
-        },
-      },
-)
-
-if err!=nil{
- c.JSON(http.StatusInternalServerError,gin.H{"error":"unable to add reply right now"})
- return 
-}
-
-
-
-		c.JSON(http.StatusOK,gin.H{"message":"posted"})
-
-	
-			
-			
-
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Unable to update reply count"})
+			return
 		}
+
+		if result.MatchedCount == 0 {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Suggestion not found"})
+			return
+		}
+
+		c.JSON(http.StatusCreated, gin.H{
+			"message": "Reply posted successfully",
+			"reply":   reply,
+		})
 	}
+}
 
 	func GetReply(client* mongo.Client)gin.HandlerFunc{
 		return func(c *gin.Context){
