@@ -17,8 +17,15 @@ func ProtectedRoutes(router *gin.Engine,client *mongo.Client){
 	p.POST("/submit/:id", controllers.SumbitDesign(client))
 
 	p.POST("/submissions/:id/like", controllers.LikeToggle(client))
+
+
 	p.POST("/submissions/:id/suggestions", controllers.AddSuggestion(client))
-	p.GET("/submissions/:id/suggestions", controllers.GetSuggestions(client)) 
+p.GET("/submissions/:id/suggestions", controllers.GetSuggestions(client))
+
+p.POST("/suggestions/:id/replies", controllers.AddReply(client))
+p.GET("/suggestions/:id/replies", controllers.GetReply(client))
+
+
 	p.POST("/submissions/:id/view", controllers.TrackView(client))
 
 

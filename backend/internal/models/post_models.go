@@ -32,6 +32,18 @@ type Suggestion struct{
 }
 
 
+type Reply struct{
+	ID primitive.ObjectID `bson:"id,omitempty" json:"id,omitempty"`
+	SuggestionID primitive.ObjectID `bson:"suggestion_id" json:"suggestion_id"` 
+	UserID       primitive.ObjectID `bson:"user_id" json:"user_id"`
+	UserName     string `bson:"username" json:"username"`
+	ProfileImage string `bson:"profile_image" json:"profile_image"`
+
+	Text      string    `bson:"text" json:"text"`
+	CreatedAt time.Time `bson:"created_at" json:"created_at"`
+
+}
+
 type SubmissionView struct{
 	ID primitive.ObjectID `bson:"_id,omitempty"`
 	SubmissionId primitive.ObjectID `bson:"submission_id"`
