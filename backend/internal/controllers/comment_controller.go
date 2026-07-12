@@ -19,6 +19,10 @@ type AddSuggestionReq struct {
 	Text string `json:"text" binding:"required"`
 }
 
+type AddSReplyReq struct {
+	Text string `json:"text" binding:"required"`
+}
+
 
 func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 	return func(c *gin.Context){
@@ -160,6 +164,43 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 		}
 	}
 
+
+	func AddReply(client *mongo.Client)gin.HandlerFunc{
+		return func(c*gin.Context){
+			userIdHex:=c.GetString("user_id");
+			if userIdHex==""{
+				c.JSON(http.StatusUnauthorized,gin.H{"error":"login to reply to the suggestions"})
+			}
+			userId,err:=primitive.ObjectIDFromHex(userIdHex)
+
+			if err!=nil{
+				c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid user id"})
+				return
+			}
+
+			suggestionIdHex:=c.Param("id")
+
+			suggestionId,err:=primitive.ObjectIDFromHex(suggestionIdHex)
+
+
+			if err!=nil{
+				c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid suggestion id"})
+				return
+			}
+
+			var reply AddSReplyReq
+
+			if err:=c.ShouldBindJSON(&reply);err!=nil{
+				c.JSON(http.StatusBadRequest,gin.H{"error":"unable to reply to this suggestion"})
+				return;
+			}
+
+			
+			
+
+		}
+	}
+
 	func GetReply(client* mongo.Client)gin.HandlerFunc{
 		return func(c *gin.Context){
 			suggestionIdHex:=c.Param("id")
@@ -203,4 +244,6 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 
 		}
 	}
+
+
 
