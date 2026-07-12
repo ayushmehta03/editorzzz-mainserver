@@ -101,6 +101,8 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 
 	}
 
+
+
 	func GetSuggestions(client *mongo.Client)gin.HandlerFunc{
 		return func(c *gin.Context){
 			submissionIdHex:=c.Param("id")
@@ -229,8 +231,29 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 			return 
 		}
 
-		c.JSON(http.StatusOK,gin.H{"message":"posted"})
 		
+
+   suggestionCollection := database.OpenCollection("suggestions", client)
+
+   _, err = suggestionCollection.UpdateOne(
+    ctx,
+    bson.M{"_id": suggestionId},
+    bson.M{
+        "$inc": bson.M{
+            "reply_count": 1,
+        },
+      },
+)
+
+if err!=nil{
+ c.JSON(http.StatusInternalServerError,gin.H{"error":"unable to add reply right now"})
+ return 
+}
+
+
+
+		c.JSON(http.StatusOK,gin.H{"message":"posted"})
+
 	
 			
 			
