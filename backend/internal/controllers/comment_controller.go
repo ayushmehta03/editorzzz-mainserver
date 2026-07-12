@@ -188,13 +188,42 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 				return
 			}
 
-			var reply AddSReplyReq
+			var userReply AddSReplyReq
 
-			if err:=c.ShouldBindJSON(&reply);err!=nil{
+			if err:=c.ShouldBindJSON(&userReply);err!=nil{
 				c.JSON(http.StatusBadRequest,gin.H{"error":"unable to reply to this suggestion"})
 				return;
 			}
 
+			editorCol:=database.OpenCollection("editors",client)
+			replyCollection:=database.OpenCollection("suggestion_replies",client)
+
+			ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second)
+
+			defer cancel();
+
+			var editor models.User
+
+		err=editorCol.FindOne(ctx,bson.M{"_id":userId}).Decode(&editor)
+
+		if err!=nil{
+			c.JSON(http.StatusNotFound,gin.H{"error":"User not fetched yet"})
+			return 
+		}
+
+		reply:=models.Reply{
+			ID: primitive.NewObjectID(),
+			SuggestionID: suggestionId,
+			UserID: editor.ID,
+			UserName: editor.UserName,
+			ProfileImage: editor.ProfileImage,
+			Text: userReply.Text,
+		   CreatedAt: time.Now(),
+
+		}
+
+
+	
 			
 			
 
