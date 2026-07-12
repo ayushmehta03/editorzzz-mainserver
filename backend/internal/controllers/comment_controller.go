@@ -222,7 +222,15 @@ func AddSuggestion(client *mongo.Client)gin.HandlerFunc{
 
 		}
 
+		_,err=replyCollection.InsertOne(ctx,reply);
 
+		if err!=nil{
+			c.JSON(http.StatusInternalServerError,gin.H{"error":"Unable to post your reply"})
+			return 
+		}
+
+		c.JSON(http.StatusOK,gin.H{"message":"posted"})
+		
 	
 			
 			
