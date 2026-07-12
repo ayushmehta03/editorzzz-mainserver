@@ -270,49 +270,73 @@ func AddReply(client *mongo.Client) gin.HandlerFunc {
 	}
 }
 
-	func GetReply(client* mongo.Client)gin.HandlerFunc{
-		return func(c *gin.Context){
-			suggestionIdHex:=c.Param("id")
+func GetReply(client *mongo.Client) gin.HandlerFunc {
+	return func(c *gin.Context) {
 
-			suggestionId,err:=primitive.ObjectIDFromHex(suggestionIdHex)
+		suggestionIdHex := c.Param("id")
 
-
-			if err!=nil{
-				c.JSON(http.StatusBadRequest,gin.H{"error":"Invalid suggestion id"})
-				return
-			}
-
-			replyCollection:=database.OpenCollection("suggestion_replies",client)
-
-
-			opts := options.Find().
-			SetSort(bson.D{{Key: "created_at", Value: -1}});
-
-			ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second);
-
-			defer cancel()
-
-
-			cursor,err:=replyCollection.Find(ctx,bson.M{"suggestion_id":suggestionId},opts);
-
-
-			if err!=nil{
-				c.JSON(http.StatusInternalServerError,gin.H{"error":"unavle to fetch replies"})
-				return
-			}
-
-
-			var replies []models.Reply
-
-			if err:=cursor.All(ctx,&replies);err!=nil{
-				c.JSON(http.StatusInternalServerError,gin.H{"error":"decode error"})
-				return
-			}
-
-			c.JSON(http.StatusOK,gin.H{"replies":replies});
-
+		suggestionId, err := primitive.ObjectIDFromHex(suggestionIdHex)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid suggestion id"})
+			return
 		}
+
+		page := 1
+		limit := 10
+
+		if p := c.Query("page"); p != "" {
+			fmt.Sscanf(p, "%d", &page)
+		}
+
+		if l := c.Query("limit"); l != "" {
+			fmt.Sscanf(l, "%d", &limit)
+		}
+
+		if page < 1 {
+			page = 1
+		}
+
+		if limit < 1 {
+			limit = 10
+		}
+
+		skip := (page - 1) * limit
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		replyCol := database.OpenCollection("suggestion_replies", client)
+
+		opts := options.Find().
+			SetSort(bson.D{{Key: "created_at", Value: -1}}).
+			SetSkip(int64(skip)).
+			SetLimit(int64(limit))
+
+		cursor, err := replyCol.Find(
+			ctx,
+			bson.M{
+				"suggestion_id": suggestionId,
+			},
+			opts,
+		)
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Unable to fetch replies"})
+			return
+		}
+		defer cursor.Close(ctx)
+
+		var replies []models.Reply
+
+		if err := cursor.All(ctx, &replies); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Decode error"})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"page":    page,
+			"limit":   limit,
+			"replies": replies,
+		})
 	}
-
-
-
+}
