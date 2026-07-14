@@ -196,6 +196,27 @@ export function addReply(suggestionId:string,text:string){
   });
 }
 
+
+
+export function getReply(
+  suggestionId: string,
+  page: number = 1,
+  limit: number = 10
+) {
+  return apiRequest(
+    `/api/suggestions/${suggestionId}/reply?page=${page}&limit=${limit}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${getToken()}`, 
+      },
+    }
+  );
+
+}
+
+
+
 export function getUserById(id: string) {
   const token = getToken();
   return apiRequest(`/api/user/${id}`, {
