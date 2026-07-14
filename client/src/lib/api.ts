@@ -182,6 +182,41 @@ export function getSuggestions(
 
 }
 
+
+
+
+export function addReply(suggestionId:string,text:string){
+  return apiRequest(`/api/suggestions/${suggestionId}/replies`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({ text }),
+  });
+}
+
+
+
+export function getReply(
+  suggestionId: string,
+  page: number = 1,
+  limit: number = 10
+) {
+  return apiRequest(
+    `/api/suggestions/${suggestionId}/replies?page=${page}&limit=${limit}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${getToken()}`, 
+      },
+    }
+  );
+
+}
+
+
+
 export function getUserById(id: string) {
   const token = getToken();
   return apiRequest(`/api/user/${id}`, {
