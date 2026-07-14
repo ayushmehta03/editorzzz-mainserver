@@ -12,6 +12,9 @@ import {
   User,
   Clock,
   MessageSquareQuote,
+  ChevronDown,
+  ChevronUp,
+  CornerDownRight,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,6 +23,8 @@ import {
   trackView,
   getSuggestions,
   addSuggestion,
+  addReply,
+  getReply,
 } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -35,7 +40,6 @@ const CARD_STYLE = `
     40%  { filter: brightness(1.35) drop-shadow(0 0 7px #4fa3ffcc); }
     100% { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
   }
-
   .postcard-tick-img {
     animation: tick-shimmer 3s ease-in-out infinite;
     display: block;
@@ -48,17 +52,16 @@ const formatTimeAgo = (dateString: string) => {
   const now = new Date();
   const past = new Date(dateString);
   const seconds = Math.floor((now.getTime() - past.getTime()) / 1000);
-
-  if (seconds < 60) return `${Math.max(seconds, 0)}S`;
+  if (seconds < 60) return `${Math.max(seconds, 0)}s`;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}M`;
+  if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}H`;
+  if (hours < 24) return `${hours}h`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}D`;
+  if (days < 7) return `${days}d`;
   const weeks = Math.floor(days / 7);
-  if (weeks < 4) return `${weeks}W`;
-  return `${Math.floor(days / 30)}MO`;
+  if (weeks < 4) return `${weeks}w`;
+  return `${Math.floor(days / 30)}mo`;
 };
 
 const imageSrc = (img: string) => {
@@ -77,13 +80,7 @@ function VerifiedTick() {
       whileHover={{ scale: 1.12 }}
       className="relative ml-1 inline-flex h-4 w-4 shrink-0 align-middle"
     >
-      <Image
-        src="/blue.png"
-        alt="Verified"
-        fill
-        sizes="16px"
-        className="postcard-tick-img"
-      />
+      <Image src="/blue.png" alt="Verified" fill sizes="16px" className="postcard-tick-img" />
     </motion.span>
   );
 }
@@ -104,16 +101,13 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
     return width && height ? width / height : null;
   });
 
-  // Keep local state in sync if the parent updates this post's
-  // liked/like_count from elsewhere (e.g. liked via the grid card).
   useEffect(() => {
     setLiked(post.liked || false);
     setLikes(post.like_count || 0);
   }, [post._id, post.liked, post.like_count]);
 
   const mediaUrl = post.media_url || "";
-  const isVideo =
-    mediaUrl.includes("/video/upload/") || /\.(mp4|webm|mov)$/i.test(mediaUrl);
+  const isVideo = mediaUrl.includes("/video/upload/") || /\.(mp4|webm|mov)$/i.test(mediaUrl);
   const isPortraitMedia = mediaRatio !== null && mediaRatio < 0.78;
   const mediaShellClass = isPortraitMedia
     ? "relative flex h-[min(68vh,620px)] min-h-[360px] w-full cursor-pointer items-center justify-center overflow-hidden bg-[#111111]"
@@ -122,15 +116,11 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
     ? "h-full w-full bg-[#111111] object-contain"
     : "h-auto max-h-[72vh] w-full object-contain";
 
-  // FIXED: no more nested setState-inside-updater. Compute the new
-  // count as a plain value, then call setLiked / setLikes / onLikeChange
-  // as separate sibling statements inside the event handler.
   async function handleLike(forceLike = false) {
     try {
       if (forceLike && liked) return;
       const res = await toggleLike(post._id);
       const newCount = Math.max(0, likes + (res.liked ? 1 : -1));
-
       setLiked(res.liked);
       setLikes(newCount);
       onLikeChange?.(post._id, res.liked, newCount);
@@ -145,7 +135,6 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
 
   useEffect(() => {
     if (!isVideo || !videoRef.current || !mediaRef.current) return;
-
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -157,16 +146,13 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
       },
       { threshold: 0.6 }
     );
-
     observer.observe(mediaRef.current);
     return () => observer.disconnect();
   }, [isVideo, post._id]);
 
   useEffect(() => {
     document.body.style.overflow = openSuggestions ? "hidden" : "auto";
-    return () => {
-      document.body.style.overflow = "auto";
-    };
+    return () => { document.body.style.overflow = "auto"; };
   }, [openSuggestions]);
 
   return (
@@ -174,17 +160,14 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
       <style>{CARD_STYLE}</style>
 
       <article className="mx-auto mb-6 w-full max-w-xl overflow-hidden rounded-[8px] border-2 border-[#111111] bg-[#fffdf8] font-['Space_Mono',_monospace] text-[#111111]">
+        {/* Header */}
         <div className="flex items-center justify-between gap-3 bg-[#f0ede8] px-3 py-3 sm:px-4">
           <button
             onClick={() => router.push(`/user/${post.user_id}`)}
             className="flex min-w-0 items-center gap-3 text-left"
           >
             <span className="h-11 w-11 shrink-0 overflow-hidden rounded-[6px] bg-[#111111] ring-1 ring-[#111111]">
-              <img
-                src={imageSrc(post.profile_pic) || "/fallback.jpg"}
-                className="h-full w-full object-cover"
-                alt=""
-              />
+              <img src={imageSrc(post.profile_pic) || "/fallback.jpg"} className="h-full w-full object-cover" alt="" />
             </span>
             <span className="min-w-0">
               <span className="flex min-w-0 items-center text-sm font-black uppercase leading-none tracking-wide">
@@ -193,12 +176,11 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
               </span>
               {post.created_at && (
                 <span className="mt-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-[#606060]">
-                  {formatTimeAgo(post.created_at)} AGO
+                  {formatTimeAgo(post.created_at)} ago
                 </span>
               )}
             </span>
           </button>
-
           <button
             onClick={() => router.push(`/report/${post._id}`)}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[5px] text-[#555555] hover:bg-[#fafac8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px]"
@@ -208,11 +190,8 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
           </button>
         </div>
 
-        <div
-          ref={mediaRef}
-          onDoubleClick={handleDoubleClick}
-          className={mediaShellClass}
-        >
+        {/* Media */}
+        <div ref={mediaRef} onDoubleClick={handleDoubleClick} className={mediaShellClass}>
           {isVideo ? (
             <>
               <video
@@ -222,43 +201,31 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
                 muted={muted}
                 loop
                 playsInline
-                onLoadedMetadata={(event) => {
-                  const video = event.currentTarget;
-                  if (video.videoWidth && video.videoHeight) {
-                    setMediaRatio(video.videoWidth / video.videoHeight);
-                  }
+                onLoadedMetadata={(e) => {
+                  const v = e.currentTarget;
+                  if (v.videoWidth && v.videoHeight) setMediaRatio(v.videoWidth / v.videoHeight);
                 }}
                 className={mediaElementClass}
               />
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMuted(!muted);
-                }}
+                onClick={(e) => { e.stopPropagation(); setMuted(!muted); }}
                 className="absolute bottom-3 right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-[5px] bg-[#f0ede8] text-[#111111] ring-1 ring-[#111111] hover:bg-[#fafac8] active:translate-x-[2px] active:translate-y-[2px]"
-                aria-label={muted ? "Unmute video" : "Mute video"}
+                aria-label={muted ? "Unmute" : "Mute"}
               >
-                {muted ? (
-                  <VolumeX size={18} strokeWidth={2.75} />
-                ) : (
-                  <Volume2 size={18} strokeWidth={2.75} />
-                )}
+                {muted ? <VolumeX size={18} strokeWidth={2.75} /> : <Volume2 size={18} strokeWidth={2.75} />}
               </button>
             </>
           ) : (
             <img
               src={mediaUrl}
-              onLoad={(event) => {
-                const image = event.currentTarget;
-                if (image.naturalWidth && image.naturalHeight) {
-                  setMediaRatio(image.naturalWidth / image.naturalHeight);
-                }
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth && img.naturalHeight) setMediaRatio(img.naturalWidth / img.naturalHeight);
               }}
               className={mediaElementClass}
               alt=""
             />
           )}
-
           <AnimatePresence>
             {showHeart && (
               <motion.div
@@ -268,16 +235,13 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
                 transition={{ duration: 0.22 }}
                 className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
               >
-                <Heart
-                  size={112}
-                  className="fill-[#f0ede8] text-[#f0ede8] drop-shadow-[4px_4px_0_#111111]"
-                  strokeWidth={2}
-                />
+                <Heart size={112} className="fill-[#f0ede8] text-[#f0ede8] drop-shadow-[4px_4px_0_#111111]" strokeWidth={2} />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
+        {/* Tournament */}
         {post.tournament_title && (
           <button
             onClick={() => router.push(`/contest/${post.tournament_id}`)}
@@ -295,23 +259,17 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
           </button>
         )}
 
+        {/* Action bar */}
         <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:px-4">
           <button
             onClick={() => handleLike()}
             className={`inline-flex h-10 items-center gap-2 rounded-[5px] px-3 text-sm font-black uppercase ring-1 ring-[#111111] active:translate-x-[2px] active:translate-y-[2px] ${
-              liked
-                ? "bg-[#111111] text-[#f0ede8]"
-                : "bg-[#f0ede8] text-[#111111] hover:bg-[#fafac8]"
+              liked ? "bg-[#111111] text-[#f0ede8]" : "bg-[#f0ede8] text-[#111111] hover:bg-[#fafac8]"
             }`}
           >
-            <Heart
-              size={18}
-              strokeWidth={2.75}
-              className={liked ? "fill-[#f0ede8]" : ""}
-            />
+            <Heart size={18} strokeWidth={2.75} className={liked ? "fill-[#f0ede8]" : ""} />
             <span>{likes}</span>
           </button>
-
           <button
             onClick={() => setOpenSuggestions(true)}
             className="inline-flex h-10 items-center gap-2 rounded-[5px] bg-[#f0ede8] px-3 text-sm font-black uppercase text-[#111111] ring-1 ring-[#111111] hover:bg-[#fafac8] active:translate-x-[2px] active:translate-y-[2px]"
@@ -322,6 +280,7 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
           </button>
         </div>
 
+        {/* Recent suggestions preview */}
         {post.recent_suggestions?.length > 0 && (
           <div className="bg-[#fffdf8] px-3 pb-3 sm:px-4">
             <div className="flex items-center justify-between px-1 py-2">
@@ -347,8 +306,8 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
                     className="h-8 w-8 shrink-0 rounded-[4px] object-cover ring-1 ring-[#111111]"
                     alt=""
                   />
-                  <p className="min-w-0 text-sm font-bold uppercase leading-snug text-[#111111] line-clamp-2">
-                    <span className="mr-2 rounded-[2px] bg-[#111111] px-1 text-[#f0ede8]">
+                  <p className="min-w-0 text-sm font-bold leading-snug text-[#111111] line-clamp-2">
+                    <span className="mr-2 rounded-[2px] bg-[#111111] px-1 text-[#f0ede8] text-xs uppercase">
                       {s.username}
                     </span>
                     {s.text}
@@ -360,6 +319,7 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
         )}
       </article>
 
+      {/* Suggestions modal */}
       <AnimatePresence>
         {openSuggestions && (
           <>
@@ -379,10 +339,7 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
                 transition={{ duration: 0.2 }}
                 className="pointer-events-auto flex h-[86vh] w-full flex-col overflow-hidden rounded-t-[10px] border-2 border-[#111111] bg-[#f0ede8] font-['Space_Mono',_monospace] md:h-[78vh] md:w-[600px] md:rounded-[10px]"
               >
-                <SuggestionSection
-                  submissionId={post._id}
-                  onClose={() => setOpenSuggestions(false)}
-                />
+                <SuggestionSection submissionId={post._id} onClose={() => setOpenSuggestions(false)} />
               </motion.div>
             </div>
           </>
@@ -391,6 +348,8 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
     </>
   );
 }
+
+/* ── SUGGESTION SECTION ─────────────────────────────────────────────── */
 
 function SuggestionSection({
   submissionId,
@@ -422,15 +381,16 @@ function SuggestionSection({
     if (!text.trim() || loading) return;
 
     const optimisticId = Date.now().toString();
-    const optimisticSuggestion = {
+    const optimistic = {
       _id: optimisticId,
       username: "YOU",
       profile_image: "",
       text: text.trim(),
       created_at: new Date().toISOString(),
+      reply_count: 0,
     };
 
-    setSuggestions((prev) => [optimisticSuggestion, ...prev]);
+    setSuggestions((prev) => [optimistic, ...prev]);
     const currentText = text;
     setText("");
     setLoading(true);
@@ -438,7 +398,7 @@ function SuggestionSection({
     try {
       const res = await addSuggestion(submissionId, currentText);
       setSuggestions((prev) =>
-        prev.map((s) => (s._id === optimisticId ? res.suggestion : s))
+        prev.map((s) => (s._id === optimisticId ? { ...res.suggestion, reply_count: 0 } : s))
       );
     } catch {
       setSuggestions((prev) => prev.filter((s) => s._id !== optimisticId));
@@ -449,6 +409,7 @@ function SuggestionSection({
 
   return (
     <div className="flex h-full flex-col bg-[#f0ede8]">
+      {/* Header */}
       <div className="flex items-center justify-between gap-3 bg-[#111111] px-4 py-4 text-[#f0ede8] sm:px-5">
         <h3 className="text-sm font-black uppercase tracking-[0.12em]">
           Community suggestions
@@ -456,78 +417,35 @@ function SuggestionSection({
         <button
           onClick={onClose}
           className="inline-flex h-9 w-9 items-center justify-center rounded-[5px] ring-1 ring-[#f0ede8] hover:bg-[#f0ede8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px]"
-          aria-label="Close suggestions"
+          aria-label="Close"
         >
           <X size={20} strokeWidth={2.75} />
         </button>
       </div>
 
+      {/* List */}
       <div className="flex-1 overflow-y-auto p-3 sm:p-4">
         {isFetching ? (
           <div className="flex h-full flex-col items-center justify-center gap-4">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#111111] border-t-transparent" />
-            <p className="text-[10px] font-black uppercase tracking-widest">
-              Loading
-            </p>
+            <p className="text-[10px] font-black uppercase tracking-widest">Loading</p>
           </div>
         ) : suggestions.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-[8px] bg-[#fffdf8] p-6 text-center ring-1 ring-[#111111]">
-            <MessageSquareQuote
-              size={48}
-              strokeWidth={2}
-              className="mb-4 text-[#111111]"
-            />
-            <p className="font-['Space_Grotesk',_sans-serif] text-xl font-black uppercase tracking-normal">
-              No ideas yet
-            </p>
-            <p className="mt-2 text-xs font-bold uppercase tracking-wider text-[#555555]">
-              Share your perspective.
-            </p>
+            <MessageSquareQuote size={48} strokeWidth={2} className="mb-4 text-[#111111]" />
+            <p className="font-['Space_Grotesk',_sans-serif] text-xl font-black uppercase">No ideas yet</p>
+            <p className="mt-2 text-xs font-bold uppercase tracking-wider text-[#555555]">Share your perspective.</p>
           </div>
         ) : (
           <div className="space-y-3">
             {suggestions.map((s, idx) => (
-              <div
-                key={s._id || idx}
-                className="flex items-start gap-3 rounded-[8px] bg-[#fffdf8] p-3 ring-1 ring-[#111111]/20 sm:p-4"
-              >
-                <button
-                  onClick={() => router.push(`/user/${s.user_id}`)}
-                  className="shrink-0 overflow-hidden rounded-[5px] ring-1 ring-[#111111] hover:opacity-80"
-                >
-                  {imageSrc(s.profile_image) ? (
-                    <img
-                      src={imageSrc(s.profile_image)!}
-                      className="h-10 w-10 object-cover"
-                      alt=""
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 items-center justify-center bg-[#111111] text-[#f0ede8]">
-                      <User size={20} strokeWidth={2.75} />
-                    </div>
-                  )}
-                </button>
-
-                <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate rounded-[4px] bg-[#fafac8] px-1.5 py-0.5 text-sm font-black uppercase ring-1 ring-[#111111]">
-                      {s.username}
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-black uppercase text-[#555555]">
-                      <Clock size={12} strokeWidth={2.75} />
-                      {formatTimeAgo(s.created_at)}
-                    </span>
-                  </div>
-                  <p className="break-words text-sm font-bold uppercase leading-relaxed">
-                    {s.text}
-                  </p>
-                </div>
-              </div>
+              <SuggestionItem key={s._id || idx} suggestion={s} router={router} />
             ))}
           </div>
         )}
       </div>
 
+      {/* Input */}
       <div className="bg-[#f0ede8] p-3 sm:p-4">
         <div className="flex gap-2">
           <input
@@ -535,14 +453,14 @@ function SuggestionSection({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-            placeholder="TYPE SUGGESTION..."
-            className="min-w-0 flex-1 rounded-[5px] bg-[#fffdf8] px-3 py-3 text-sm font-bold uppercase ring-1 ring-[#111111] placeholder:text-[#888888] focus:bg-[#fafac8] focus:outline-none"
+            placeholder="Write a suggestion..."
+            className="min-w-0 flex-1 rounded-[5px] bg-[#fffdf8] px-3 py-3 text-sm font-medium ring-1 ring-[#111111] placeholder:text-[#888888] focus:bg-[#fafac8] focus:outline-none"
           />
           <button
             onClick={handleSubmit}
             disabled={!text.trim() || loading}
             className="inline-flex h-12 w-14 shrink-0 items-center justify-center rounded-[5px] bg-[#111111] text-[#f0ede8] ring-1 ring-[#111111] hover:bg-[#fafac8] hover:text-[#111111] active:translate-x-[2px] active:translate-y-[2px] disabled:pointer-events-none disabled:opacity-50"
-            aria-label="Send suggestion"
+            aria-label="Send"
           >
             {loading ? (
               <div className="h-5 w-5 animate-spin rounded-full border-[3px] border-current border-t-transparent" />
@@ -552,6 +470,219 @@ function SuggestionSection({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ── SUGGESTION ITEM (with replies) ─────────────────────────────────── */
+
+function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }) {
+  const [showReplies, setShowReplies] = useState(false);
+  const [replies, setReplies] = useState<any[]>([]);
+  const [loadingReplies, setLoadingReplies] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replyCount, setReplyCount] = useState(suggestion.reply_count || 0);
+  const [showReplyInput, setShowReplyInput] = useState(false);
+  const replyInputRef = useRef<HTMLInputElement>(null);
+
+  async function loadReplies() {
+    if (loadingReplies) return;
+    setLoadingReplies(true);
+    try {
+      const res = await getReply(suggestion._id, 1, 50);
+      setReplies(res.replies || []);
+    } catch {}
+    finally { setLoadingReplies(false); }
+  }
+
+  function toggleReplies() {
+    if (!showReplies && replies.length === 0) loadReplies();
+    setShowReplies((v) => !v);
+  }
+
+  async function handleSendReply() {
+    if (!replyText.trim() || sendingReply) return;
+
+    const optimisticId = Date.now().toString();
+    const optimistic = {
+      _id: optimisticId,
+      username: "YOU",
+      profile_image: "",
+      text: replyText.trim(),
+      created_at: new Date().toISOString(),
+    };
+
+    setReplies((prev) => [...prev, optimistic]);
+    setReplyCount((c: number) => c + 1);
+    const currentText = replyText;
+    setReplyText("");
+    setSendingReply(true);
+
+    try {
+      const res = await addReply(suggestion._id, currentText);
+      setReplies((prev) =>
+        prev.map((r) => (r._id === optimisticId ? res.reply : r))
+      );
+    } catch {
+      setReplies((prev) => prev.filter((r) => r._id !== optimisticId));
+      setReplyCount((c: number) => Math.max(0, c - 1));
+    } finally {
+      setSendingReply(false);
+    }
+  }
+
+  useEffect(() => {
+    if (showReplyInput) setTimeout(() => replyInputRef.current?.focus(), 80);
+  }, [showReplyInput]);
+
+  return (
+    <div className="rounded-[8px] bg-[#fffdf8] ring-1 ring-[#111111]/20 overflow-hidden">
+      {/* Suggestion body */}
+      <div className="flex items-start gap-3 p-3 sm:p-4">
+        <button
+          onClick={() => router.push(`/user/${suggestion.user_id}`)}
+          className="shrink-0 overflow-hidden rounded-[5px] ring-1 ring-[#111111] hover:opacity-80"
+        >
+          {imageSrc(suggestion.profile_image) ? (
+            <img src={imageSrc(suggestion.profile_image)!} className="h-10 w-10 object-cover" alt="" />
+          ) : (
+            <div className="flex h-10 w-10 items-center justify-center bg-[#111111] text-[#f0ede8]">
+              <User size={20} strokeWidth={2.75} />
+            </div>
+          )}
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <span className="min-w-0 truncate rounded-[4px] bg-[#fafac8] px-1.5 py-0.5 text-xs font-black uppercase ring-1 ring-[#111111]">
+              {suggestion.username}
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-[#888888]">
+              <Clock size={11} strokeWidth={2.75} />
+              {formatTimeAgo(suggestion.created_at)}
+            </span>
+          </div>
+          {/* ← normal casing, no uppercase here */}
+          <p className="break-words text-sm leading-relaxed text-[#111111]">
+            {suggestion.text}
+          </p>
+        </div>
+      </div>
+
+      {/* Reply actions bar */}
+      <div className="flex items-center gap-3 border-t border-[#111111]/10 px-3 py-2 sm:px-4">
+        <button
+          onClick={() => setShowReplyInput((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-[#555555] hover:text-[#111111]"
+        >
+          <CornerDownRight size={13} strokeWidth={2.75} />
+          Reply
+        </button>
+
+        {replyCount > 0 && (
+          <button
+            onClick={toggleReplies}
+            className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wide text-[#555555] hover:text-[#111111]"
+          >
+            {showReplies ? <ChevronUp size={13} strokeWidth={2.75} /> : <ChevronDown size={13} strokeWidth={2.75} />}
+            {replyCount} {replyCount === 1 ? "reply" : "replies"}
+          </button>
+        )}
+      </div>
+
+      {/* Reply input */}
+      <AnimatePresence>
+        {showReplyInput && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="overflow-hidden border-t border-[#111111]/10 bg-[#f7f3ea] px-3 py-2.5 sm:px-4"
+          >
+            <div className="flex gap-2">
+              <input
+                ref={replyInputRef}
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSendReply()}
+                placeholder="Write a reply..."
+                className="min-w-0 flex-1 rounded-[5px] bg-[#fffdf8] px-3 py-2 text-sm font-medium ring-1 ring-[#111111] placeholder:text-[#aaaaaa] focus:bg-[#fafac8] focus:outline-none"
+              />
+              <button
+                onClick={handleSendReply}
+                disabled={!replyText.trim() || sendingReply}
+                className="inline-flex h-9 w-10 shrink-0 items-center justify-center rounded-[5px] bg-[#111111] text-[#f0ede8] hover:bg-[#fafac8] hover:text-[#111111] disabled:pointer-events-none disabled:opacity-40"
+                aria-label="Send reply"
+              >
+                {sendingReply ? (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                ) : (
+                  <Send size={15} strokeWidth={2.75} />
+                )}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Replies list */}
+      <AnimatePresence>
+        {showReplies && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden border-t border-[#111111]/10 bg-[#f7f3ea]"
+          >
+            {loadingReplies ? (
+              <div className="flex items-center justify-center py-6">
+                <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#111111] border-t-transparent" />
+              </div>
+            ) : replies.length === 0 ? (
+              <p className="py-4 text-center text-[11px] font-bold uppercase tracking-wide text-[#888888]">
+                No replies yet
+              </p>
+            ) : (
+              <div className="space-y-0 divide-y divide-[#111111]/10">
+                {replies.map((r, i) => (
+                  <div key={r._id || i} className="flex items-start gap-3 px-4 py-3 pl-10">
+                    {/* indent to show thread hierarchy */}
+                    <button
+                      onClick={() => router.push(`/user/${r.user_id}`)}
+                      className="shrink-0 overflow-hidden rounded-[4px] ring-1 ring-[#111111]/30 hover:opacity-80"
+                    >
+                      {imageSrc(r.profile_image) ? (
+                        <img src={imageSrc(r.profile_image)!} className="h-8 w-8 object-cover" alt="" />
+                      ) : (
+                        <div className="flex h-8 w-8 items-center justify-center bg-[#111111] text-[#f0ede8]">
+                          <User size={15} strokeWidth={2.75} />
+                        </div>
+                      )}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span className="text-xs font-black uppercase tracking-wide text-[#111111]">
+                          {r.username}
+                        </span>
+                        <span className="text-[10px] font-bold text-[#aaaaaa]">
+                          {formatTimeAgo(r.created_at)}
+                        </span>
+                      </div>
+                      {/* ← normal casing here too */}
+                      <p className="break-words text-sm leading-relaxed text-[#111111]">
+                        {r.text}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
