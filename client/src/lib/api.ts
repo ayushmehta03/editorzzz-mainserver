@@ -182,6 +182,20 @@ export function getSuggestions(
 
 }
 
+
+
+
+export function addReply(suggestionId:string,text:string){
+  return apiRequest(`/api/suggestions/${suggestionId}/reply`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({ text }),
+  });
+}
+
 export function getUserById(id: string) {
   const token = getToken();
   return apiRequest(`/api/user/${id}`, {
