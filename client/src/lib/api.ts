@@ -186,7 +186,7 @@ export function getSuggestions(
 
 
 export function addReply(suggestionId:string,text:string){
-  return apiRequest(`/api/suggestions/${suggestionId}/reply`, {
+  return apiRequest(`/api/suggestions/${suggestionId}/replies`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -204,7 +204,7 @@ export function getReply(
   limit: number = 10
 ) {
   return apiRequest(
-    `/api/suggestions/${suggestionId}/reply?page=${page}&limit=${limit}`,
+    `/api/suggestions/${suggestionId}/replies?page=${page}&limit=${limit}`,
     {
       method: "GET",
       headers: {
