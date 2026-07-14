@@ -490,7 +490,7 @@ function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }
     if (loadingReplies) return;
     setLoadingReplies(true);
     try {
-      const res = await getReply(suggestion._id, 1, 50);
+      const res = await getReply(suggestion.id, 1, 50);
       setReplies(res.replies || []);
     } catch {}
     finally { setLoadingReplies(false); }
@@ -520,7 +520,7 @@ function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }
     setSendingReply(true);
 
     try {
-      const res = await addReply(suggestion._id, currentText);
+      const res = await addReply(suggestion.id, currentText);
       setReplies((prev) =>
         prev.map((r) => (r._id === optimisticId ? res.reply : r))
       );
