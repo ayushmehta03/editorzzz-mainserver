@@ -293,11 +293,47 @@ function RemarkToggle({ remark }: { remark: string }) {
   );
 }
 
+const VIDEO_EXTENSIONS = ["mp4", "webm", "mov", "ogg", "ogv", "m4v", "avi", "mkv", "3gp"];
+const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "avif", "heic", "heif"];
+
+// Dynamically figures out whether a submission is an image or a video —
+// prefers the real file extension from the URL (via the built-in URL API),
+// falls back to the media_type field, and finally falls back to a sniff-on-load.
+function detectMediaKind(mediaUrl: string, mediaType: string): "video" | "image" | "unknown" {
+  if (!mediaUrl) return "unknown";
+
+  let ext = "";
+  try {
+    const pathname = new URL(mediaUrl, typeof window !== "undefined" ? window.location.href : "https://placeholder.local").pathname;
+    ext = (pathname.split(".").pop() || "").toLowerCase();
+  } catch {
+    ext = (mediaUrl.split(/[?#]/)[0].split(".").pop() || "").toLowerCase();
+  }
+
+  if (VIDEO_EXTENSIONS.includes(ext)) return "video";
+  if (IMAGE_EXTENSIONS.includes(ext)) return "image";
+
+  const type = (mediaType || "").toLowerCase();
+  if (type.includes("video")) return "video";
+  if (type.includes("image")) return "image";
+
+  return "unknown";
+}
+
 function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) {
   const mediaUrl = user?.media_url;
-  const mediaType = (user?.media_type || "").toLowerCase();
-  const isVideo = mediaType.includes("video");
-  const isImage = !isVideo && (mediaType.includes("image") || (!mediaType && mediaUrl));
+  const mediaType = user?.media_type || "";
+  const initialKind = detectMediaKind(mediaUrl, mediaType);
+
+  // If we genuinely can't tell from the extension or media_type, try rendering
+  // as an image first and fall back to video (or an empty state) if it errors.
+  const [kind, setKind] = useState<"video" | "image" | "unknown">(
+    initialKind === "unknown" && mediaUrl ? "image" : initialKind
+  );
+  const [failed, setFailed] = useState(false);
+
+  const isVideo = kind === "video";
+  const isImage = kind === "image";
 
   return (
     <motion.div
@@ -340,15 +376,33 @@ function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) 
         </div>
 
         <div className="edz-modal-body">
-          {isVideo ? (
-            <video src={mediaUrl} controls autoPlay playsInline />
-          ) : isImage ? (
-            <img src={mediaUrl} alt={`${user?.username}'s submission`} />
-          ) : (
+          {failed || (!isVideo && !isImage) ? (
             <div className="edz-modal-empty">
               <FileText size={20} style={{ marginBottom: 8 }} />
               <div>No submission media available.</div>
             </div>
+          ) : isVideo ? (
+            <video
+              src={mediaUrl}
+              controls
+              autoPlay
+              playsInline
+              onError={() => {
+                // Extension/type guess was wrong (or was itself the fallback guess) — try image instead.
+                if (initialKind === "unknown") setKind("image");
+                else setFailed(true);
+              }}
+            />
+          ) : (
+            <img
+              src={mediaUrl}
+              alt={`${user?.username}'s submission`}
+              onError={() => {
+                // Extension/type guess was wrong (or was itself the fallback guess) — try video instead.
+                if (initialKind === "unknown" && kind !== "video") setKind("video");
+                else setFailed(true);
+              }}
+            />
           )}
         </div>
       </motion.div>
