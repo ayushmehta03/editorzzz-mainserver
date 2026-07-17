@@ -313,128 +313,118 @@ func GetActiveAndUpcomingTournaments(client *mongo.Client) gin.HandlerFunc {
 }
 
 
-
-
-
 func GetLeaderboard(client *mongo.Client) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        tournamentID, err := primitive.ObjectIDFromHex(c.Param("id"))
-        if err != nil {
-            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid tournament ID"})
-            return
-        }
+	return func(c *gin.Context) {
+		tournamentID, err := primitive.ObjectIDFromHex(c.Param("id"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid tournament ID"})
+			return
+		}
 
-        ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
-        defer cancel()
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+		defer cancel()
 
-        tournamentCol := database.OpenCollection("tournaments", client)
-        participantCol := database.OpenCollection("participants", client)
+		tournamentCol := database.OpenCollection("tournaments", client)
+		participantCol := database.OpenCollection("participants", client)
+		subMissionCol := database.OpenCollection("submissions", client)
+		_ = subMissionCol 
+		var tournament models.Tournament
+		if err := tournamentCol.FindOne(ctx, bson.M{"_id": tournamentID}).Decode(&tournament); err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Tournament not found"})
+			return
+		}
 
-        var tournament models.Tournament
-        if err := tournamentCol.FindOne(ctx, bson.M{"_id": tournamentID}).Decode(&tournament); err != nil {
-            c.JSON(http.StatusNotFound, gin.H{"error": "Tournament not found"})
-            return
-        }
+		pipeline := mongo.Pipeline{
+			{{Key: "$match", Value: bson.M{"tournament_id": tournamentID}}},
 
-        pipeline := mongo.Pipeline{
-            {{Key: "$match", Value: bson.M{"tournament_id": tournamentID}}},
+			{{Key: "$lookup", Value: bson.M{
+				"from":         "editors",
+				"localField":   "user_id",
+				"foreignField": "_id",
+				"as":           "user",
+			}}},
+			{{Key: "$unwind", Value: "$user"}},
 
-            {{Key: "$lookup", Value: bson.M{
-                "from":         "editors",
-                "localField":   "user_id",
-                "foreignField": "_id",
-                "as":           "user",
-            }}},
-            {{Key: "$unwind", Value: "$user"}},
+			{{Key: "$lookup", Value: bson.M{
+				"from": "submissions",
+				"let":  bson.M{"uid": "$user_id", "tid": "$tournament_id"},
+				"pipeline": mongo.Pipeline{
+					{{Key: "$match", Value: bson.M{
+						"$expr": bson.M{
+							"$and": bson.A{
+								bson.M{"$eq": bson.A{"$user_id", "$$uid"}},
+								bson.M{"$eq": bson.A{"$tournament_id", "$$tid"}},
+							},
+						},
+					}}},
+				},
+				"as": "submission",
+			}}},
 
-            {{Key: "$lookup", Value: bson.M{
-                "from": "submissions",
-                "let":  bson.M{"uid": "$user_id", "tid": "$tournament_id"},
-                "pipeline": mongo.Pipeline{
-                    {{Key: "$match", Value: bson.M{
-                        "$expr": bson.M{
-                            "$and": bson.A{
-                                bson.M{"$eq": bson.A{"$user_id", "$$uid"}},
-                                bson.M{"$eq": bson.A{"$tournament_id", "$$tid"}},
-                            },
-                        },
-                    }}},
-                },
-                "as": "submission",
-            }}},
+			{{Key: "$project", Value: bson.M{
+				"username":      "$user.username",
+				"profile_image": "$user.profile_image",
+				"user_id":       "$user_id",
 
-            {{Key: "$project", Value: bson.M{
-                "username":      "$user.username",
-                "profile_image": "$user.profile_image",
-                "user_id":       "$user_id",
-                
-                "points": bson.M{
-                    "$cond": bson.A{
-                        tournament.IsLeaderboardLive,
-                        bson.M{"$ifNull": bson.A{
-                            bson.M{"$arrayElemAt": bson.A{"$submission.points", 0}},
-                            0,
-                        }},
-                        0,
-                    },
-                },
-                "remark": bson.M{
-                    "$cond": bson.A{
-                        tournament.IsLeaderboardLive,
-                        bson.M{"$ifNull": bson.A{
-                            bson.M{"$arrayElemAt": bson.A{"$submission.remark", 0}},
-                            "",
-                        }},
-                        "",
-                    },
-                },
-                "has_submitted": bson.M{"$gt": bson.A{bson.M{"$size": "$submission"}, 0}},
-            }}},
+				"points": bson.M{
+					"$cond": bson.A{
+						tournament.IsLeaderboardLive,
+						bson.M{"$ifNull": bson.A{
+							bson.M{"$arrayElemAt": bson.A{"$submission.points", 0}},
+							0,
+						}},
+						0,
+					},
+				},
+				"remark": bson.M{
+					"$cond": bson.A{
+						tournament.IsLeaderboardLive,
+						bson.M{"$ifNull": bson.A{
+							bson.M{"$arrayElemAt": bson.A{"$submission.remark", 0}},
+							"",
+						}},
+						"",
+					},
+				},
+				"media_url": bson.M{"$ifNull": bson.A{
+					bson.M{"$arrayElemAt": bson.A{"$submission.media_url", 0}},
+					"",
+				}},
+				"media_type": bson.M{"$ifNull": bson.A{
+					bson.M{"$arrayElemAt": bson.A{"$submission.media_type", 0}},
+					"",
+				}},
+				"has_submitted": bson.M{"$gt": bson.A{bson.M{"$size": "$submission"}, 0}},
+			}}},
 
-            {{Key: "$sort", Value: bson.M{"points": -1}}},
-        }
+			{{Key: "$sort", Value: bson.M{"points": -1}}},
+		}
 
-        cursor, err := participantCol.Aggregate(ctx, pipeline)
-        if err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to aggregate leaderboard"})
-            return
-        }
+		cursor, err := participantCol.Aggregate(ctx, pipeline)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to aggregate leaderboard"})
+			return
+		}
 
-        results := []bson.M{}
-        if err = cursor.All(ctx, &results); err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode results"})
-            return
-        }
+		results := []bson.M{}
+		if err = cursor.All(ctx, &results); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to decode results"})
+			return
+		}
 
-        var lastPoints float64 = -1
-        rank := 0
-        for i := range results {
-            pts := 0.0
-            if p, ok := results[i]["points"].(int32); ok {
-                pts = float64(p)
-            } else if p, ok := results[i]["points"].(int64); ok {
-                pts = float64(p)
-            } else if p, ok := results[i]["points"].(float64); ok {
-                pts = p
-            }
+		for i := range results {
+			results[i]["rank"] = i + 1
+		}
 
-            if pts != lastPoints {
-                rank = i + 1
-                lastPoints = pts
-            }
-            results[i]["rank"] = rank
-        }
-
-        c.JSON(http.StatusOK, gin.H{
-            "tournament_title": tournament.Title,
-			"is_judging_completed":tournament.IsJudgingCompleted,
-			"result_time":tournament.ResultTime,
-            "is_live":          tournament.IsLeaderboardLive,
-            "leaderboard":      results,
-        })
-    }
+		c.JSON(http.StatusOK, gin.H{
+			"tournament_title":     tournament.Title,
+			"is_judging_completed": tournament.IsJudgingCompleted,
+			"result_time":          tournament.ResultTime,
+			"is_live":              tournament.IsLeaderboardLive,
+			"leaderboard":          results,
+		})
+	}
 }
-
 
 func GetTournamentByID(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
