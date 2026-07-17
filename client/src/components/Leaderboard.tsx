@@ -399,7 +399,7 @@ function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) 
               alt={`${user?.username}'s submission`}
               onError={() => {
                 // Extension/type guess was wrong (or was itself the fallback guess) — try video instead.
-                if (initialKind === "unknown" && kind !== "video") setKind("video");
+                if (initialKind === "unknown") setKind("video");
                 else setFailed(true);
               }}
             />
