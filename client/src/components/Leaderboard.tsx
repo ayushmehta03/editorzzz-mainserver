@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trophy, Crown, Star, MessageSquareQuote, ChevronDown } from "lucide-react";
+import { Trophy, Crown, Star, MessageSquareQuote, ChevronDown, Eye, X, FileText } from "lucide-react";
 
 const GLOBAL_STYLE = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700;900&display=swap');
@@ -118,6 +118,125 @@ const GLOBAL_STYLE = `
     text-decoration-thickness: 2px;
     text-underline-offset: 2px;
   }
+
+  /* score + view-submission cluster */
+  .edz-score-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .edz-view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #111;
+    color: #fffdf8;
+    border: 1px solid #111;
+    border-radius: 999px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 7px 11px;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, transform 0.12s;
+    white-space: nowrap;
+  }
+  .edz-view-btn:hover {
+    background: #fafac8;
+    color: #111;
+  }
+  .edz-view-btn:active {
+    transform: scale(0.96);
+  }
+
+  @media (max-width: 480px) {
+    .edz-view-btn span.edz-view-btn-label {
+      display: none;
+    }
+    .edz-view-btn {
+      padding: 8px;
+    }
+  }
+
+  /* submission modal */
+  .edz-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17,17,17,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+  }
+
+  .edz-modal-card {
+    background: #f0ede8;
+    border: 2px solid #111;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .edz-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(17,17,17,0.15);
+    flex-shrink: 0;
+  }
+
+  .edz-modal-close {
+    background: #fffdf8;
+    border: 1px solid #111;
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .edz-modal-close:hover {
+    background: #fafac8;
+  }
+
+  .edz-modal-body {
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111;
+  }
+
+  .edz-modal-body img,
+  .edz-modal-body video {
+    max-width: 100%;
+    max-height: 72vh;
+    width: auto;
+    height: auto;
+    display: block;
+    border-radius: 4px;
+  }
+
+  .edz-modal-empty {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: #888;
+    text-align: center;
+    padding: 40px 20px;
+  }
 `;
 
 function getRankStyles(rank: number) {
@@ -174,8 +293,72 @@ function RemarkToggle({ remark }: { remark: string }) {
   );
 }
 
+function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) {
+  const mediaUrl = user?.media_url;
+  const mediaType = (user?.media_type || "").toLowerCase();
+  const isVideo = mediaType.includes("video");
+  const isImage = !isVideo && (mediaType.includes("image") || (!mediaType && mediaUrl));
+
+  return (
+    <motion.div
+      className="edz-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      onClick={onClose}
+    >
+      <motion.div
+        className="edz-lb edz-modal-card"
+        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 10 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="edz-modal-header">
+          <div>
+            <div
+              style={{
+                fontFamily: "'Space Mono', monospace",
+                fontSize: 9,
+                textTransform: "uppercase",
+                letterSpacing: "0.12em",
+                color: "#888",
+                marginBottom: 2,
+              }}
+            >
+              SUBMISSION
+            </div>
+            <div className="edz-lb-heading" style={{ fontSize: 15 }}>
+              {user?.username}
+            </div>
+          </div>
+          <button className="edz-modal-close" onClick={onClose} aria-label="Close">
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="edz-modal-body">
+          {isVideo ? (
+            <video src={mediaUrl} controls autoPlay playsInline />
+          ) : isImage ? (
+            <img src={mediaUrl} alt={`${user?.username}'s submission`} />
+          ) : (
+            <div className="edz-modal-empty">
+              <FileText size={20} style={{ marginBottom: 8 }} />
+              <div>No submission media available.</div>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export default function Leaderboard({ leaderboard }: any) {
   const router = useRouter();
+  const [activeSubmission, setActiveSubmission] = useState<any>(null);
 
   const goToProfile = (user: any) => {
     // support whatever ID field your API returns
@@ -350,6 +533,7 @@ export default function Leaderboard({ leaderboard }: any) {
               const isTopThree = user.rank <= 3;
               const { color } = getRankLabel(user.rank);
               const hasRemark = user.remark && user.remark.trim().length > 0;
+              const hasSubmission = user.has_submitted && user.media_url;
 
               return (
                 <motion.div
@@ -367,6 +551,7 @@ export default function Leaderboard({ leaderboard }: any) {
                       alignItems: "center",
                       justifyContent: "space-between",
                       gap: 12,
+                      flexWrap: "wrap",
                     }}
                   >
                     {/* Left: rank + avatar + name — all clickable */}
@@ -479,30 +664,43 @@ export default function Leaderboard({ leaderboard }: any) {
                       </motion.div>
                     </div>
 
-                    {/* Right: score — not clickable */}
-                    <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div
-                        className="edz-lb-heading"
-                        style={{
-                          fontSize: isTopThree ? 18 : 15,
-                          color: color,
-                          letterSpacing: "0.04em",
-                          lineHeight: 1,
-                        }}
-                      >
-                        {user.points.toLocaleString()}
-                      </div>
-                      <div
-                        style={{
-                          fontFamily: "'Space Mono', monospace",
-                          fontSize: 8,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.12em",
-                          color: "#888",
-                          marginTop: 2,
-                        }}
-                      >
-                        PTS
+                    {/* Right: view submission + score — not clickable to profile */}
+                    <div className="edz-score-cluster">
+                      {hasSubmission && (
+                        <button
+                          className="edz-view-btn"
+                          onClick={() => setActiveSubmission(user)}
+                          aria-label={`View ${user.username}'s submission`}
+                        >
+                          <Eye size={11} />
+                          <span className="edz-view-btn-label">VIEW</span>
+                        </button>
+                      )}
+
+                      <div style={{ textAlign: "right" }}>
+                        <div
+                          className="edz-lb-heading"
+                          style={{
+                            fontSize: isTopThree ? 18 : 15,
+                            color: color,
+                            letterSpacing: "0.04em",
+                            lineHeight: 1,
+                          }}
+                        >
+                          {user.points.toLocaleString()}
+                        </div>
+                        <div
+                          style={{
+                            fontFamily: "'Space Mono', monospace",
+                            fontSize: 8,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.12em",
+                            color: "#888",
+                            marginTop: 2,
+                          }}
+                        >
+                          PTS
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -515,6 +713,16 @@ export default function Leaderboard({ leaderboard }: any) {
           )}
         </div>
       </motion.div>
+
+      {/* Submission preview modal */}
+      <AnimatePresence>
+        {activeSubmission && (
+          <SubmissionModal
+            user={activeSubmission}
+            onClose={() => setActiveSubmission(null)}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }
