@@ -223,7 +223,13 @@ export default function ContestPage() {
   const formatDate = (dateStr: string) =>
     dateStr
       ? new Date(dateStr)
-          .toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+          .toLocaleString("en-IN", {
+            day: "numeric",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          })
           .toUpperCase()
       : "TBA";
 
@@ -695,7 +701,16 @@ export default function ContestPage() {
         .ez-assets-row { display: flex; align-items: center; gap: 16px; }
 
         /* ── Leaderboard section ── */
-        .ez-lb-wrap { margin-top: 32px; }
+        .ez-lb-wrap {
+          margin-top: 32px;
+          display: flex;
+          justify-content: center;
+          width: 100%;
+        }
+        .ez-lb-wrap > * {
+          width: 100%;
+          max-width: 720px;
+        }
 
         /* ── Vote iframe section ── */
         .ez-vote-wrap {
@@ -944,7 +959,7 @@ export default function ContestPage() {
                 </div>
               </div>
 
-              {/* Stat Cards — 3 base + 2 new date cards */}
+              {/* Stat Cards */}
               <div className="ez-stats">
                 <div className="ez-stat">
                   <div className="ez-stat-icon"><Layers size={20} strokeWidth={3} /></div>
@@ -974,21 +989,21 @@ export default function ContestPage() {
                   </div>
                 </div>
 
-                {/* NEW — Contest Starts */}
-                <div className="ez-stat">
-                  <div className="ez-stat-icon"><CalendarClock size={20} strokeWidth={3} /></div>
-                  <div>
-                    <div className="ez-stat-label">CONTEST STARTS</div>
-                    <div className="ez-stat-value">{formatDate(tournament.start_time)}</div>
-                  </div>
-                </div>
-
-                {/* NEW — Submissions Open Till */}
+                {/* Submissions Open Till — now with time */}
                 <div className="ez-stat">
                   <div className="ez-stat-icon"><Clock size={20} strokeWidth={3} /></div>
                   <div>
                     <div className="ez-stat-label">SUBMISSIONS TILL</div>
                     <div className="ez-stat-value">{formatDate(tournament.end_time)}</div>
+                  </div>
+                </div>
+
+                {/* Result Time */}
+                <div className="ez-stat">
+                  <div className="ez-stat-icon"><BadgeCheck size={20} strokeWidth={3} /></div>
+                  <div>
+                    <div className="ez-stat-label">RESULT TIME</div>
+                    <div className="ez-stat-value">{formatDate(leaderboardMeta.result_time)}</div>
                   </div>
                 </div>
               </div>
