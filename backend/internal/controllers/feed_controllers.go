@@ -90,7 +90,6 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
                 {Key: "as", Value: "user_like"},
             }}},
 
-            // 5. Join for Recent Suggestions (Limit 2 for PostCard preview)
             {{Key: "$lookup", Value: bson.D{
                 {Key: "from", Value: "suggestions"},
                 {Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
@@ -129,7 +128,6 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
             }}},
 
             {{Key: "$addFields", Value: bson.D{
-                // FIX part C: Use the global array size for total count
                 {Key: "like_count", Value: bson.D{{Key: "$size", Value: "$all_likes"}}}, 
                 {Key: "suggestion_count", Value: bson.D{{Key: "$size", Value: "$all_suggestions"}}},
                 {Key: "liked", Value: bson.D{

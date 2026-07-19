@@ -390,6 +390,7 @@ func GetLeaderboard(client *mongo.Client) gin.HandlerFunc {
 					bson.M{"$arrayElemAt": bson.A{"$submission.media_url", 0}},
 					"",
 				}},
+
 				"media_type": bson.M{"$ifNull": bson.A{
 					bson.M{"$arrayElemAt": bson.A{"$submission.media_type", 0}},
 					"",
@@ -448,6 +449,7 @@ func GetTournamentByID(client *mongo.Client) gin.HandlerFunc {
 
 		projection := bson.M{
 			"title":            1,
+			"result_time":1,
 			"description":      1,
 			"banner":       1,
 			"start_time":       1,
@@ -491,6 +493,7 @@ func GetTournamentByID(client *mongo.Client) gin.HandlerFunc {
 			"assets_link":      tournament.AssetsLink,
 			"status":           tournament.Status,
 			"label":tournament.Label,
+			"result_time":tournament.ResultTime,
 			"cateogry":         tournament.Cateogry,
 
 		})
