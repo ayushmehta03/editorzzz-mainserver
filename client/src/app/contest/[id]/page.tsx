@@ -494,11 +494,8 @@ export default function ContestPage() {
           margin-top: 24px;
           position: relative;
         }
-        @media (min-width: 640px) {
-          .ez-stats { grid-template-columns: 1fr 1fr 1fr; }
-        }
-        @media (min-width: 1024px) {
-          .ez-stats { grid-template-columns: repeat(5, 1fr); }
+        @media (min-width: 560px) {
+          .ez-stats { grid-template-columns: repeat(3, 1fr); }
         }
         .ez-stat {
           padding: 18px;
@@ -961,22 +958,6 @@ export default function ContestPage() {
 
               {/* Stat Cards */}
               <div className="ez-stats">
-                <div className="ez-stat">
-                  <div className="ez-stat-icon"><Layers size={20} strokeWidth={3} /></div>
-                  <div>
-                    <div className="ez-stat-label">CATEGORY</div>
-                    <div className="ez-stat-value">{tournament.category || "GENERAL"}</div>
-                  </div>
-                </div>
-
-                <div className="ez-stat">
-                  <div className="ez-stat-icon"><Users size={20} strokeWidth={3} /></div>
-                  <div>
-                    <div className="ez-stat-label">MAX CAPACITY</div>
-                    <div className="ez-stat-value">{tournament.max_participants || "N/A"}</div>
-                  </div>
-                </div>
-
                 <div className="ez-stat">
                   <div className="ez-stat-icon">
                     {tournament.type === "vote_based" || tournament.type === "vote"
