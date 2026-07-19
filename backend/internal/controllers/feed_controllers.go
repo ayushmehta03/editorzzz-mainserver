@@ -15,177 +15,182 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
-
 func GetFeed(client *mongo.Client) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        userIDHex := c.GetString("user_id")
-        if userIDHex == "" {
-            c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
-            return
-        }
+	return func(c *gin.Context) {
+		userIDHex := c.GetString("user_id")
+		if userIDHex == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+			return
+		}
 
-        userID, err := primitive.ObjectIDFromHex(userIDHex)
-        if err != nil {
-            c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
-            return
-        }
+		userID, err := primitive.ObjectIDFromHex(userIDHex)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+			return
+		}
 
-        page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-        limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
-        if page < 1 { page = 1 }
-        if limit <= 0 { limit = 10 }
+		page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+		limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+		if page < 1 {
+			page = 1
+		}
+		if limit <= 0 {
+			limit = 10
+		}
 
-        skip := (page - 1) * limit
+		skip := (page - 1) * limit
 
-        ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-        defer cancel()
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
 
-        submissionCol := database.OpenCollection("submissions", client)
+		submissionCol := database.OpenCollection("submissions", client)
 
-        pipeline := mongo.Pipeline{
-            {{Key: "$lookup", Value: bson.D{
-                {Key: "from", Value: "tournaments"},
-                {Key: "localField", Value: "tournament_id"},
-                {Key: "foreignField", Value: "_id"},
-                {Key: "as", Value: "tournament"},
-            }}},
-            {{Key: "$unwind", Value: "$tournament"}},
+		pipeline := mongo.Pipeline{
+			{{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "tournaments"},
+				{Key: "localField", Value: "tournament_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "tournament"},
+			}}},
+			{{Key: "$unwind", Value: "$tournament"}},
 
-            {{Key: "$match", Value: bson.D{
-                {Key: "tournament.status", Value: models.TournamentCompleted},
-                {Key: "user_id", Value: bson.D{{Key: "$ne", Value: userID}}},
-                {Key: "is_judged", Value: true},
-            }}},
+			{{Key: "$match", Value: bson.D{
+				{Key: "tournament.status", Value: models.TournamentCompleted},
+				{Key: "user_id", Value: bson.D{{Key: "$ne", Value: userID}}},
+				{Key: "is_judged", Value: true},
+			}}},
 
-            {{Key: "$lookup", Value: bson.D{
-                {Key: "from", Value: "editors"},
-                {Key: "localField", Value: "user_id"},
-                {Key: "foreignField", Value: "_id"},
-                {Key: "as", Value: "user"},
-            }}},
-            {{Key: "$unwind", Value: "$user"}},
+			{{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "editors"},
+				{Key: "localField", Value: "user_id"},
+				{Key: "foreignField", Value: "_id"},
+				{Key: "as", Value: "user"},
+			}}},
+			{{Key: "$unwind", Value: "$user"}},
 
-            // FIX part A: Get ALL likes for global count tracking
-            {{Key: "$lookup", Value: bson.D{
-                {Key: "from", Value: "likes"},
-                {Key: "localField", Value: "_id"},
-                {Key: "foreignField", Value: "submission_id"},
-                {Key: "as", Value: "all_likes"},
-            }}},
+			// FIX part A: Get ALL likes for global count tracking
+			{{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "likes"},
+				{Key: "localField", Value: "_id"},
+				{Key: "foreignField", Value: "submission_id"},
+				{Key: "as", Value: "all_likes"},
+			}}},
 
-            // FIX part B: Separately check if CURRENT user liked it
-            {{Key: "$lookup", Value: bson.D{
-                {Key: "from", Value: "likes"},
-                {Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
-                {Key: "pipeline", Value: mongo.Pipeline{
-                    {{Key: "$match", Value: bson.D{
-                        {Key: "$expr", Value: bson.D{
-                            {Key: "$and", Value: bson.A{
-                                bson.D{{Key: "$eq", Value: bson.A{"$submission_id", "$$submissionId"}}},
-                                bson.D{{Key: "$eq", Value: bson.A{"$user_id", userID}}},
-                            }},
-                        }},
-                    }}},
-                }},
-                {Key: "as", Value: "user_like"},
-            }}},
+			// FIX part B: Separately check if CURRENT user liked it
+			{{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "likes"},
+				{Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
+				{Key: "pipeline", Value: mongo.Pipeline{
+					{{Key: "$match", Value: bson.D{
+						{Key: "$expr", Value: bson.D{
+							{Key: "$and", Value: bson.A{
+								bson.D{{Key: "$eq", Value: bson.A{"$submission_id", "$$submissionId"}}},
+								bson.D{{Key: "$eq", Value: bson.A{"$user_id", userID}}},
+							}},
+						}},
+					}}},
+				}},
+				{Key: "as", Value: "user_like"},
+			}}},
 
-            {{Key: "$lookup", Value: bson.D{
-                {Key: "from", Value: "suggestions"},
-                {Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
-                {Key: "pipeline", Value: mongo.Pipeline{
-                    {{Key: "$match", Value: bson.D{
-                        {Key: "$expr", Value: bson.D{
-                            {Key: "$eq", Value: bson.A{"$submission_id", "$$submissionId"}},
-                        }},
-                    }}},
-                    {{Key: "$sort", Value: bson.D{{Key: "created_at", Value: -1}}}},
-                    {{Key: "$limit", Value: 2}},
-                    {{Key: "$lookup", Value: bson.D{
-                        {Key: "from", Value: "editors"},
-                        {Key: "localField", Value: "user_id"},
-                        {Key: "foreignField", Value: "_id"},
-                        {Key: "as", Value: "editor_info"},
-                    }}},
-                    {{Key: "$unwind", Value: "$editor_info"}},
-                    {{Key: "$project", Value: bson.D{
-                        {Key: "_id", Value: 1},
-                        {Key: "username", Value: 1},
-                        {Key: "is_verified",Value: 1},
-                        {Key: "user_id", Value: 1}, 
-                        {Key: "text", Value: 1},
-                        {Key: "profile_image", Value: "$editor_info.profile_image"},
-                    }}},
-                }},
-                {Key: "as", Value: "recent_suggestions"},
-            }}},
+			{{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "suggestions"},
+				{Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
+				{Key: "pipeline", Value: mongo.Pipeline{
+					{{Key: "$match", Value: bson.D{
+						{Key: "$expr", Value: bson.D{
+							{Key: "$eq", Value: bson.A{"$submission_id", "$$submissionId"}},
+						}},
+					}}},
+					{{Key: "$sort", Value: bson.D{{Key: "created_at", Value: -1}}}},
+					{{Key: "$limit", Value: 2}},
+					{{Key: "$lookup", Value: bson.D{
+						{Key: "from", Value: "editors"},
+						{Key: "localField", Value: "user_id"},
+						{Key: "foreignField", Value: "_id"},
+						{Key: "as", Value: "editor_info"},
+					}}},
+					{{Key: "$unwind", Value: "$editor_info"}},
+					{{Key: "$project", Value: bson.D{
+						{Key: "_id", Value: 1},
+						{Key: "username", Value: 1},
+						{Key: "is_verified", Value: 1},
+						{Key: "user_id", Value: 1},
+						{Key: "text", Value: 1},
+						{Key: "profile_image", Value: "$editor_info.profile_image"},
+					}}},
+				}},
+				{Key: "as", Value: "recent_suggestions"},
+			}}},
 
-            {{Key: "$lookup", Value: bson.D{
-                {Key: "from", Value: "suggestions"},
-                {Key: "localField", Value: "_id"},
-                {Key: "foreignField", Value: "submission_id"},
-                {Key: "as", Value: "all_suggestions"},
-            }}},
+			{{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "suggestions"},
+				{Key: "localField", Value: "_id"},
+				{Key: "foreignField", Value: "submission_id"},
+				{Key: "as", Value: "all_suggestions"},
+			}}},
 
-            {{Key: "$addFields", Value: bson.D{
-                {Key: "like_count", Value: bson.D{{Key: "$size", Value: "$all_likes"}}}, 
-                {Key: "suggestion_count", Value: bson.D{{Key: "$size", Value: "$all_suggestions"}}},
-                {Key: "liked", Value: bson.D{
-                    {Key: "$gt", Value: bson.A{bson.D{{Key: "$size", Value: "$user_like"}}, 0}},
-                }},
-            }}},
+			{{Key: "$addFields", Value: bson.D{
+				{Key: "like_count", Value: bson.D{{Key: "$size", Value: "$all_likes"}}},
+				{Key: "suggestion_count", Value: bson.D{
+					{Key: "$add", Value: bson.A{
+						bson.D{{Key: "$size", Value: "$all_suggestions"}},
+						bson.D{{Key: "$sum", Value: "$all_suggestions.reply_count"}},
+					}},
+				}},
+				{Key: "liked", Value: bson.D{
+					{Key: "$gt", Value: bson.A{bson.D{{Key: "$size", Value: "$user_like"}}, 0}},
+				}},
+			}}},
 
-            {{Key: "$sort", Value: bson.D{{Key: "_id", Value: -1}}}},
-            {{Key: "$skip", Value: skip}},
-            {{Key: "$limit", Value: limit + 1}},
+			{{Key: "$sort", Value: bson.D{{Key: "_id", Value: -1}}}},
+			{{Key: "$skip", Value: skip}},
+			{{Key: "$limit", Value: limit + 1}},
 
-            {{Key: "$project", Value: bson.D{
-                {Key: "_id", Value: 1},
-                {Key: "media_url", Value: 1},
-                {Key: "media_type", Value: 1},
-                {Key: "like_count", Value: 1},
-                {Key: "suggestion_count", Value: 1},
-                {Key: "liked", Value: 1},
-                {Key: "recent_suggestions", Value: 1},
-                {Key: "username", Value: "$user.username"},
-                {Key:"is_verified",Value:"$user.is_verified"},
-                {Key: "user_id", Value: "$user._id"}, 
-                {Key: "profile_pic", Value: "$user.profile_image"},
-                {Key: "tournament_id", Value: "$tournament._id"},
-                {Key: "tournament_title", Value: "$tournament.title"},
-                {Key: "tournament_number", Value: "$tournament.number"}, 
-            }}},
-        }
+			{{Key: "$project", Value: bson.D{
+				{Key: "_id", Value: 1},
+				{Key: "media_url", Value: 1},
+				{Key: "media_type", Value: 1},
+				{Key: "like_count", Value: 1},
+				{Key: "suggestion_count", Value: 1},
+				{Key: "liked", Value: 1},
+				{Key: "recent_suggestions", Value: 1},
+				{Key: "username", Value: "$user.username"},
+				{Key: "is_verified", Value: "$user.is_verified"},
+				{Key: "user_id", Value: "$user._id"},
+				{Key: "profile_pic", Value: "$user.profile_image"},
+				{Key: "tournament_id", Value: "$tournament._id"},
+				{Key: "tournament_title", Value: "$tournament.title"},
+				{Key: "tournament_number", Value: "$tournament.number"},
+			}}},
+		}
 
-        cursor, err := submissionCol.Aggregate(ctx, pipeline)
-        if err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch feed"})
-            return
-        }
-        defer cursor.Close(ctx)
+		cursor, err := submissionCol.Aggregate(ctx, pipeline)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch feed"})
+			return
+		}
+		defer cursor.Close(ctx)
 
-        var results []bson.M
-        if err = cursor.All(ctx, &results); err != nil {
-            c.JSON(http.StatusInternalServerError, gin.H{"error": "Error processing results"})
-            return
-        }
+		var results []bson.M
+		if err = cursor.All(ctx, &results); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Error processing results"})
+			return
+		}
 
-        hasMore := false
-        if len(results) > limit {
-            hasMore = true
-            results = results[:limit]
-        }
+		hasMore := false
+		if len(results) > limit {
+			hasMore = true
+			results = results[:limit]
+		}
 
-        c.JSON(http.StatusOK, gin.H{
-            "feed":    results,
-            "page":    page,
-            "hasMore": hasMore,
-        })
-    }
+		c.JSON(http.StatusOK, gin.H{
+			"feed":    results,
+			"page":    page,
+			"hasMore": hasMore,
+		})
+	}
 }
-
-
-
 
 func LikeToggle(client *mongo.Client)gin.HandlerFunc{
 	return func(c *gin.Context){
