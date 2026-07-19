@@ -474,7 +474,6 @@ function SuggestionSection({
   );
 }
 
-/* ── SUGGESTION ITEM (with replies) ─────────────────────────────────── */
 
 function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }) {
   const [showReplies, setShowReplies] = useState(false);
@@ -520,7 +519,7 @@ function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }
     setSendingReply(true);
 
     try {
-      const res = await addReply(suggestion.id, currentText);
+      const res = await addReply(suggestion._id, currentText);
       setReplies((prev) =>
         prev.map((r) => (r._id === optimisticId ? res.reply : r))
       );

@@ -29,6 +29,8 @@ type Suggestion struct{
 
 	Text string `bson:"text" json:"text"`
 	CreatedAt time.Time `bson:"created_at" json:"created_at"`
+	  ReplyCount   int64              `bson:"reply_count" json:"reply_count"`
+
 }
 
 
