@@ -76,10 +76,7 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		if tournament.Status != "active" {
-			c.JSON(http.StatusForbidden, gin.H{"error": "Tournament not active"})
-			return
-		}
+		
 
 		if tournament.CurrentCount >= tournament.MaxParticipants {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Tournament full"})
