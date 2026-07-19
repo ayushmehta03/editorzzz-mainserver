@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type Variants } from "framer-motion";
 import {
   Users,
   Clock,
@@ -62,6 +62,24 @@ function Countdown({ endTime }: { endTime: string }) {
     </div>
   );
 }
+
+// ── Stagger choreography for the header and grid ──
+const containerVariants: Variants = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: 0.09 },
+  },
+};
+
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 24, scale: 0.96 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { type: "spring", stiffness: 260, damping: 24 },
+  },
+};
 
 export default function BrowseContestsPage() {
   const router = useRouter();
@@ -152,7 +170,12 @@ export default function BrowseContestsPage() {
       );
 
     return (
-      <div className="ez-grid">
+      <motion.div
+        className="ez-grid"
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+      >
         {data.map((t) => {
           const percent = Math.min((t.current_count / t.max_participants) * 100, 100);
           const typeUI = getTypeUI(t.type);
@@ -161,9 +184,25 @@ export default function BrowseContestsPage() {
           return (
             <motion.div
               key={t.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              variants={cardVariants}
+              whileHover={{
+                y: -8,
+                scale: 1.02,
+                boxShadow: "0 18px 34px rgba(17,17,17,0.2)",
+              }}
+              whileTap={{ scale: 0.985, y: -4 }}
+              transition={{ type: "spring", stiffness: 320, damping: 22 }}
               className={`ez-card ${isCompleted ? "ez-card--completed" : ""} ${upcoming ? "ez-card--upcoming" : ""}`}
+              onClick={() => handleAction(t, isCompleted)}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open ${t.title || "contest"}`}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleAction(t, isCompleted);
+                }
+              }}
             >
               {/* Banner */}
               <div className="ez-card-banner">
@@ -265,8 +304,11 @@ export default function BrowseContestsPage() {
                 </div>
                 <div className="ez-progress-label">{Math.round(percent)}% FILLED</div>
 
+                {/* Purely visual now — the whole card handles the click,
+                    so this stays out of the tab order to avoid a double stop. */}
                 <button
-                  onClick={() => handleAction(t, isCompleted)}
+                  tabIndex={-1}
+                  aria-hidden="true"
                   className={`ez-card-btn ${isCompleted ? "ez-card-btn--view" : upcoming ? "ez-card-btn--upcoming" : ""}`}
                 >
                   {isCompleted ? (
@@ -290,7 +332,7 @@ export default function BrowseContestsPage() {
             </motion.div>
           );
         })}
-      </div>
+      </motion.div>
     );
   };
 
@@ -421,7 +463,7 @@ export default function BrowseContestsPage() {
           .ez-grid { grid-template-columns: 1fr 1fr; }
         }
 
-        /* Card */
+        /* Card — the entire card is now the click target */
         .ez-card {
           background: #fffdf8;
           overflow: hidden;
@@ -429,9 +471,13 @@ export default function BrowseContestsPage() {
           flex-direction: column;
           border: 2px solid #111;
           border-radius: 12px;
-          transition: transform 0.15s;
+          cursor: pointer;
+          outline: none;
         }
-        .ez-card:hover { transform: translateY(-2px); }
+        .ez-card:focus-visible {
+          outline: 2px solid #b8860b;
+          outline-offset: 3px;
+        }
         .ez-card--completed {
           border-color: #555;
           opacity: 0.9;
@@ -452,7 +498,9 @@ export default function BrowseContestsPage() {
           object-fit: cover;
           display: block;
           opacity: 0.9;
+          transition: transform 0.35s ease, opacity 0.2s ease;
         }
+        .ez-card:hover .ez-card-img { transform: scale(1.06); }
         .ez-card-img--dimmed { opacity: 0.55; filter: grayscale(30%); }
 
         /* Prize */
@@ -657,13 +705,15 @@ export default function BrowseContestsPage() {
           margin-bottom: 24px;
         }
 
-        /* Buttons */
+        /* Buttons — now purely visual (the whole card is the real click
+           target), restyled off solid-black to the site's cream/outline
+           look so it doesn't clash */
         .ez-card-btn {
           width: 100%;
           padding: 15px 16px;
-          background: #111;
-          color: #f0ede8;
-          border: none;
+          background: #fffdf8;
+          color: #111;
+          border: 2px solid #111;
           border-radius: 8px;
           font-family: 'Space Grotesk', sans-serif;
           font-weight: 900;
@@ -674,29 +724,33 @@ export default function BrowseContestsPage() {
           align-items: center;
           justify-content: center;
           gap: 10px;
-          cursor: pointer;
-          transition: background 0.15s, color 0.15s;
+          pointer-events: none;
+          box-shadow: 3px 3px 0 rgba(17,17,17,0.14);
+          transition: background 0.15s, color 0.15s, box-shadow 0.15s;
           margin-top: auto;
         }
-        .ez-card-btn:hover { background: #fafac8; color: #111; }
-        .ez-card-btn:active { transform: translate(2px, 2px); }
+        .ez-card:hover .ez-card-btn {
+          background: #111;
+          color: #fafac8;
+          box-shadow: 4px 4px 0 rgba(184,134,11,0.45);
+        }
 
-        /* VIEW RESULTS — fafac8 bg */
+        /* VIEW RESULTS — fafac8 bg by default, inverts on card hover */
         .ez-card-btn--view {
           background: #fafac8;
           color: #111;
           border: 2px solid #111;
         }
-        .ez-card-btn--view:hover { background: #111; color: #fafac8; }
+        .ez-card:hover .ez-card-btn--view { background: #111; color: #fafac8; }
 
-        /* COMING SOON — muted, not clickable-looking */
+        /* COMING SOON — muted, stays muted even on hover */
         .ez-card-btn--upcoming {
           background: #e8e4de;
           color: #888;
-          cursor: default;
           border: 2px dashed #888;
+          box-shadow: none;
         }
-        .ez-card-btn--upcoming:hover { background: #e8e4de; color: #888; }
+        .ez-card:hover .ez-card-btn--upcoming { background: #e8e4de; color: #888; }
 
         /* Empty state */
         .ez-empty {
@@ -752,25 +806,48 @@ export default function BrowseContestsPage() {
 
           <div className="ez-container">
             {/* Header + Tabs */}
-            <header className="ez-header">
+            <motion.header
+              className="ez-header"
+              initial="hidden"
+              animate="show"
+              variants={containerVariants}
+            >
               <div className="ez-header-top">
                 <div>
-                  <p className="ez-eyebrow">Compete. Prove. Get discovered.</p>
+                  <motion.p
+                    className="ez-eyebrow"
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.35, ease: "easeOut" }}
+                  >
+                    Compete. Prove. Get discovered.
+                  </motion.p>
                   <motion.h1
                     initial={{ opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.4, ease: "easeOut", delay: 0.05 }}
                     className="ez-page-title"
                   >
                     Tournaments
                   </motion.h1>
                 </div>
                 {!loading && (
-                  <div className="ez-count-pill">
+                  <motion.div
+                    className="ez-count-pill"
+                    initial={{ opacity: 0, scale: 0.85 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.2, type: "spring", stiffness: 300, damping: 22 }}
+                  >
                     {active.length} live / {completed.length} completed
-                  </div>
+                  </motion.div>
                 )}
               </div>
-              <div className="ez-tabs">
+              <motion.div
+                className="ez-tabs"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2, duration: 0.35, ease: "easeOut" }}
+              >
                 {(["live", "completed"] as const).map((type) => (
                   <button
                     key={type}
@@ -780,8 +857,8 @@ export default function BrowseContestsPage() {
                     {type}
                   </button>
                 ))}
-              </div>
-            </header>
+              </motion.div>
+            </motion.header>
 
             {/* Cards */}
             <main className="ez-content">
