@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trophy, Crown, Star, MessageSquareQuote, ChevronDown, Eye, X, FileText } from "lucide-react";
+import { Trophy, Crown, Star, MessageSquareQuote, ChevronDown, Eye, X, FileText, Loader2 } from "lucide-react";
 
 const GLOBAL_STYLE = `
   @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700;900&display=swap');
@@ -20,22 +20,30 @@ const GLOBAL_STYLE = `
     letter-spacing: 0;
     color: #111;
   }
+
+  /* classic ornamental divider under the header */
+  .edz-lb-divider {
+    height: 1px;
+    margin: 0 24px;
+    background: linear-gradient(90deg, transparent, rgba(184,134,11,0.55) 20%, rgba(184,134,11,0.55) 80%, transparent);
+  }
+
   .edz-lb-row {
     border: 1px solid rgba(17,17,17,0.18);
     border-radius: 10px;
     background: #fffdf8;
-    transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    transition: border-color 0.15s, background 0.15s;
     cursor: default;
   }
   .edz-lb-row:hover {
     border-color: #111;
     background: #fafac8;
-    transform: translateY(-1px);
   }
   .edz-lb-row-gold {
     border: 2px solid #111;
     border-radius: 10px;
     background: #fafac8;
+    animation: edzGoldGlow 3.2s ease-in-out infinite;
   }
   .edz-lb-row-silver {
     border: 1px solid rgba(17,17,17,0.26);
@@ -46,6 +54,11 @@ const GLOBAL_STYLE = `
     border: 1px solid rgba(200,168,122,0.8);
     border-radius: 10px;
     background: #fdf6ee;
+  }
+
+  @keyframes edzGoldGlow {
+    0%, 100% { box-shadow: 0 0 0 rgba(184,134,11,0); }
+    50% { box-shadow: 0 0 18px rgba(184,134,11,0.28); }
   }
 
   .edz-remark-btn {
@@ -104,6 +117,7 @@ const GLOBAL_STYLE = `
     text-decoration: none;
     outline: none;
     border-radius: 8px;
+    min-width: 0;
   }
   .edz-user-link:focus-visible {
     outline: 2px solid #111;
@@ -119,6 +133,13 @@ const GLOBAL_STYLE = `
     text-underline-offset: 2px;
   }
 
+  .edz-username-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 150px;
+  }
+
   /* score + view-submission cluster */
   .edz-score-cluster {
     display: flex;
@@ -127,13 +148,15 @@ const GLOBAL_STYLE = `
     flex-shrink: 0;
   }
 
+  /* ── VIEW button — reworked from solid black to the site's classic
+     outlined pill so it doesn't clash with the rest of the row ── */
   .edz-view-btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: #111;
-    color: #fffdf8;
-    border: 1px solid #111;
+    background: #fffdf8;
+    color: #111;
+    border: 1.5px solid #111;
     border-radius: 999px;
     font-family: 'Space Mono', monospace;
     font-size: 9px;
@@ -142,15 +165,14 @@ const GLOBAL_STYLE = `
     letter-spacing: 0.08em;
     padding: 7px 11px;
     cursor: pointer;
-    transition: background 0.12s, color 0.12s, transform 0.12s;
     white-space: nowrap;
+    box-shadow: 2px 2px 0 rgba(17,17,17,0.14);
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
   .edz-view-btn:hover {
-    background: #fafac8;
-    color: #111;
-  }
-  .edz-view-btn:active {
-    transform: scale(0.96);
+    background: #111;
+    color: #fafac8;
+    box-shadow: 3px 3px 0 rgba(184,134,11,0.45);
   }
 
   @media (max-width: 480px) {
@@ -166,7 +188,9 @@ const GLOBAL_STYLE = `
   .edz-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(17,17,17,0.55);
+    background: rgba(17,17,17,0.6);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -193,6 +217,7 @@ const GLOBAL_STYLE = `
     padding: 14px 16px;
     border-bottom: 1px solid rgba(17,17,17,0.15);
     flex-shrink: 0;
+    gap: 10px;
   }
 
   .edz-modal-close {
@@ -206,13 +231,16 @@ const GLOBAL_STYLE = `
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
+    transition: background 0.12s, transform 0.12s;
   }
   .edz-modal-close:hover {
     background: #fafac8;
   }
 
   .edz-modal-body {
+    position: relative;
     padding: 16px;
+    min-height: 220px;
     overflow-y: auto;
     display: flex;
     align-items: center;
@@ -237,7 +265,29 @@ const GLOBAL_STYLE = `
     text-align: center;
     padding: 40px 20px;
   }
+
+  .edz-modal-spinner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fafac8;
+  }
+  .edz-modal-spinner svg {
+    animation: edzSpin 0.9s linear infinite;
+  }
+  @keyframes edzSpin {
+    to { transform: rotate(360deg); }
+  }
 `;
+
+// Show at most 10 characters of a username, then trail off with "…" —
+// keeps rows tidy on both phone and laptop widths.
+function truncateUsername(name: string, max = 10) {
+  if (!name) return "";
+  return name.length > max ? `${name.slice(0, max)}...` : name;
+}
 
 function getRankStyles(rank: number) {
   if (rank === 1) return "edz-lb-row-gold";
@@ -331,9 +381,11 @@ function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) 
     initialKind === "unknown" && mediaUrl ? "image" : initialKind
   );
   const [failed, setFailed] = useState(false);
+  const [mediaLoaded, setMediaLoaded] = useState(false);
 
   const isVideo = kind === "video";
   const isImage = kind === "image";
+  const showSpinner = !failed && (isVideo || isImage) && !mediaLoaded;
 
   return (
     <motion.div
@@ -341,19 +393,19 @@ function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.15 }}
+      transition={{ duration: 0.18 }}
       onClick={onClose}
     >
       <motion.div
         className="edz-lb edz-modal-card"
-        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+        initial={{ opacity: 0, scale: 0.9, y: 24 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 10 }}
-        transition={{ duration: 0.18, ease: "easeOut" }}
+        exit={{ opacity: 0, scale: 0.92, y: 16 }}
+        transition={{ type: "spring", stiffness: 300, damping: 26 }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="edz-modal-header">
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div
               style={{
                 fontFamily: "'Space Mono', monospace",
@@ -366,27 +418,48 @@ function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) 
             >
               SUBMISSION
             </div>
-            <div className="edz-lb-heading" style={{ fontSize: 15 }}>
-              {user?.username}
+            <div
+              className="edz-lb-heading edz-username-text"
+              style={{ fontSize: 15, maxWidth: 320 }}
+              title={user?.username}
+            >
+              {truncateUsername(user?.username)}
             </div>
           </div>
-          <button className="edz-modal-close" onClick={onClose} aria-label="Close">
+          <motion.button
+            className="edz-modal-close"
+            onClick={onClose}
+            aria-label="Close"
+            whileHover={{ scale: 1.08, rotate: 90 }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ duration: 0.15 }}
+          >
             <X size={16} />
-          </button>
+          </motion.button>
         </div>
 
         <div className="edz-modal-body">
+          {showSpinner && (
+            <div className="edz-modal-spinner">
+              <Loader2 size={26} />
+            </div>
+          )}
+
           {failed || (!isVideo && !isImage) ? (
             <div className="edz-modal-empty">
               <FileText size={20} style={{ marginBottom: 8 }} />
               <div>No submission media available.</div>
             </div>
           ) : isVideo ? (
-            <video
+            <motion.video
               src={mediaUrl}
               controls
               autoPlay
               playsInline
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: mediaLoaded ? 1 : 0, scale: mediaLoaded ? 1 : 0.97 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              onLoadedData={() => setMediaLoaded(true)}
               onError={() => {
                 // Extension/type guess was wrong (or was itself the fallback guess) — try image instead.
                 if (initialKind === "unknown") setKind("image");
@@ -394,9 +467,13 @@ function SubmissionModal({ user, onClose }: { user: any; onClose: () => void }) 
               }}
             />
           ) : (
-            <img
+            <motion.img
               src={mediaUrl}
               alt={`${user?.username}'s submission`}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: mediaLoaded ? 1 : 0, scale: mediaLoaded ? 1 : 0.97 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              onLoad={() => setMediaLoaded(true)}
               onError={() => {
                 // Extension/type guess was wrong (or was itself the fallback guess) — try video instead.
                 if (initialKind === "unknown") setKind("video");
@@ -463,7 +540,13 @@ export default function Leaderboard({ leaderboard }: any) {
                 marginBottom: 4,
               }}
             >
-              <Trophy size={11} color="#888" />
+              <motion.span
+                style={{ display: "inline-flex" }}
+                animate={{ rotate: [0, -10, 10, -6, 0] }}
+                transition={{ duration: 3.2, repeat: Infinity, repeatDelay: 1.4, ease: "easeInOut" }}
+              >
+                <Trophy size={11} color="#888" />
+              </motion.span>
               HALL OF FAME
             </div>
             <div
@@ -474,7 +557,10 @@ export default function Leaderboard({ leaderboard }: any) {
             </div>
           </div>
 
-          <div
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.15, duration: 0.3, ease: "easeOut" }}
             style={{
               border: "1px solid #111",
               borderRadius: 9,
@@ -500,15 +586,17 @@ export default function Leaderboard({ leaderboard }: any) {
             >
               {leaderboard.length}
             </div>
-          </div>
+          </motion.div>
         </div>
+
+        <div className="edz-lb-divider" />
 
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "8px 24px 10px",
+            padding: "10px 24px 10px",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
@@ -592,9 +680,10 @@ export default function Leaderboard({ leaderboard }: any) {
               return (
                 <motion.div
                   key={user.submission_id}
-                  initial={{ opacity: 0, x: -10 }}
+                  initial={{ opacity: 0, x: -14 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.04, duration: 0.25 }}
+                  transition={{ delay: index * 0.05, type: "spring", stiffness: 320, damping: 26 }}
+                  whileHover={{ y: -3, boxShadow: "0 8px 18px rgba(17,17,17,0.14)" }}
                   className={getRankStyles(user.rank)}
                   style={{ padding: "13px 14px" }}
                 >
@@ -609,11 +698,16 @@ export default function Leaderboard({ leaderboard }: any) {
                     }}
                   >
                     {/* Left: rank + avatar + name — all clickable */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
                       {/* Rank number / icon — not clickable */}
                       <div style={{ width: 28, textAlign: "center", flexShrink: 0 }}>
                         {user.rank <= 3 ? (
-                          <div style={{ display: "flex", justifyContent: "center" }}>
+                          <motion.div
+                            style={{ display: "flex", justifyContent: "center" }}
+                            initial={{ scale: 0, rotate: -25 }}
+                            animate={{ scale: 1, rotate: 0 }}
+                            transition={{ delay: index * 0.05 + 0.1, type: "spring", stiffness: 380, damping: 18 }}
+                          >
                             {user.rank === 1 ? (
                               <Crown size={18} style={{ color: "#b8860b", fill: "#b8860b" }} />
                             ) : user.rank === 2 ? (
@@ -621,7 +715,7 @@ export default function Leaderboard({ leaderboard }: any) {
                             ) : (
                               <span className="edz-lb-heading" style={{ fontSize: 15, color: "#c8a87a" }}>3</span>
                             )}
-                          </div>
+                          </motion.div>
                         ) : (
                           <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: "#888", fontWeight: 700 }}>
                             {user.rank}
@@ -633,6 +727,7 @@ export default function Leaderboard({ leaderboard }: any) {
                       <motion.div
                         className="edz-user-link"
                         onClick={() => goToProfile(user)}
+                        whileHover={{ scale: 1.015 }}
                         whileTap={{ x: 1, y: 1 }}
                         role="link"
                         tabIndex={0}
@@ -684,7 +779,7 @@ export default function Leaderboard({ leaderboard }: any) {
                         </div>
 
                         {/* Name block */}
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <div
                             className="edz-username-text"
                             style={{
@@ -696,8 +791,9 @@ export default function Leaderboard({ leaderboard }: any) {
                               lineHeight: 1.2,
                               transition: "text-decoration 0.1s",
                             }}
+                            title={user.username}
                           >
-                            {user.username}
+                            {truncateUsername(user.username)}
                           </div>
                           {user.rank === 1 && (
                             <div
@@ -721,14 +817,19 @@ export default function Leaderboard({ leaderboard }: any) {
                     {/* Right: view submission + score — not clickable to profile */}
                     <div className="edz-score-cluster">
                       {hasSubmission && (
-                        <button
+                        <motion.button
                           className="edz-view-btn"
                           onClick={() => setActiveSubmission(user)}
                           aria-label={`View ${user.username}'s submission`}
+                          initial={{ opacity: 0, scale: 0.7 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: index * 0.05 + 0.15, type: "spring", stiffness: 400, damping: 20 }}
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.92, y: 0 }}
                         >
                           <Eye size={11} />
                           <span className="edz-view-btn-label">VIEW</span>
-                        </button>
+                        </motion.button>
                       )}
 
                       <div style={{ textAlign: "right" }}>
