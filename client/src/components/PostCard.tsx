@@ -15,6 +15,8 @@ import {
   ChevronDown,
   ChevronUp,
   CornerDownRight,
+  Crown,
+  Medal,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -82,6 +84,95 @@ function VerifiedTick() {
     >
       <Image src="/blue.png" alt="Verified" fill sizes="16px" className="postcard-tick-img" />
     </motion.span>
+  );
+}
+
+/* ── RANK BADGE ──────────────────────────────────────────────────────
+   Sits as an overlay in the top-left corner of the media block.
+   Ranks 1–3 get a glowing, wobbling medal/crown badge; rank 4+ gets a
+   plain flat badge. Pure absolute-positioning + Tailwind, so it scales
+   naturally between phone and laptop without separate breakpoints.  */
+const RANK_STYLES: Record<number, { label: string; bg: string; ring: string; glow: string }> = {
+  1: {
+    label: "#1",
+    bg: "bg-gradient-to-br from-[#ffe28a] to-[#ff9f1c]",
+    ring: "ring-[#7a4a00]",
+    glow: "255,196,64",
+  },
+  2: {
+    label: "#2",
+    bg: "bg-gradient-to-br from-[#f1f1f1] to-[#b6b6b6]",
+    ring: "ring-[#5a5a5a]",
+    glow: "220,220,220",
+  },
+  3: {
+    label: "#3",
+    bg: "bg-gradient-to-br from-[#e6b184] to-[#b06a2c]",
+    ring: "ring-[#5c3517]",
+    glow: "212,142,80",
+  },
+};
+
+function RankBadge({ rank }: { rank: number }) {
+  if (!rank) return null;
+
+  if (rank > 3) {
+    return (
+      <span className="absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-[5px] bg-[#111111]/85 px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-[#f0ede8] ring-1 ring-[#f0ede8]/40 backdrop-blur-sm sm:text-[11px]">
+        <Trophy size={12} strokeWidth={2.75} />
+        Rank #{rank}
+      </span>
+    );
+  }
+
+  const { label, bg, ring, glow } = RANK_STYLES[rank];
+  const Icon = rank === 1 ? Crown : Medal;
+
+  return (
+    <motion.div
+      initial={{ scale: 0, opacity: 0, rotate: -14 }}
+      animate={{ scale: 1, opacity: 1, rotate: 0 }}
+      transition={{ type: "spring", stiffness: 260, damping: 15 }}
+      className="absolute left-2.5 top-2.5 z-10"
+    >
+      <motion.div
+        animate={{
+          boxShadow: [
+            `0 0 0px 0px rgba(${glow},0)`,
+            `0 0 14px 3px rgba(${glow},0.65)`,
+            `0 0 0px 0px rgba(${glow},0)`,
+          ],
+        }}
+        transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+        className={`flex items-center gap-1.5 rounded-[6px] ${bg} px-2.5 py-1.5 ring-2 ${ring}`}
+      >
+        <motion.span
+          animate={{ rotate: [0, -10, 8, -6, 4, 0] }}
+          transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 1, ease: "easeInOut" }}
+          className="inline-flex"
+        >
+          <Icon size={14} strokeWidth={2.75} className="text-[#111111] sm:h-[15px] sm:w-[15px]" />
+        </motion.span>
+        <span className="text-[11px] font-black uppercase tracking-wide text-[#111111] sm:text-[12px]">
+          Rank {label}
+        </span>
+      </motion.div>
+
+      {rank === 1 && (
+        <>
+          <motion.span
+            className="pointer-events-none absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-[#fff6d6]"
+            animate={{ scale: [0, 1, 0], opacity: [0, 1, 0] }}
+            transition={{ duration: 1.6, repeat: Infinity, delay: 0.3 }}
+          />
+          <motion.span
+            className="pointer-events-none absolute -bottom-1 left-3 h-1 w-1 rounded-full bg-[#fff6d6]"
+            animate={{ scale: [0, 1, 0], opacity: [0, 1, 0] }}
+            transition={{ duration: 1.6, repeat: Infinity, delay: 0.9 }}
+          />
+        </>
+      )}
+    </motion.div>
   );
 }
 
@@ -192,6 +283,8 @@ export default function PostCard({ post, onLikeChange }: PostCardProps) {
 
         {/* Media */}
         <div ref={mediaRef} onDoubleClick={handleDoubleClick} className={mediaShellClass}>
+          {post.rank && <RankBadge rank={post.rank} />}
+
           {isVideo ? (
             <>
               <video
@@ -474,7 +567,6 @@ function SuggestionSection({
   );
 }
 
-
 function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }) {
   const [showReplies, setShowReplies] = useState(false);
   const [replies, setReplies] = useState<any[]>([]);
@@ -562,7 +654,6 @@ function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }
               {formatTimeAgo(suggestion.created_at)}
             </span>
           </div>
-          {/* ← normal casing, no uppercase here */}
           <p className="break-words text-sm leading-relaxed text-[#111111]">
             {suggestion.text}
           </p>
@@ -648,7 +739,6 @@ function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }
               <div className="space-y-0 divide-y divide-[#111111]/10">
                 {replies.map((r, i) => (
                   <div key={r._id || i} className="flex items-start gap-3 px-4 py-3 pl-10">
-                    {/* indent to show thread hierarchy */}
                     <button
                       onClick={() => router.push(`/user/${r.user_id}`)}
                       className="shrink-0 overflow-hidden rounded-[4px] ring-1 ring-[#111111]/30 hover:opacity-80"
@@ -670,7 +760,6 @@ function SuggestionItem({ suggestion, router }: { suggestion: any; router: any }
                           {formatTimeAgo(r.created_at)}
                         </span>
                       </div>
-                      {/* ← normal casing here too */}
                       <p className="break-words text-sm leading-relaxed text-[#111111]">
                         {r.text}
                       </p>
