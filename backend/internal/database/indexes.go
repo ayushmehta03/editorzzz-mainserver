@@ -71,6 +71,12 @@ likeCol.Indexes().CreateOne(ctx, mongo.IndexModel{
 		Options: options.Index().SetUnique(true),
 	})
 
+	submissionCol.Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys: bson.D{
+			{Key: "tournament_id", Value: 1},
+			{Key: "points", Value: -1},
+		},
+	})
 
 
 
