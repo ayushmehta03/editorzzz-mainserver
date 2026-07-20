@@ -15,7 +15,6 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
-
 func GetFeed(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userIDHex := c.GetString("user_id")
@@ -69,7 +68,6 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
 			}}},
 			{{Key: "$unwind", Value: "$user"}},
 
-			// FIX part A: Get ALL likes for global count tracking
 			{{Key: "$lookup", Value: bson.D{
 				{Key: "from", Value: "likes"},
 				{Key: "localField", Value: "_id"},
@@ -77,7 +75,6 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
 				{Key: "as", Value: "all_likes"},
 			}}},
 
-			// FIX part B: Separately check if CURRENT user liked it
 			{{Key: "$lookup", Value: bson.D{
 				{Key: "from", Value: "likes"},
 				{Key: "let", Value: bson.D{{Key: "submissionId", Value: "$_id"}}},
@@ -131,6 +128,26 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
 				{Key: "as", Value: "all_suggestions"},
 			}}},
 
+			{{Key: "$lookup", Value: bson.D{
+				{Key: "from", Value: "submissions"},
+				{Key: "let", Value: bson.D{
+					{Key: "tid", Value: "$tournament_id"},
+					{Key: "pts", Value: "$points"},
+				}},
+				{Key: "pipeline", Value: mongo.Pipeline{
+					{{Key: "$match", Value: bson.D{
+						{Key: "$expr", Value: bson.D{
+							{Key: "$and", Value: bson.A{
+								bson.D{{Key: "$eq", Value: bson.A{"$tournament_id", "$$tid"}}},
+								bson.D{{Key: "$gt", Value: bson.A{"$points", "$$pts"}}},
+							}},
+						}},
+					}}},
+					{{Key: "$count", Value: "higher_count"}},
+				}},
+				{Key: "as", Value: "rank_info"},
+			}}},
+
 			{{Key: "$addFields", Value: bson.D{
 				{Key: "like_count", Value: bson.D{{Key: "$size", Value: "$all_likes"}}},
 				{Key: "suggestion_count", Value: bson.D{
@@ -141,6 +158,19 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
 				}},
 				{Key: "liked", Value: bson.D{
 					{Key: "$gt", Value: bson.A{bson.D{{Key: "$size", Value: "$user_like"}}, 0}},
+				}},
+				{Key: "rank", Value: bson.D{
+					{Key: "$cond", Value: bson.A{
+						bson.D{{Key: "$gt", Value: bson.A{"$points", 0}}},
+						bson.D{{Key: "$add", Value: bson.A{
+							bson.D{{Key: "$ifNull", Value: bson.A{
+								bson.D{{Key: "$arrayElemAt", Value: bson.A{"$rank_info.higher_count", 0}}},
+								0,
+							}}},
+							1,
+						}}},
+						"$$REMOVE",
+					}},
 				}},
 			}}},
 
@@ -156,6 +186,8 @@ func GetFeed(client *mongo.Client) gin.HandlerFunc {
 				{Key: "suggestion_count", Value: 1},
 				{Key: "liked", Value: 1},
 				{Key: "recent_suggestions", Value: 1},
+				{Key: "points", Value: 1},
+				{Key: "rank", Value: 1},
 				{Key: "username", Value: "$user.username"},
 				{Key: "is_verified", Value: "$user.is_verified"},
 				{Key: "user_id", Value: "$user._id"},
