@@ -313,6 +313,7 @@ func GetMe(client *mongo.Client) gin.HandlerFunc {
 				"id":                     user.ID.Hex(),
 				"name":                   user.FullName,
 				"username":               user.UserName,
+				"skills_expertise":user.Expertise,
 				"bio":                    user.Bio,
 				"employment_status":      user.EmploymentStatus,
 				"show_on_hiring_page":    user.ShowOnHiringPage,
