@@ -29,6 +29,7 @@ import {
   User,
   FileText,
   Briefcase,
+  Sparkles,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -222,7 +223,91 @@ const GLOBAL_STYLE = `
     100% { filter: brightness(1) drop-shadow(0 0 0px #4fa3ff); }
   }
   .edz-tick-img { animation: tick-shimmer 3s ease-in-out infinite; display: block; }
+
+  /* Skills / Expertise chips — sharp-edged to match this page's brutalist inputs */
+  .edz-skills-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .edz-skill-chip {
+    border: 1.5px solid #111;
+    border-radius: 0;
+    padding: 6px 12px;
+    background: #fff;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #111;
+    cursor: default;
+    white-space: nowrap;
+  }
+  .edz-skill-chip:hover {
+    background: #111;
+    color: #fafac8;
+  }
 `;
+
+// ─────────────────────────────────────────────────────────────
+// SKILLS UTIL — converts snake_case / camelCase map keys into
+// readable labels, e.g. "color_grading" -> "Color Grading"
+// ─────────────────────────────────────────────────────────────
+function formatSkillName(key: string) {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// ─────────────────────────────────────────────────────────────
+// SKILLS / EXPERTISE
+// Reads the skills_expertise map ({ skillName: boolean }) and
+// only renders the skills whose value is true. Renders nothing
+// if there are none, so the layout stays clean either way.
+// ─────────────────────────────────────────────────────────────
+function SkillsExpertise({ skills }: { skills?: Record<string, boolean> }) {
+  const activeSkills = Object.entries(skills || {})
+    .filter(([, v]) => !!v)
+    .map(([k]) => k);
+
+  if (activeSkills.length === 0) return null;
+
+  return (
+    <div className="edz-field-group" style={{ gap: 10 }}>
+      <div className="edz-field-label">
+        <Sparkles size={11} /> EXPERTISE
+      </div>
+      <motion.div
+        className="edz-skills-wrap"
+        initial="hidden"
+        animate="show"
+        variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
+      >
+        {activeSkills.map((skill) => (
+          <motion.span
+            key={skill}
+            className="edz-skill-chip"
+            variants={{
+              hidden: { opacity: 0, y: 8, scale: 0.92 },
+              show: { opacity: 1, y: 0, scale: 1 },
+            }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            whileHover={{ y: -2, transition: { duration: 0.15 } }}
+          >
+            {formatSkillName(skill)}
+          </motion.span>
+        ))}
+      </motion.div>
+    </div>
+  );
+}
 
 function VerifiedTick() {
   return (
@@ -679,6 +764,9 @@ export default function MyProfilePage() {
                     {form.bio}
                   </p>
                 )}
+
+                {/* Skills / Expertise — only shows skills flagged true */}
+                <SkillsExpertise skills={user?.skills_expertise} />
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
                   <button className="edz-btn" onClick={() => setEditOpen(true)}><Pencil size={14}/> EDIT</button>
