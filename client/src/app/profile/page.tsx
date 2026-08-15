@@ -10,7 +10,6 @@ import PostCard from "@/components/PostCard";
 import EditorzzzLoader from "@/components/EditorzzzLoader";
 import { getMyProfile, getMyPosts, updateProfile } from "@/lib/api";
 import { uploadProfileImage } from "@/lib/cloudinary";
-import { EDITING_TOOLS } from "@/lib/tools";
 import {
   BriefcaseBusiness,
   Camera,
@@ -30,7 +29,6 @@ import {
   User,
   FileText,
   Briefcase,
-  Wrench,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -202,43 +200,6 @@ const GLOBAL_STYLE = `
     .edz-stat-cell:last-child { border-bottom: none; }
   }
 
-  /* Skills Cloud */
-  .edz-tool-pill {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    border: 2px solid #111;
-    padding: 6px 12px;
-    background: #fff;
-    cursor: default;
-  }
-  .edz-tool-pill img {
-    width: 16px; height: 16px; object-fit: contain; flex-shrink: 0;
-  }
-  .edz-tool-pill span {
-    font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.06em; color: #111;
-  }
-  
-  .edz-skill-chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    border: 2px solid #ddd;
-    padding: 10px 12px;
-    cursor: pointer;
-    background: #fff;
-    transition: all 0.15s;
-    position: relative;
-    user-select: none;
-  }
-  .edz-skill-chip:hover { border-color: #111; background: #f0ede8; }
-  .edz-skill-chip.selected { background: #111; border-color: #111; color: #f0ede8; }
-  .edz-skill-chip img { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; flex-shrink: 0; background: #f0ede8; }
-  .edz-skill-chip.selected img { background: #333; }
-  .edz-skill-chip .chip-label { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; flex: 1; }
-  .edz-skill-chip .chip-check { width: 16px; height: 16px; background: #aaffaa; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-
   .edz-field-group { display: flex; flex-direction: column; gap: 6px; }
   .edz-field-label { font-family: 'Space Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #555; display: flex; align-items: center; gap: 6px; }
 
@@ -384,20 +345,14 @@ function ShareModal({ userId, username, onClose }: any) {
   );
 }
 
-type EditTab = "identity" | "bio_status" | "skills";
+type EditTab = "identity" | "bio_status";
 
 function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarClick }: any) {
   const [activeTab, setActiveTab] = useState<EditTab>("identity");
 
-  const toggleSkill = (id: string) => {
-    const next = form.skills.includes(id) ? form.skills.filter((s: string) => s !== id) : [...form.skills, id];
-    onChange({ ...form, skills: next });
-  };
-
   const tabs: { id: EditTab; label: string; sub: string }[] = [
     { id: "identity",   label: "Identity",    sub: "Name, handle & photo" },
     { id: "bio_status", label: "Bio & Status", sub: "About you" },
-    { id: "skills",     label: "Skills",       sub: "Tools you use" },
   ];
 
   return (
@@ -444,7 +399,6 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
                   <div style={{ width: 32, height: 32, border: "2px solid #111", display: "flex", alignItems: "center", justifyContent: "center", background: isActive ? "#111" : "#f0ede8", flexShrink: 0, transition: "background 0.12s" }}>
                     {tab.id === "identity"   && <User     size={14} color={isActive ? "#f0ede8" : "#111"} />}
                     {tab.id === "bio_status" && <FileText size={14} color={isActive ? "#f0ede8" : "#111"} />}
-                    {tab.id === "skills"     && <Wrench   size={14} color={isActive ? "#f0ede8" : "#111"} />}
                   </div>
                   <div>
                     <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.06em", color: "#111" }}>{tab.label}</div>
@@ -512,27 +466,6 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
                   </div>
                 </motion.div>
               )}
-
-              {activeTab === "skills" && (
-                <motion.div key="skills" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.18 }} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                  <div>
-                    <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>Your skills</div>
-                    <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted }}>Select every tool you actually use.</div>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8 }}>
-                    {EDITING_TOOLS.map((tool) => {
-                      const isSelected = form.skills.includes(tool.id);
-                      return (
-                        <motion.div key={tool.id} whileTap={{ x: 1, y: 1 }} className={`edz-skill-chip${isSelected ? " selected" : ""}`} onClick={() => toggleSkill(tool.id)}>
-                          <img src={tool.logo} alt={tool.label} />
-                          <span className="chip-label" style={{ color: isSelected ? "#f0ede8" : "#111" }}>{tool.label}</span>
-                          {isSelected && <div className="chip-check"><Check size={9} color="#111" strokeWidth={3} /></div>}
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-              )}
             </AnimatePresence>
           </div>
         </div>
@@ -569,7 +502,7 @@ export default function MyProfilePage() {
   const [form, setForm] = useState({
     name: "", username: "", bio: "", employment_status: "OPEN_TO_WORK",
     show_on_hiring_page: false, is_hiring_listed: false, is_verified: false,
-    profile_image: "", skills: [] as string[],
+    profile_image: "",
   });
   const [totalScore, setTotalScore] = useState<number>(0);
   const [onRadar, setonRadar] = useState(false);
@@ -590,7 +523,6 @@ export default function MyProfilePage() {
           is_hiring_listed: u.is_hiring_listed || false,
           is_verified: u.is_verified || false,
           profile_image: u.profile_image || "",
-          skills: u.skills || [],
         });
       } finally { setLoading(false); }
     }
@@ -642,7 +574,7 @@ export default function MyProfilePage() {
       await updateProfile({
         fullName: form.name, userName: form.username, bio: form.bio,
         employmentStatus: form.employment_status, showOnHiringPage: form.show_on_hiring_page,
-        profileImage: cloudUrl, skills: form.skills,
+        profileImage: cloudUrl,
       });
       toast.success("Profile photo updated!");
     } catch { toast.error("Upload failed"); }
@@ -656,14 +588,13 @@ export default function MyProfilePage() {
       await updateProfile({
         fullName: f.name, userName: f.username, bio: f.bio,
         employmentStatus: f.employment_status, showOnHiringPage: f.show_on_hiring_page,
-        profileImage: f.profile_image, skills: f.skills,
+        profileImage: f.profile_image,
       });
       setForm(f);
       toast.success("Profile saved");
       const profile = await getMyProfile();
       const u = profile.user || profile;
       setUser(u);
-      setForm((prev) => ({ ...prev, skills: u.skills || prev.skills }));
       setEditOpen(false);
     } catch { toast.error("Save failed"); }
     finally { setSaving(false); }
@@ -680,7 +611,6 @@ export default function MyProfilePage() {
 
   const totalLikes = posts.reduce((s, p) => s + (p.like_count || 0), 0);
   const userId = user?._id || user?.id || "";
-  const displayedSkills = EDITING_TOOLS.filter(t => form.skills.includes(t.id));
 
   return (
     <>
