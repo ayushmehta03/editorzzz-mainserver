@@ -15,7 +15,6 @@ import (
 
 type UpdateProfileInput struct {
     FullName         string `json:"fullName"`
-	Skills 				[]string  `json:"skills"`
     UserName         string `json:"userName"`
     Bio              string `json:"bio"`
     ProfileImage     string `json:"profileImage"`
@@ -170,7 +169,6 @@ func GetUser(client *mongo.Client) gin.HandlerFunc {
 				"id":                  editor.ID.Hex(),
 				"name":                editor.FullName,
 				"username":            editor.UserName,
-				"skills":				editor.Skills,
 				"profile_image":       editor.ProfileImage,
 				"bio":                 editor.Bio,
                 "total_score":editor.TotalScore,
@@ -312,7 +310,6 @@ func GetMe(client *mongo.Client) gin.HandlerFunc {
 		c.JSON(http.StatusOK, gin.H{
 			"user": gin.H{
 				"id":                     user.ID.Hex(),
-				"skills":					user.Skills,
 				"name":                   user.FullName,
 				"username":               user.UserName,
 				"bio":                    user.Bio,
@@ -356,7 +353,6 @@ func UpdateProfile(client *mongo.Client) gin.HandlerFunc {
         if input.UserName != "" { updateFields["username"] = input.UserName }
         if input.Bio != ""      { updateFields["bio"] = input.Bio }
         if input.ProfileImage != "" { updateFields["profile_image"] = input.ProfileImage }
-		if len(input.Skills)!=0 {updateFields["skills"]=input.Skills}
 
         ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
         defer cancel()

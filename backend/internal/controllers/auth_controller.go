@@ -22,7 +22,6 @@ import (
 )
 type UpdateProfileReq struct {
 	Bio       *string   `json:"bio"`
-	Skills    *[]string `json:"skills"`
 }
 func RegisterUser(client *mongo.Client) gin.HandlerFunc {
     return func(c *gin.Context) {
