@@ -21,9 +21,9 @@ type SubmitRequest struct {
 	MediaURL  string `json:"media_url" binding:"required"`
 }
 
+
 func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
-
 		userIdHex := c.GetString("user_id")
 		if userIdHex == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
@@ -46,10 +46,12 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
+		// 3. Open database collections
 		tournamentCol := database.OpenCollection("tournaments", client)
 		participantCol := database.OpenCollection("participants", client)
 		editorCol := database.OpenCollection("editors", client)
 
+		// 4. Fetch Editor and validate status
 		var editor models.User
 		err = editorCol.FindOne(ctx, bson.M{"_id": userId}).Decode(&editor)
 		if err != nil {
@@ -76,13 +78,12 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		
-
 		if tournament.CurrentCount >= tournament.MaxParticipants {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Tournament full"})
 			return
 		}
 
+		// 6. Create participant record
 		participant := models.TournamentParticipant{
 			ID:           primitive.NewObjectID(),
 			TournamentID: tournamentId,
@@ -96,6 +97,7 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
+		// 7. Increment current participant count
 		_, err = tournamentCol.UpdateOne(
 			ctx,
 			bson.M{"_id": tournamentId},
@@ -106,14 +108,28 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
+		updateDoc := bson.M{
+			"$addToSet": bson.M{
+				"registered_tournaments": tournamentId,
+			},
+		}
+
+		if len(tournament.Skills) > 0 {
+			skillsSet := bson.M{}
+			for _, skill := range tournament.Skills {
+				if _, exists := editor.Expertise[skill]; !exists {
+					skillsSet["skills_expertise."+skill] = false
+				}
+			}
+			if len(skillsSet) > 0 {
+				updateDoc["$set"] = skillsSet
+			}
+		}
+
 		_, err = editorCol.UpdateOne(
 			ctx,
 			bson.M{"_id": userId},
-			bson.M{
-				"$addToSet": bson.M{
-					"registered_tournaments": tournamentId,
-				},
-			},
+			updateDoc,
 		)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update user"})
@@ -125,7 +141,6 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 		})
 	}
 }
-
 
 func SumbitDesign(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
