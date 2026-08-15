@@ -4,7 +4,6 @@ import { useEffect, useState, useRef, type MouseEvent } from "react";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getUserById, getMe, toggleLike } from "@/lib/api";
-import { EDITING_TOOLS } from "@/lib/tools";
 import tick from "../../../../public/blue.png";
 
 import TopNavbar from "@/components/Navbar";
@@ -164,25 +163,6 @@ const GLOBAL_STYLE = `
     .edz-stat-grid { grid-template-columns: 1fr; }
     .edz-stat-cell { border-right: none; border-bottom: 3px solid #111; flex-direction: row; align-items: center; }
     .edz-stat-cell:last-child { border-bottom: none; }
-  }
-
-  /* Skills Cloud */
-  .edz-tool-pill {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    border: 2px solid #111;
-    padding: 6px 12px;
-    background: #fff;
-    cursor: default;
-    border-radius: 6px;
-  }
-  .edz-tool-pill img {
-    width: 16px; height: 16px; object-fit: contain; flex-shrink: 0;
-  }
-  .edz-tool-pill span {
-    font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.06em; color: #111;
   }
 
   /* Profile Frame */
@@ -631,7 +611,6 @@ export default function ProfilePage() {
   const totalScore = user?.total_score ?? 0;
   const onRadar = user?.is_hiring_listed && user?.show_on_hiring_page;
   const userId = user?._id || user?.id || (id as string);
-  const displayedSkills = EDITING_TOOLS.filter(t => (user?.skills || []).includes(t.id));
 
   return (
     <>
@@ -714,21 +693,6 @@ export default function ProfilePage() {
                         <Share2 size={14}/> SHARE PROFILE
                       </button>
                     </div>
-
-                    {/* Skills Cloud */}
-                    {displayedSkills.length > 0 && (
-                      <div style={{ marginTop: 16 }}>
-                        <div className="edz-heading" style={{ fontSize: 12, marginBottom: 12, color: TOKEN.hint }}>ARSENAL</div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                          {displayedSkills.map((tool) => (
-                            <div key={tool.id} className="edz-tool-pill">
-                              <img src={tool.logo} alt={tool.label} />
-                              <span>{tool.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </aside>
 
