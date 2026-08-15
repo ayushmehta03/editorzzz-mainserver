@@ -97,7 +97,6 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 			return
 		}
 
-		// 7. Increment current participant count
 		_, err = tournamentCol.UpdateOne(
 			ctx,
 			bson.M{"_id": tournamentId},
@@ -141,6 +140,8 @@ func RegisterTournament(client *mongo.Client) gin.HandlerFunc {
 		})
 	}
 }
+
+
 
 func SumbitDesign(client *mongo.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
