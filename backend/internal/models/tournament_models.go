@@ -44,6 +44,8 @@ type Tournament struct {
 	JudgeEmail      string    `bson:"judge_email" json:"judge_email"`
 	JudgeSlug       string    `bson:"judge_slug" json:"judge_slug"`
 	JudgeSlugExpiry time.Time `bson:"judge_slug_expiry" json:"judge_slug_expiry"`
+	 Skills []string `bson:"skills,omitempty" json:"skills,omitempty"`
+
 
 	IsJudgingCompleted bool              `bson:"is_judging_completed,omitempty" json:"is_judging_completed,omitempty"`
 

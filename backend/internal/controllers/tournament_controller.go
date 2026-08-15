@@ -481,6 +481,7 @@ func GetTournamentByID(client *mongo.Client) gin.HandlerFunc {
 			"title":            tournament.Title,
 			"type":				tournament.Type,
 			"slug":              tournament.Slug,
+			"skills":tournament.Skills,
 			"description":      tournament.Description,
 			"banner":           tournament.Banner,
 			"start_time":       tournament.StartTime,

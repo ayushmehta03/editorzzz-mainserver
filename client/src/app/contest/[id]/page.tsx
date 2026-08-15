@@ -34,6 +34,7 @@ import {
   getMe,
   registerTournament
 } from "@/lib/api";
+import { GiSkills } from "react-icons/gi";
 
 const TournamentCompleted = "completed";
 const TournamentActive    = "active";
@@ -982,6 +983,15 @@ export default function ContestPage() {
                 {/* Result Time */}
                 <div className="ez-stat">
                   <div className="ez-stat-icon"><BadgeCheck size={20} strokeWidth={3} /></div>
+                  <div>
+                    <div className="ez-stat-label">RESULT TIME</div>
+                    <div className="ez-stat-value">{formatDate(leaderboardMeta.result_time)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="ez-stat">
+                  <div className="ez-stat-icon"><GiSkills size={20} strokeWidth={3} /></div>
                   <div>
                     <div className="ez-stat-label">RESULT TIME</div>
                     <div className="ez-stat-value">{formatDate(leaderboardMeta.result_time)}</div>
