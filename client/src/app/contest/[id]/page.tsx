@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation"; 
 import { motion, AnimatePresence } from "framer-motion";
-import { toast,  } from "sonner";
+import { toast, Toaster } from "sonner";
 
 import {
   Users,
@@ -34,7 +34,6 @@ import {
   getMe,
   registerTournament
 } from "@/lib/api";
-import { GiSkills } from "react-icons/gi";
 
 const TournamentCompleted = "completed";
 const TournamentActive    = "active";
@@ -491,7 +490,11 @@ export default function ContestPage() {
           background: #fafac8;
         }
 
-        /* ── Stat Cards ── */
+        /* ── Stat Cards ──
+           Mobile: everything stacked, one card per line.
+           Laptop/desktop (≥1024px, matching the sidebar breakpoint):
+           all cards — including the skill-tags card when present —
+           sit in a single row. */
         .ez-stats {
           display: grid;
           grid-template-columns: 1fr;
@@ -499,8 +502,9 @@ export default function ContestPage() {
           margin-top: 24px;
           position: relative;
         }
-        @media (min-width: 560px) {
-          .ez-stats { grid-template-columns: repeat(3, 1fr); }
+        @media (min-width: 1024px) {
+          .ez-stats.ez-stats-3 { grid-template-columns: repeat(3, 1fr); }
+          .ez-stats.ez-stats-4 { grid-template-columns: repeat(4, 1fr); }
         }
         .ez-stat {
           padding: 18px;
@@ -553,68 +557,33 @@ export default function ContestPage() {
           color: #111;
         }
 
-        /* ── Required Skills block ── */
-        .ez-skills-block {
-          margin-top: 12px;
-          padding: 18px;
-          display: flex;
+        /* ── Skill-tags card (4th stat card) ──
+           This one wraps to a second internal line for the chip list,
+           so it breaks from the row layout of the other three cards. */
+        .ez-skill-stat {
+          align-items: flex-start;
           flex-direction: column;
           gap: 12px;
-          background: #fffdf8;
-          border: 1px solid rgba(17,17,17,0.35);
-          border-radius: 12px;
-          position: relative;
-          overflow: hidden;
         }
-        .ez-skills-block::after {
-          content: "";
-          position: absolute;
-          right: -18px;
-          bottom: -18px;
-          width: 58px;
-          height: 58px;
-          border-radius: 50%;
-          background: rgba(250,250,200,0.72);
-          z-index: 0;
-        }
-        .ez-skills-header {
+        .ez-skill-stat-top {
           display: flex;
           align-items: center;
-          gap: 10px;
-          position: relative;
-          z-index: 1;
+          gap: 16px;
         }
-        .ez-skills-header-icon {
-          width: 48px;
-          height: 48px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          background: #111;
-          color: #f0ede8;
-        }
-        .ez-skills-label {
+        .ez-skill-caption {
+          font-family: 'Space Mono', monospace;
           font-size: 10px;
           font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.12em;
-          color: #555;
+          text-transform: none;
+          letter-spacing: 0;
+          color: #777;
+          line-height: 1.4;
+          margin-top: 2px;
         }
-        .ez-skills-count {
-          font-family: 'Space Grotesk', sans-serif;
-          font-weight: 900;
-          font-size: 16px;
-          text-transform: uppercase;
-          color: #111;
-        }
-        .ez-skills-chips {
+        .ez-skill-chips-inline {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
-          position: relative;
-          z-index: 1;
+          gap: 6px;
         }
         .ez-skill-chip {
           display: inline-flex;
@@ -623,10 +592,10 @@ export default function ContestPage() {
           background: #111;
           color: #f0ede8;
           border-radius: 999px;
-          padding: 8px 14px;
+          padding: 6px 12px;
           font-family: 'Space Mono', monospace;
           font-weight: 700;
-          font-size: 11px;
+          font-size: 10px;
           text-transform: uppercase;
           letter-spacing: 0.06em;
           white-space: nowrap;
@@ -1040,8 +1009,9 @@ export default function ContestPage() {
                 </div>
               </div>
 
-              {/* Stat Cards */}
-              <div className="ez-stats">
+              {/* Stat Cards — plus the skill-tags card when the tournament has any.
+                  On laptop screens all 4 sit in one row; on mobile each gets its own line. */}
+              <div className={`ez-stats ${requiredSkills.length > 0 ? "ez-stats-4" : "ez-stats-3"}`}>
                 <div className="ez-stat">
                   <div className="ez-stat-icon">
                     {tournament.type === "vote_based" || tournament.type === "vote"
@@ -1071,33 +1041,29 @@ export default function ContestPage() {
                     <div className="ez-stat-value">{formatDate(leaderboardMeta.result_time)}</div>
                   </div>
                 </div>
-              </div>
 
-              {/* Required Skills — only rendered when the tournament actually specifies any */}
-              {requiredSkills.length > 0 && (
-                <div className="ez-skills-block">
-                  <div className="ez-skills-header">
-                    <div className="ez-skills-header-icon">
-                      <GiSkills size={20} />
-                    </div>
-                    <div>
-                      <div className="ez-skills-label">
-                        {requiredSkills.length === 1 ? "SKILL REQUIRED" : "SKILLS REQUIRED"}
-                      </div>
-                      <div className="ez-skills-count">
-                        {requiredSkills.length} {requiredSkills.length === 1 ? "TOOL" : "TOOLS"}
+                {/* Skill tags this tournament is aligned with — only shown when the
+                    tournament actually specifies any. Scoring above 0 adds these
+                    tags to the editor's profile, so the copy reflects that instead
+                    of framing them as a hard "requirement". */}
+                {requiredSkills.length > 0 && (
+                  <div className="ez-stat ez-skill-stat">
+                    <div className="ez-skill-stat-top">
+                      <div className="ez-stat-icon"><Layers size={20} strokeWidth={3} /></div>
+                      <div>
+                        <div className="ez-stat-label">SKILLS ON THE LINE</div>
                       </div>
                     </div>
+                    <div className="ez-skill-chips-inline">
+                      {requiredSkills.map((skill, i) => (
+                        <span key={`${skill}-${i}`} className="ez-skill-chip">
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                  <div className="ez-skills-chips">
-                    {requiredSkills.map((skill, i) => (
-                      <span key={`${skill}-${i}`} className="ez-skill-chip">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Rules & Brief — preview with See More */}
               <div className="ez-section">
