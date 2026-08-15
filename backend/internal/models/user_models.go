@@ -98,6 +98,9 @@ type User struct{
 	RegisteredTournaments []primitive.ObjectID `bson:"registered_tournaments,omitempty"`
 	LastSeen *time.Time `bson:"last_seen,omitempty" json:"last_seen,omitempty"`
 
+	// creating a bool hashmap to store the expertise depending upon the tournament
+	Expertise map[string]bool `bson:"skills_expertise,omitempty" json:"skills_expertise,omitempty"`
+
 
 }
 
