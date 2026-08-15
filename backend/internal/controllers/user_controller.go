@@ -168,6 +168,7 @@ func GetUser(client *mongo.Client) gin.HandlerFunc {
 			"user": gin.H{
 				"id":                  editor.ID.Hex(),
 				"name":                editor.FullName,
+				"skills_expertise":editor.Expertise,
 				"username":            editor.UserName,
 				"profile_image":       editor.ProfileImage,
 				"bio":                 editor.Bio,
