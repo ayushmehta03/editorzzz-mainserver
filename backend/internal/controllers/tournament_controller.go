@@ -446,6 +446,7 @@ func GetTournamentByID(client *mongo.Client) gin.HandlerFunc {
 
 		projection := bson.M{
 			"title":            1,
+			"skills":1,
 			"result_time":1,
 			"description":      1,
 			"banner":       1,
