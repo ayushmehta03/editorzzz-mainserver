@@ -146,7 +146,14 @@ const GLOBAL_STYLE = `
     color: #111;
   }
 
-  /* Layout Grid */
+  /* Layout Grid — FIXED: uses padding-left on desktop instead of margin
+     so the sidebar drawer (position:fixed, w-72 = 288px) doesn't cover content */
+  .edz-page-wrap {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
   .edz-layout {
     max-width: 1200px;
     margin: 0 auto;
@@ -230,7 +237,7 @@ const GLOBAL_STYLE = `
   .edz-skill-chip img { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; flex-shrink: 0; background: #f0ede8; }
   .edz-skill-chip.selected img { background: #333; }
   .edz-skill-chip .chip-label { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; flex: 1; }
-  .edz-skill-chip .chip-check { width: 16px; height: 16px; background: #aaffaa; border-radius: 50%; display: flex; alignItems: center; justify-content: center; flex-shrink: 0; }
+  .edz-skill-chip .chip-check { width: 16px; height: 16px; background: #aaffaa; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
   .edz-field-group { display: flex; flex-direction: column; gap: 6px; }
   .edz-field-label { font-family: 'Space Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #555; display: flex; align-items: center; gap: 6px; }
@@ -256,9 +263,6 @@ const GLOBAL_STYLE = `
   .edz-tick-img { animation: tick-shimmer 3s ease-in-out infinite; display: block; }
 `;
 
-// ─────────────────────────────────────────────────────────────
-// VERIFIED TICK 
-// ─────────────────────────────────────────────────────────────
 function VerifiedTick() {
   return (
     <motion.span
@@ -275,9 +279,6 @@ function VerifiedTick() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// IMAGE CONFIRM MODAL
-// ─────────────────────────────────────────────────────────────
 function ImageConfirmModal({ previewUrl, onConfirm, onCancel }: any) {
   return (
     <motion.div
@@ -314,9 +315,6 @@ function ImageConfirmModal({ previewUrl, onConfirm, onCancel }: any) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// SHARE MODAL
-// ─────────────────────────────────────────────────────────────
 function ShareModal({ userId, username, onClose }: any) {
   const url = `https://editorzzz.com/user/${userId}`;
   const [copied, setCopied] = useState(false);
@@ -386,9 +384,6 @@ function ShareModal({ userId, username, onClose }: any) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// EDIT PROFILE MODAL
-// ─────────────────────────────────────────────────────────────
 type EditTab = "identity" | "bio_status" | "skills";
 
 function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarClick }: any) {
@@ -400,7 +395,7 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
   };
 
   const tabs: { id: EditTab; label: string; sub: string }[] = [
-    { id: "identity",   label: "Identity",   sub: "Name, handle & photo" },
+    { id: "identity",   label: "Identity",    sub: "Name, handle & photo" },
     { id: "bio_status", label: "Bio & Status", sub: "About you" },
     { id: "skills",     label: "Skills",       sub: "Tools you use" },
   ];
@@ -435,7 +430,7 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
         </div>
 
         <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-          {/* SIDEBAR TABS */}
+          {/* Sidebar tabs */}
           <div style={{ width: 180, borderRight: "2px solid #111", background: "#fff", flexShrink: 0, overflowY: "auto" }}>
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -460,7 +455,7 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
             })}
           </div>
 
-          {/* CONTENT PANE */}
+          {/* Content pane */}
           <div style={{ flex: 1, overflowY: "auto", padding: "28px 24px", display: "flex", flexDirection: "column", gap: 20 }}>
             <AnimatePresence mode="wait">
               {activeTab === "identity" && (
@@ -469,14 +464,10 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
                     <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>Who are you?</div>
                     <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted }}>Your name, handle, and photo are how people find you.</div>
                   </div>
-
                   <div className="edz-field-group">
                     <label className="edz-field-label"><Camera size={10} /> PROFILE PHOTO</label>
                     <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                      <div
-                        onClick={onAvatarClick}
-                        style={{ width: 72, height: 72, border: "2px solid #111", overflow: "hidden", cursor: "pointer", position: "relative" }}
-                      >
+                      <div onClick={onAvatarClick} style={{ width: 72, height: 72, border: "2px solid #111", overflow: "hidden", cursor: "pointer", position: "relative" }}>
                         <img src={form.profile_image || "/default-avatar.png"} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                         <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0, transition: "opacity 0.2s" }} onMouseEnter={e => e.currentTarget.style.opacity = "1"} onMouseLeave={e => e.currentTarget.style.opacity = "0"}>
                           <Camera color="#fff" size={20} />
@@ -487,12 +478,10 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
                       </div>
                     </div>
                   </div>
-
                   <div className="edz-field-group">
                     <label className="edz-field-label"><User size={10} /> FULL NAME</label>
                     <input className="edz-input" value={form.name} onChange={(e) => onChange({ ...form, name: e.target.value })} placeholder="Your real name" />
                   </div>
-
                   <div className="edz-field-group">
                     <label className="edz-field-label">@ USERNAME</label>
                     <div style={{ position: "relative" }}>
@@ -509,13 +498,11 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
                     <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 900, fontSize: 18, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>Your story</div>
                     <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted }}>Keep it raw. Recruiters read this.</div>
                   </div>
-
                   <div className="edz-field-group">
                     <label className="edz-field-label"><FileText size={10} /> BIO</label>
                     <textarea className="edz-textarea" value={form.bio} onChange={(e) => onChange({ ...form, bio: e.target.value })} rows={5} placeholder="What you do, what you've made, what you're about." style={{ resize: "vertical", lineHeight: 1.7 }} />
                     <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 10, color: TOKEN.hint }}>{form.bio.length} chars</div>
                   </div>
-
                   <div className="edz-field-group">
                     <label className="edz-field-label"><Briefcase size={10} /> CURRENT STATUS</label>
                     <select className="edz-select" value={form.employment_status} onChange={(e) => onChange({ ...form, employment_status: e.target.value })}>
@@ -561,20 +548,16 @@ function EditProfileModal({ form, onChange, onSave, onClose, saving, onAvatarCli
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// MAIN PAGE REDESIGN
-// ─────────────────────────────────────────────────────────────
 export default function MyProfilePage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [selectedPost, setSelectedPost] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  
   const [editOpen, setEditOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  
+
   const fileRef = useRef<HTMLInputElement>(null);
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -588,7 +571,6 @@ export default function MyProfilePage() {
     show_on_hiring_page: false, is_hiring_listed: false, is_verified: false,
     profile_image: "", skills: [] as string[],
   });
-
   const [totalScore, setTotalScore] = useState<number>(0);
   const [onRadar, setonRadar] = useState(false);
 
@@ -605,8 +587,10 @@ export default function MyProfilePage() {
           name: u.name || "", username: u.username || "", bio: u.bio || "",
           employment_status: u.employment_status || "OPEN_TO_WORK",
           show_on_hiring_page: u.show_on_hiring_page || false,
-          is_hiring_listed: u.is_hiring_listed || false, is_verified: u.is_verified || false,
-          profile_image: u.profile_image || "", skills: u.skills || [],
+          is_hiring_listed: u.is_hiring_listed || false,
+          is_verified: u.is_verified || false,
+          profile_image: u.profile_image || "",
+          skills: u.skills || [],
         });
       } finally { setLoading(false); }
     }
@@ -703,10 +687,16 @@ export default function MyProfilePage() {
       <style>{GLOBAL_STYLE}</style>
       <div className="edz-root">
         <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-        <div style={{ marginLeft: 0 }} className="lg:ml-72 flex flex-col min-h-screen">
+
+        {/*
+          THE FIX:
+          - Remove `style={{ marginLeft: 0 }}` which was overriding the Tailwind class
+          - Keep `lg:ml-72` as the sole margin control so the sidebar (w-72 = 288px,
+            position:fixed) doesn't overlap the content on desktop
+        */}
+        <div className="edz-page-wrap lg:ml-72">
           <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={user} />
 
-          {/* Aggressive Infinite Ticker */}
           <div className="edz-ticker">
             <span className="edz-ticker-inner">
               ★ EDITORZZZ — NO POLISH. NO FLUFF. JUST RESULTS. &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -719,25 +709,21 @@ export default function MyProfilePage() {
           </div>
 
           <main className="edz-layout">
-            
-            {/* LEFT COLUMN: IDENTITY & COMMAND CENTER */}
+
+            {/* LEFT COLUMN */}
             <aside className="edz-sidebar">
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                
-                {/* Profile Frame - No upload hover here, only picture */}
+
                 <div className="edz-avatar-frame">
                   <img src={form.profile_image || "/default-avatar.png"} alt="Profile" />
                 </div>
-                
-                {/* Hidden File Input for Cropper triggered from Edit Profile Modal */}
+
                 <input type="file" hidden accept="image/*" ref={fileRef} onChange={handleImageUpload} />
 
-                {/* Name & Title */}
                 <div>
                   <h1 className="edz-heading" style={{ fontSize: "clamp(28px, 4vw, 36px)", lineHeight: 1, marginBottom: 4, wordBreak: "break-word" }}>
                     {form.name}
                   </h1>
-                  {/* Clean Flexbox alignment fixes the blue tick issue */}
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 16, color: TOKEN.muted }}>
                       @{form.username}
@@ -746,7 +732,6 @@ export default function MyProfilePage() {
                   </div>
                 </div>
 
-                {/* Status Block */}
                 <div style={{ display: "flex", gap: 8 }}>
                   {form.employment_status === "WORKING" ? (
                     <div className="edz-badge" style={{ width: "100%", justifyContent: "center" }}>
@@ -759,41 +744,25 @@ export default function MyProfilePage() {
                   ) : null}
                 </div>
 
-                {/* Bio Block */}
                 {form.bio && (
                   <p style={{ fontFamily: "'Space Mono', monospace", fontSize: 13, color: "#333", lineHeight: 1.6, borderLeft: "3px solid #111", paddingLeft: 16, margin: "8px 0" }}>
                     {form.bio}
                   </p>
                 )}
 
-                {/* Action Grid */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
                   <button className="edz-btn" onClick={() => setEditOpen(true)}><Pencil size={14}/> EDIT</button>
                   <button className="edz-btn-ghost" onClick={() => setShareOpen(true)}><Share2 size={14}/> SHARE</button>
                 </div>
 
-                {/* Skills Cloud */}
-                {displayedSkills.length > 0 && (
-                  <div style={{ marginTop: 16 }}>
-                    <div className="edz-heading" style={{ fontSize: 12, marginBottom: 12, color: TOKEN.hint }}>ARSENAL</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                      {displayedSkills.map((tool) => (
-                        <div key={tool.id} className="edz-tool-pill">
-                          <img src={tool.logo} alt={tool.label} />
-                          <span>{tool.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                
               </div>
             </aside>
 
-            {/* RIGHT COLUMN: WORK & STATS */}
+            {/* RIGHT COLUMN */}
             <div className="edz-main-content">
-              
-              {/* Radar Banner */}
-              <motion.div 
+
+              <motion.div
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                 style={{ border: "3px solid #111", background: onRadar ? "#fafac8" : "#fff", display: "flex", alignItems: "center", padding: "16px 24px", gap: 16 }}
               >
@@ -813,7 +782,6 @@ export default function MyProfilePage() {
                 )}
               </motion.div>
 
-              {/* Data Grid */}
               <div className="edz-stat-grid">
                 <div className="edz-stat-cell">
                   <div style={{ fontFamily: "'Space Mono', monospace", fontSize: 11, color: TOKEN.muted, marginBottom: 12 }}>FREQUENCY</div>
@@ -838,13 +806,12 @@ export default function MyProfilePage() {
                 </div>
               </div>
 
-              {/* Portfolio Grid */}
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderBottom: "3px solid #111", paddingBottom: 12, marginBottom: 24 }}>
                   <h2 className="edz-heading" style={{ fontSize: 24 }}>PORTFOLIO</h2>
                   <span style={{ fontFamily: "'Space Mono', monospace", fontSize: 12, color: TOKEN.muted }}>{posts.length} FILES</span>
                 </div>
-                
+
                 {posts.length === 0 ? (
                   <div style={{ border: "2px dashed #111", padding: "64px 24px", textAlign: "center", background: "#fff" }}>
                     <div className="edz-heading" style={{ fontSize: 20, marginBottom: 8 }}>EMPTY WORKSPACE</div>
@@ -854,17 +821,17 @@ export default function MyProfilePage() {
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
                     {posts.map((post, i) => (
                       <motion.div key={post._id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} style={{ aspectRatio: "4/5", border: "2px solid #111", background: "#000" }}>
-                         <div onClick={() => setSelectedPost(post)} className="cursor-pointer relative w-full h-full overflow-hidden">
-                           {post.media_url?.match(/\.(mp4|webm)$/i) ? (
-                             <video src={post.media_url} muted loop playsInline className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" />
-                           ) : (
-                             <img src={post.media_url} className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" />
-                           )}
-                           <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: 12, background: "linear-gradient(transparent, rgba(0,0,0,0.8))", display: "flex", gap: 12, color: "#fff", fontFamily: "'Space Mono', monospace", fontSize: 12 }}>
-                             <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Heart size={14} /> {post.like_count || 0}</span>
-                             <span style={{ display: "flex", alignItems: "center", gap: 4 }}><MessageCircle size={14} /> {post.suggestion_count || 0}</span>
-                           </div>
-                         </div>
+                        <div onClick={() => setSelectedPost(post)} className="cursor-pointer relative w-full h-full overflow-hidden">
+                          {post.media_url?.match(/\.(mp4|webm)$/i) ? (
+                            <video src={post.media_url} muted loop playsInline className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" />
+                          ) : (
+                            <img src={post.media_url} className="w-full h-full object-cover opacity-80 hover:opacity-100 transition-opacity" />
+                          )}
+                          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: 12, background: "linear-gradient(transparent, rgba(0,0,0,0.8))", display: "flex", gap: 12, color: "#fff", fontFamily: "'Space Mono', monospace", fontSize: 12 }}>
+                            <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Heart size={14} /> {post.like_count || 0}</span>
+                            <span style={{ display: "flex", alignItems: "center", gap: 4 }}><MessageCircle size={14} /> {post.suggestion_count || 0}</span>
+                          </div>
+                        </div>
                       </motion.div>
                     ))}
                   </div>
