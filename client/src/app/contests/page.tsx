@@ -796,13 +796,7 @@ export default function BrowseContestsPage() {
             <TopNavbar onMenuClick={() => setDrawerOpen(true)} user={user} />
           </div>
 
-          {/* Ticker */}
-          <div className="ez-ticker">
-            <span className="ez-ticker-track">
-              NO MORE ₹200 GIGS &nbsp;•&nbsp; NO MORE SCAMMERS &nbsp;•&nbsp; NO MORE BEGGING FOR WORK &nbsp;•&nbsp; YOUR TALENT. YOUR PRICE. &nbsp;•&nbsp; TOURNAMENT COMING SOON &nbsp;•&nbsp;&nbsp;
-              NO MORE ₹200 GIGS &nbsp;•&nbsp; NO MORE SCAMMERS &nbsp;•&nbsp; NO MORE BEGGING FOR WORK &nbsp;•&nbsp; YOUR TALENT. YOUR PRICE. &nbsp;•&nbsp; TOURNAMENT COMING SOON &nbsp;•&nbsp;
-            </span>
-          </div>
+          
 
           <div className="ez-container">
             {/* Header + Tabs */}
@@ -881,4 +875,4 @@ export default function BrowseContestsPage() {
       </div>
     </>
   );
-}
+} 
